@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { actor } from "@/modules/auth/authorization";
+import { providerPage } from "@/modules/auth/page-access";
 import { db } from "@/lib/db";
 import { TourBuilder } from "@/components/tour-builder";
 import { StatusButton } from "@/components/status-button";
-import { Upload } from "@/components/upload";
+import { tourPhoto } from "@/modules/tours/presentation";
 import { tourInput } from "@/modules/tours/schema";
 export default async function Edit({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await actor();
+  const user = await providerPage();
   const { id } = await params;
   const tour = await db().tour.findFirst({
     where: { id, providerId: user.provider?.id ?? "" },
@@ -23,6 +23,7 @@ export default async function Edit({
       [
         "name",
         "city",
+        "area",
         "categoryId",
         "description",
         "durationMinutes",
@@ -48,14 +49,16 @@ export default async function Edit({
   });
   return (
     <section className="wrap">
-      <Link href="/provider">← Mis experiencias</Link>
+      <Link href="/provider">← Mis planes</Link>
       <h1>{tour.name}</h1>
       <p>
         Estado:{" "}
         {
-          { DRAFT: "Borrador", PUBLISHED: "Publicada", PAUSED: "Pausada" }[
-            tour.status
-          ]
+          {
+            DRAFT: "Plan en borrador",
+            PUBLISHED: "Plan publicado",
+            PAUSED: "Plan pausado",
+          }[tour.status]
         }
       </p>
       <div className="toolbar">
@@ -69,13 +72,9 @@ export default async function Edit({
           </Link>
         )}
       </div>
-      <section className="panel">
-        <h2>Fotografías</h2>
-        <p>{tour.images.length} de 10 fotografías añadidas.</p>
-        <Upload kind="PHOTO" tourId={id} />
-      </section>
-      <h2>Edita tu experiencia</h2>
-      <TourBuilder initial={initial} id={id} />
+
+      <h2>Edita tu plan</h2>
+      <TourBuilder initial={initial} id={id} coverUrl={tourPhoto(tour)} />
     </section>
   );
 }

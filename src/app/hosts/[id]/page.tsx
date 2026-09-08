@@ -1,6 +1,9 @@
+import { avatarSelect } from "@/modules/auth/avatars";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { ProviderAvatar } from "@/components/provider-avatar";
+import { providerPhoto } from "@/modules/tours/presentation";
 export const dynamic = "force-dynamic";
 export default async function Host({
   params,
@@ -14,12 +17,22 @@ export default async function Host({
       user: { suspendedAt: null },
       tours: { some: { status: "PUBLISHED" } },
     },
-    include: { verifications: true, tours: { where: { status: "PUBLISHED" } } },
+    include: {
+      user: { select: avatarSelect },
+      verifications: true,
+      tours: { where: { status: "PUBLISHED" } },
+    },
   });
   if (!p) notFound();
   return (
     <section className="wrap narrow">
       <p className="eyebrow">{p.city}</p>
+      <ProviderAvatar
+        name={p.displayName}
+        src={providerPhoto(p)}
+        presetId={p.user.avatarPresetId}
+        large
+      />
       <h1>{p.displayName}</h1>
       <p>
         {p.type === "PROFESSIONAL_GUIDE"
@@ -37,7 +50,7 @@ export default async function Host({
         ))}
       <p>{p.bio}</p>
       <p>Idiomas: {p.languages.join(", ").toUpperCase()}</p>
-      <h2>Sus experiencias</h2>
+      <h2>Sus planes</h2>
       {p.tours.map((t) => (
         <p key={t.id}>
           <Link href={`/experiences/${t.citySlug}/${t.slug}`}>{t.name}</Link>

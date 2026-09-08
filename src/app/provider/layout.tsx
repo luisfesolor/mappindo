@@ -1,6 +1,4 @@
-import { actor } from "@/modules/auth/authorization";
-import { DomainError } from "@/lib/errors";
-import { redirect } from "next/navigation";
+import { providerPage } from "@/modules/auth/page-access";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 export default async function ProviderLayout({
@@ -8,12 +6,6 @@ export default async function ProviderLayout({
 }: {
   children: React.ReactNode;
 }) {
-  try {
-    await actor();
-  } catch (error) {
-    if (error instanceof DomainError && error.status === 401)
-      redirect("/login");
-    throw error;
-  }
+  await providerPage("/provider/experiences/new");
   return children;
 }

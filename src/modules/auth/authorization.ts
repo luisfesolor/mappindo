@@ -22,3 +22,12 @@ export async function admin() {
     throw new DomainError("No tienes permiso para acceder.", 403);
   return user;
 }
+export async function providerActor() {
+  const user = await actor();
+  if (!user.provider || !user.roles.some((role) => role.role === "PROVIDER"))
+    throw new DomainError(
+      "Primero completa tu perfil de guía o anfitrión.",
+      403,
+    );
+  return { ...user, provider: user.provider };
+}

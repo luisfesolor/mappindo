@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { languages } from "@/modules/providers/schema";
+import { categoryIds } from "./categories";
 export const stopInput = z
   .object({
     name: z.string().trim().min(2).max(100),
@@ -13,17 +14,19 @@ export const tourInput = z
   .object({
     name: z.string().trim().min(8).max(120),
     city: z.string().trim().min(2).max(100),
-    categoryId: z.enum(["culture", "food", "nature", "art"]),
-    description: z.string().trim().min(80).max(10000),
+    area: z.string().trim().max(100).default(""),
+    coverUploadId: z.string().max(100).optional(),
+    categoryId: z.enum(categoryIds),
+    description: z.string().trim().min(1).max(10000),
     durationMinutes: z.number().int().min(15).max(1440),
     priceCop: z.number().int().min(1000).max(10000000),
     minGuests: z.number().int().min(1).max(50),
     maxGuests: z.number().int().min(1).max(50),
     languages: z.array(z.enum(languages)).min(1).max(6),
-    includes: z.string().trim().min(2).max(2000),
-    excludes: z.string().trim().min(2).max(2000),
+    includes: z.string().trim().min(1).max(2000),
+    excludes: z.string().trim().min(1).max(2000),
     recommendations: z.string().trim().max(2000),
-    cancellationPolicy: z.string().trim().min(20).max(3000),
+    cancellationPolicy: z.string().trim().min(1).max(3000),
     stops: z.array(stopInput).min(1).max(30),
   })
   .strict()

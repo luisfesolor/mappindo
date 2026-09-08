@@ -1,0 +1,97 @@
+"use client";
+import { useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { avatarIds, presetAvatar } from "@/modules/auth/avatars";
+import { Upload } from "./upload";
+export function AvatarPicker({
+  selected,
+  mode,
+  photoUrl,
+}: {
+  selected: string;
+  mode: string;
+  photoUrl: string;
+}) {
+  const router = useRouter();
+  const [tab, setTab] = useState(mode === "CUSTOM" ? "photo" : "preset");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  return (
+    <section className="avatar-picker" aria-label="Imagen de tu perfil">
+      <div className="avatar-tabs">
+        <button
+          type="button"
+          className={tab === "preset" ? "" : "secondary"}
+          aria-pressed={tab === "preset"}
+          onClick={() => setTab("preset")}
+        >
+          Elegir avatar
+        </button>
+        <button
+          type="button"
+          className={tab === "photo" ? "" : "secondary"}
+          aria-pressed={tab === "photo"}
+          onClick={() => setTab("photo")}
+        >
+          Subir mi foto
+        </button>
+      </div>
+      {tab === "preset" ? (
+        <>
+          <p>Elige el avatar que quieres mostrar en tu perfil.</p>
+          <div className="avatar-grid">
+            {avatarIds.map((id, i) => (
+              <button
+                type="button"
+                key={id}
+                className={
+                  selected === id && mode === "PRESET" ? "selected" : ""
+                }
+                aria-pressed={selected === id && mode === "PRESET"}
+                aria-label={`Elegir avatar ${i + 1}`}
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setMessage("");
+                  try {
+                    const r = await fetch("/api/profile/avatar", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ avatarPresetId: id }),
+                    });
+                    if (!r.ok) throw Error();
+                    setMessage("Avatar actualizado.");
+                    router.refresh();
+                  } catch {
+                    setMessage(
+                      "No pudimos cambiar el avatar. Inténtalo de nuevo.",
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <Image
+                  src={presetAvatar(id)}
+                  alt={`Avatar Mappindo ${i + 1}`}
+                  width={108}
+                  height={108}
+                  sizes="(max-width:600px) 25vw, 108px"
+                />
+                <span>
+                  {selected === id && mode === "PRESET"
+                    ? "Seleccionado"
+                    : `Avatar ${i + 1}`}
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <Upload kind="AVATAR" currentUrl={photoUrl} />
+      )}
+      <p role="status">{message}</p>
+    </section>
+  );
+}

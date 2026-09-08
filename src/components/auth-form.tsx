@@ -2,36 +2,55 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
+import { PasswordField } from "./password-field";
 import { authClient } from "@/modules/auth/client";
+import { safeReturnTo } from "@/modules/auth/return-to";
 export function AuthForm({
   mode,
   token,
+  returnTo = "/",
 }: {
   mode: "login" | "register" | "forgot" | "reset";
   token?: string;
+  returnTo?: string;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
+  const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
     <form
       className="stack"
+      onInput={() => setInvalid(false)}
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
         setMessage("");
+        setInvalid(false);
         const f = new FormData(e.currentTarget);
         const email = String(f.get("email") ?? "");
         const password = String(f.get("password") ?? "");
+        const confirmPassword = String(f.get("confirmPassword") ?? "");
+        if (mode === "register" && password !== confirmPassword) {
+          setInvalid(true);
+          setMessage("Las contraseñas no coinciden.");
+          setBusy(false);
+          return;
+        }
         try {
           const result =
             mode === "register"
-              ? await authClient.signUp.email({
-                  name: String(f.get("name")),
-                  email,
-                  password,
-                  callbackURL: "/login",
-                })
+              ? await fetch("/api/auth/sign-up/email", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    name: String(f.get("name")),
+                    email,
+                    password,
+                    confirmPassword,
+                    callbackURL: "/login",
+                  }),
+                }).then(async (r) => ({ error: r.ok ? null : await r.json() }))
               : mode === "login"
                 ? await authClient.signIn.email({ email, password })
                 : mode === "forgot"
@@ -43,14 +62,17 @@ export function AuthForm({
                       newPassword: password,
                       token: token ?? "",
                     });
-          if (result.error)
+          if (result.error) {
+            setInvalid(true);
             setMessage(
               mode === "login"
                 ? "No pudimos iniciar sesión. Revisa tus datos y verifica tu correo."
                 : "No pudimos completar la solicitud. Revisa los datos o inténtalo más tarde.",
             );
-          else if (mode === "login") router.push("/provider");
-          else
+          } else if (mode === "login") {
+            router.replace(safeReturnTo(returnTo));
+            router.refresh();
+          } else
             setMessage(
               mode === "register"
                 ? "Revisa tu correo para verificar la cuenta."
@@ -82,6 +104,8 @@ export function AuthForm({
           Correo electrónico
           <input
             name="email"
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? "auth-feedback" : undefined}
             type="email"
             required
             autoComplete="email"
@@ -90,20 +114,19 @@ export function AuthForm({
         </label>
       )}
       {mode !== "forgot" && (
-        <label>
-          Contraseña
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={12}
-            maxLength={128}
-            autoComplete={
-              mode === "login" ? "current-password" : "new-password"
-            }
-          />
-          <small>Al menos 12 caracteres.</small>
-        </label>
+        <PasswordField
+          name="password"
+          label="Contraseña"
+          login={mode === "login"}
+          invalid={invalid}
+        />
+      )}
+      {mode === "register" && (
+        <PasswordField
+          name="confirmPassword"
+          label="Confirmar contraseña"
+          invalid={invalid}
+        />
       )}
       <button disabled={busy}>
         {busy
@@ -115,7 +138,9 @@ export function AuthForm({
               reset: "Guardar contraseña",
             }[mode]}
       </button>
-      <p role="status">{message}</p>
+      <p id="auth-feedback" role="status">
+        {message}
+      </p>
       <Link href={mode === "login" ? "/register" : "/login"}>
         {mode === "login" ? "Crear una cuenta" : "Volver a entrar"}
       </Link>

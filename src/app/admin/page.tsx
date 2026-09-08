@@ -20,7 +20,7 @@ export default async function Admin() {
   });
   return (
     <section className="wrap">
-      <h1>Revisión de proveedores</h1>
+      <h1>Revisión de guías y anfitriones</h1>
       <p>{pending.length} solicitudes pendientes en esta página.</p>
       <div className="stack">
         {pending.map((v) => (
@@ -36,7 +36,7 @@ export default async function Admin() {
                 target="_blank"
                 rel="noreferrer"
               >
-                Consultar documento {i + 1} · descarga privada
+                {d.description || `Documento ${i + 1}`} · descarga privada
               </a>
             ))}
             <VerificationReview id={v.id} />

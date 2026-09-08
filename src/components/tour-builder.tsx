@@ -1,9 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { TourControls } from "./tour-controls";
+import { Upload } from "./upload";
 import { RouteMap } from "./route-map";
 import type { StopInput, TourInput } from "@/modules/tours/schema";
 import { languages } from "@/modules/providers/schema";
+import { categoryIds, categoryLabels } from "@/modules/tours/categories";
 const blank: StopInput = {
   name: "",
   description: "",
@@ -14,9 +17,11 @@ const blank: StopInput = {
 export function TourBuilder({
   initial,
   id,
+  coverUrl,
 }: {
   initial?: TourInput;
   id?: string;
+  coverUrl?: string;
 }) {
   const [stops, setStops] = useState<StopInput[]>(
     initial?.stops ?? [{ ...blank }],
@@ -24,6 +29,8 @@ export function TourBuilder({
   const [active, setActive] = useState(0);
   const router = useRouter();
   const [message, setMessage] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [coverUploadId, setCoverUploadId] = useState("");
   const [busy, setBusy] = useState(false);
   function change(i: number, key: keyof StopInput, value: string | number) {
     setStops((old) =>
@@ -40,6 +47,7 @@ export function TourBuilder({
         setMessage("");
         const f = new FormData(e.currentTarget);
         const data: Record<string, unknown> = Object.fromEntries(f);
+        delete data.durationChoice;
         for (const key of numeric) data[key] = Number(data[key]);
         data.languages = f.getAll("languages");
         data.stops = stops;
@@ -51,7 +59,11 @@ export function TourBuilder({
           });
           const result = await r.json();
           if (!r.ok) setMessage(result.error);
-          else router.push(`/provider/experiences/${result.id}`);
+          else {
+            router.push(`/provider/experiences/${result.id}?saved=1`);
+            router.refresh();
+            setMessage("Borrador guardado.");
+          }
         } catch {
           setMessage("No pudimos guardar. Inténtalo de nuevo.");
         } finally {
@@ -60,7 +72,7 @@ export function TourBuilder({
       }}
     >
       <section className="panel stack">
-        <p className="eyebrow">01 · La experiencia</p>
+        <p className="eyebrow">01 · El plan</p>
         <label>
           Nombre
           <input
@@ -87,48 +99,50 @@ export function TourBuilder({
               name="categoryId"
               defaultValue={initial?.categoryId ?? "culture"}
             >
-              <option value="culture">Cultura e historia</option>
-              <option value="food">Gastronomía</option>
-              <option value="nature">Naturaleza</option>
-              <option value="art">Arte y creatividad</option>
+              {categoryIds.map((category) => (
+                <option key={category} value={category}>
+                  {categoryLabels[category]}
+                </option>
+              ))}
             </select>
           </label>
         </div>
+        <label>
+          Barrio o zona
+          <input
+            name="area"
+            maxLength={100}
+            defaultValue={initial?.area}
+            placeholder="Por ejemplo, La Candelaria"
+          />
+        </label>
+
+        <Upload
+          kind="PHOTO"
+          tourId={id}
+          currentUrl={coverUrl}
+          onBusy={setUploading}
+          onUploaded={(uploadId) => setCoverUploadId(uploadId)}
+        />
+        <input type="hidden" name="coverUploadId" value={coverUploadId} />
         <label>
           Descripción
           <textarea
             name="description"
             required
-            minLength={80}
+            placeholder="Sé lo más específico posible"
             maxLength={10000}
             defaultValue={initial?.description}
           />
         </label>
-        <div className="columns">
-          {[
-            ["durationMinutes", "Duración en minutos", 15, 1440],
-            ["priceCop", "Precio por persona · COP", 1000, 10000000],
-            ["minGuests", "Mínimo de personas", 1, 50],
-            ["maxGuests", "Máximo de personas", 1, 50],
-          ].map(([key, label, min, max]) => (
-            <label key={key}>
-              {label}
-              <input
-                type="number"
-                name={String(key)}
-                required
-                min={Number(min)}
-                max={Number(max)}
-                step="1"
-                defaultValue={
-                  initial?.[key as keyof TourInput] as number | undefined
-                }
-              />
-            </label>
-          ))}
-        </div>
+        <TourControls
+          duration={initial?.durationMinutes}
+          price={initial?.priceCop}
+          min={initial?.minGuests}
+          max={initial?.maxGuests}
+        />
         <fieldset>
-          <legend>Idiomas</legend>
+          <legend>Idiomas del plan</legend>
           {languages.map((l) => (
             <label className="inline" key={l}>
               <input
@@ -144,7 +158,7 @@ export function TourBuilder({
       </section>
       <section className="panel stack">
         <p className="eyebrow">02 · El recorrido</p>
-        <h2>Cada parada tiene una historia.</h2>
+        <h2>Define el punto de encuentro y las paradas.</h2>
         <p>
           La primera parada es el punto de encuentro. Selecciona una parada y
           toca el mapa para ubicarla, o escribe sus coordenadas.
@@ -234,6 +248,19 @@ export function TourBuilder({
               <button
                 type="button"
                 className="secondary"
+                disabled={i === stops.length - 1}
+                onClick={() => {
+                  const next = [...stops];
+                  [next[i], next[i + 1]] = [next[i + 1], next[i]];
+                  setStops(next);
+                  setActive(i + 1);
+                }}
+              >
+                Bajar
+              </button>
+              <button
+                type="button"
+                className="secondary"
                 disabled={stops.length === 1}
                 onClick={() => {
                   setStops(stops.filter((_, n) => n !== i));
@@ -267,7 +294,11 @@ export function TourBuilder({
             <textarea
               name={key}
               required={key !== "recommendations"}
-              minLength={key === "cancellationPolicy" ? 20 : 2}
+              placeholder={
+                key === "cancellationPolicy"
+                  ? "Explica cuándo y cómo se puede cancelar"
+                  : "Sé lo más específico posible"
+              }
               maxLength={2000}
               defaultValue={
                 initial?.[key as keyof TourInput] as string | undefined
@@ -277,10 +308,10 @@ export function TourBuilder({
         ))}
       </section>
       <p>
-        Guardar cambios devuelve la experiencia a borrador. Podrás revisar las
-        fotos y volver a publicarla.
+        Guardar cambios devuelve el plan a borrador. Podrás revisar las
+        fotos y volver a publicarlo.
       </p>
-      <button disabled={busy}>
+      <button disabled={busy || uploading}>
         {busy ? "Guardando…" : "Guardar borrador"}
       </button>
       <p role="status">{message}</p>

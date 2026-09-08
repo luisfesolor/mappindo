@@ -4,7 +4,7 @@ export const providerInput = z
   .object({
     displayName: z.string().trim().min(2).max(80),
     city: z.string().trim().min(2).max(100),
-    bio: z.string().trim().min(40).max(2000),
+    bio: z.string().trim().max(2000).default(""),
     type: z.enum(["LOCAL_HOST", "PROFESSIONAL_GUIDE"]),
     languages: z.array(z.enum(languages)).min(1).max(6),
   })

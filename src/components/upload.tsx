@@ -1,78 +1,257 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Photo } from "./photo";
+import { MAX_UPLOAD_BYTES, imageTypes } from "@/modules/storage/validation";
 export function Upload({
   kind,
   tourId,
+  currentUrl,
+  onUploaded,
+  onBusy,
 }: {
-  kind: "PHOTO" | "IDENTITY" | "PROFESSIONAL";
+  kind: "AVATAR" | "PHOTO" | "IDENTITY" | "PROFESSIONAL";
   tourId?: string;
+  currentUrl?: string;
+  onUploaded?: (id: string, url: string) => void;
+  onBusy?: (busy: boolean) => void;
 }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [saved, setSaved] = useState(currentUrl ?? "");
+  const [description, setDescription] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const privateFile = kind === "IDENTITY" || kind === "PROFESSIONAL";
+  const label =
+    kind === "AVATAR"
+      ? "Foto de perfil"
+      : kind === "PHOTO"
+        ? "Foto de portada"
+        : "Documento para revisión";
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+  async function upload() {
+    if (!file) return;
+    setBusy(true);
+    onBusy?.(true);
+    setMessage("Preparando carga…");
+    setProgress(0);
+    try {
+      const mime = file.type;
+      const r = await fetch("/api/uploads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind,
+          tourId,
+          name: file.name,
+          mimeType: mime,
+          sizeBytes: file.size,
+          description:
+            description.trim() ||
+            (privateFile ? "Documento de verificación" : label),
+        }),
+      });
+      const intent = await r.json();
+      if (!r.ok) throw Error(intent.error);
+      setMessage("Subiendo archivo…");
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", intent.url);
+        xhr.setRequestHeader("Content-Type", mime);
+        xhr.timeout = 120000;
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable)
+            setProgress(Math.round((e.loaded / e.total) * 100));
+        };
+        xhr.onerror = () =>
+          reject(
+            Error(
+              "No pudimos conectar con el almacenamiento. Inténtalo de nuevo.",
+            ),
+          );
+        xhr.ontimeout = () =>
+          reject(Error("La carga tardó demasiado. Inténtalo de nuevo."));
+        xhr.onload = () =>
+          xhr.status >= 200 && xhr.status < 300
+            ? resolve()
+            : reject(
+                Error(
+                  "El almacenamiento rechazó la carga. Inténtalo de nuevo.",
+                ),
+              );
+        xhr.send(file);
+      });
+      setMessage("Validando archivo…");
+      const result = await fetch(`/api/uploads/${intent.id}/complete`, {
+        method: "POST",
+      });
+      const data = await result.json();
+      if (!result.ok) throw Error(data.error);
+      setSaved(data.url ?? "");
+      setFile(null);
+      setPreview("");
+      if (input.current) input.current.value = "";
+      setMessage(
+        privateFile
+          ? "Documento enviado. Está pendiente de revisión."
+          : kind === "PHOTO"
+            ? "Foto cargada. Guarda el borrador para usarla como portada."
+            : "Foto de perfil actualizada.",
+      );
+      onUploaded?.(data.id, data.url ?? "");
+      if (kind !== "PHOTO") router.refresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "No pudimos subir el archivo.",
+      );
+    } finally {
+      setBusy(false);
+      onBusy?.(false);
+    }
+  }
   return (
-    <form
-      className="stack"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const file = data.get("file");
-        if (!(file instanceof File) || !file.size) return;
-        if (file.size > 8 * 1024 * 1024) {
-          setMessage("El máximo es 8 MB.");
-          return;
-        }
-        setBusy(true);
-        try {
-          const query = new URLSearchParams({
-            kind,
-            ...(tourId ? { tourId } : {}),
-            alt: String(data.get("alt") ?? ""),
-          });
-          const r = await fetch(`/api/uploads?${query}`, {
-            method: "POST",
-            headers: {
-              "Content-Type": file.type || "application/octet-stream",
-            },
-            body: file,
-          });
-          const result = await r.json();
-          if (!r.ok) setMessage(result.error);
-          else window.location.reload();
-        } catch {
-          setMessage("No pudimos subir el archivo. Inténtalo de nuevo.");
-        } finally {
-          setBusy(false);
-        }
-      }}
+    <section
+      className={`uploader ${kind === "AVATAR" ? "avatar-uploader" : ""}`}
+      aria-label={label}
+      aria-busy={busy}
     >
+      {!privateFile && <Photo src={preview || saved} alt={label} />}
+      {privateFile && preview && (
+        <Photo src={preview} alt="Vista previa del documento seleccionado" />
+      )}
       <label>
-        {kind === "PHOTO"
-          ? "Fotografía de la experiencia"
-          : "Documento para revisión"}
+        {label}
         <input
+          ref={input}
           type="file"
-          name="file"
-          required
+          disabled={busy}
           accept={
-            kind === "PHOTO"
-              ? "image/jpeg,image/png,image/webp"
-              : "image/jpeg,image/png,image/webp,application/pdf"
+            privateFile
+              ? "image/jpeg,image/png,image/webp,application/pdf"
+              : imageTypes.join(",")
           }
+          onChange={(e) => {
+            setMessage("");
+            setPreview("");
+            const selected = e.target.files?.[0];
+            if (!selected) {
+              setFile(null);
+              return;
+            }
+            if (selected.size > MAX_UPLOAD_BYTES || !selected.size) {
+              setFile(null);
+              setMessage("Selecciona un archivo de hasta 8 MB.");
+              return;
+            }
+            if (
+              ![
+                ...imageTypes,
+                ...(privateFile ? ["application/pdf"] : []),
+              ].includes(selected.type)
+            ) {
+              setFile(null);
+              setMessage(
+                "Formato no permitido. Usa JPG, PNG, WebP" +
+                  (privateFile ? " o PDF." : "."),
+              );
+              return;
+            }
+            setFile(selected);
+            if (selected.type.startsWith("image/"))
+              setPreview(URL.createObjectURL(selected));
+          }}
         />
         <small>
-          Máximo 8 MB.{" "}
-          {kind !== "PHOTO" &&
-            "Solo podrá consultarlo el equipo autorizado de revisión."}
+          {privateFile ? "JPG, PNG, WebP o PDF" : "JPG, PNG o WebP"} · Máximo 8
+          MB.
+          {privateFile
+            ? " Solo el equipo autorizado podrá consultar el documento."
+            : ""}
         </small>
       </label>
-      {kind === "PHOTO" && (
+      {privateFile && (
         <label>
-          Describe la fotografía
-          <input name="alt" required minLength={3} maxLength={200} />
+          ¿Qué documento estás enviando?
+          <input
+            value={description}
+            maxLength={200}
+            placeholder={
+              kind === "IDENTITY"
+                ? "Ej. documento de identidad"
+                : "Ej. acreditación profesional"
+            }
+            onChange={(e) => setDescription(e.target.value)}
+          />
         </label>
       )}
-      <button disabled={busy}>{busy ? "Subiendo…" : "Subir archivo"}</button>
+      {file && (
+        <p>
+          {file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB
+        </p>
+      )}
+      {busy && (
+        <progress max={100} value={progress} aria-label="Progreso de carga" />
+      )}
+      <div className="upload-actions">
+        <button
+          type="button"
+          disabled={
+            busy || !file || (privateFile && description.trim().length < 3)
+          }
+          onClick={upload}
+        >
+          {busy
+            ? "Cargando…"
+            : privateFile
+              ? "Enviar documento"
+              : saved
+                ? "Reemplazar foto"
+                : "Subir foto"}
+        </button>
+        {kind === "AVATAR" && saved && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                const r = await fetch("/api/uploads", {
+                  method: "DELETE",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ kind: "AVATAR" }),
+                });
+                if (!r.ok) throw Error("No pudimos eliminar la foto.");
+                setSaved("");
+                setPreview("");
+                setFile(null);
+                setMessage("Foto eliminada. Volverás a ver tu avatar.");
+                router.refresh();
+              } catch (e) {
+                setMessage(
+                  e instanceof Error
+                    ? e.message
+                    : "No pudimos eliminar la foto.",
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Eliminar foto
+          </button>
+        )}
+      </div>
       <p role="status">{message}</p>
-    </form>
+    </section>
   );
 }
