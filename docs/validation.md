@@ -1,5 +1,7 @@
 # Validación del primer incremento
 
+Actualización: la conexión a PostgreSQL, migraciones, seed, correo y autenticación local ya se verificaron. Consulta [la validación local posterior](local-validation.md). El contenido siguiente conserva el estado inicial de la entrega.
+
 Este archivo distingue comprobaciones realizadas de las pendientes. No equivale a una certificación de seguridad ni de preparación del marketplace completo.
 
 ## Ejecutado en este entorno
