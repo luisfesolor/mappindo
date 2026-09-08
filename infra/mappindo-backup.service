@@ -1,0 +1,11 @@
+[Unit]
+Description=Mappindo daily remote PostgreSQL backup
+After=docker.service network-online.target
+Requires=docker.service
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/mappindo-backup.env
+ExecStart=/bin/bash /opt/mappindo/infra/backup.sh
+UMask=0077
+PrivateTmp=true
+TimeoutStartSec=1800

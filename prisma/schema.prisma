@@ -1,0 +1,337 @@
+generator client {
+ provider = "prisma-client"
+ output = "../src/generated/prisma"
+}
+datasource db {
+ provider = "postgresql"
+}
+enum Role {
+USER
+PROVIDER
+ADMIN
+}
+enum ProviderType {
+PROFESSIONAL_GUIDE
+LOCAL_HOST
+}
+enum VerificationKind {
+IDENTITY
+PROFESSIONAL
+}
+enum VerificationStatus {
+NOT_STARTED
+PENDING
+APPROVED
+REJECTED
+}
+enum TourStatus {
+DRAFT
+PUBLISHED
+PAUSED
+}
+enum BookingStatus {
+PENDING_PAYMENT
+CONFIRMED
+COMPLETED
+CANCELLED
+EXPIRED
+}
+enum PaymentStatus {
+PENDING
+SUCCEEDED
+FAILED
+REFUNDED
+PARTIALLY_REFUNDED
+}
+enum PayoutStatus {
+PENDING
+ELIGIBLE
+PAID
+FAILED
+}
+enum ReviewStatus {
+VISIBLE
+HIDDEN
+}
+
+model User {
+ id String @id
+ name String
+ email String @unique
+ emailVerified Boolean @default(false)
+ image String?
+ suspendedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ sessions Session[]
+ accounts Account[]
+ roles UserRole[]
+ profile Profile?
+ provider ProviderProfile?
+ bookings Booking[]
+ actions AdminAction[]
+}
+model Session {
+ id String @id
+ token String @unique
+ expiresAt DateTime
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ ipAddress String?
+ userAgent String?
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ @@index([userId])
+}
+model Account {
+ id String @id
+ accountId String
+ providerId String
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ accessToken String?
+ refreshToken String?
+ idToken String?
+ accessTokenExpiresAt DateTime?
+ refreshTokenExpiresAt DateTime?
+ scope String?
+ password String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([providerId,accountId])
+ @@index([userId])
+}
+model Verification {
+ id String @id
+ identifier String
+ value String
+ expiresAt DateTime
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([identifier])
+}
+model RateLimit {
+ id String @id @default(cuid())
+ key String @unique
+ count Int
+ lastRequest BigInt
+}
+model UserRole {
+ userId String
+ role Role
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ createdAt DateTime @default(now())
+ @@id([userId,role])
+}
+model Profile {
+ userId String @id
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ city String
+ bio String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model ProviderProfile {
+ id String @id @default(cuid())
+ userId String @unique
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ type ProviderType
+ displayName String
+ city String
+ bio String
+ photoKey String?
+ languages String[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ verifications ProviderVerification[]
+ tours Tour[]
+ payouts Payout[]
+}
+model ProviderVerification {
+ id String @id @default(cuid())
+ providerId String
+ provider ProviderProfile @relation(fields:[providerId],references:[id],onDelete:Restrict)
+ kind VerificationKind
+ status VerificationStatus @default(NOT_STARTED)
+ internalNote String?
+ reviewedAt DateTime?
+ reviewedById String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ documents VerificationDocument[]
+ @@unique([providerId,kind])
+}
+model VerificationDocument {
+ id String @id @default(cuid())
+ verificationId String
+ verification ProviderVerification @relation(fields:[verificationId],references:[id],onDelete:Restrict)
+ objectKey String @unique
+ mimeType String
+ sizeBytes Int
+ createdAt DateTime @default(now())
+ expiresAt DateTime?
+}
+model TourCategory {
+ id String @id
+ name String
+ tours Tour[]
+}
+model Tour {
+ id String @id @default(cuid())
+ providerId String
+ provider ProviderProfile @relation(fields:[providerId],references:[id],onDelete:Restrict)
+ categoryId String
+ category TourCategory @relation(fields:[categoryId],references:[id])
+ slug String @unique
+ city String
+ citySlug String
+ name String
+ description String
+ durationMinutes Int
+ priceCop Int
+ minGuests Int
+ maxGuests Int
+ languages String[]
+ includes String
+ excludes String
+ recommendations String
+ cancellationPolicy String
+ status TourStatus @default(DRAFT)
+ publishedAt DateTime?
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ stops TourStop[]
+ images TourImage[]
+ departures TourDeparture[]
+ bookings Booking[]
+ @@index([status,citySlug])
+ @@index([providerId])
+}
+model TourStop {
+ id String @id @default(cuid())
+ tourId String
+ tour Tour @relation(fields:[tourId],references:[id],onDelete:Cascade)
+ position Int
+ name String
+ description String
+ durationMinutes Int
+ latitude Float
+ longitude Float
+ @@unique([tourId,position])
+}
+model TourImage {
+ id String @id @default(cuid())
+ tourId String
+ tour Tour @relation(fields:[tourId],references:[id],onDelete:Cascade)
+ objectKey String @unique
+ alt String
+ position Int
+ createdAt DateTime @default(now())
+ @@unique([tourId,position])
+}
+model TourDeparture {
+ id String @id @default(cuid())
+ tourId String
+ tour Tour @relation(fields:[tourId],references:[id],onDelete:Restrict)
+ startsAt DateTime @db.Timestamptz
+ timezone String @default("America/Bogota")
+ capacity Int
+ reservedSeats Int @default(0)
+ blocked Boolean @default(false)
+ bookings Booking[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([tourId,startsAt])
+}
+model Booking {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ tourId String
+ tour Tour @relation(fields:[tourId],references:[id],onDelete:Restrict)
+ departureId String
+ departure TourDeparture @relation(fields:[departureId],references:[id],onDelete:Restrict)
+ status BookingStatus @default(PENDING_PAYMENT)
+ guests Int
+ unitPriceCop Int
+ totalCop Int
+ commissionBps Int
+ commissionCop Int
+ providerAmountCop Int
+ policySnapshot String
+ expiresAt DateTime?
+ completedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ payments Payment[]
+ payout Payout?
+ review Review?
+ @@index([userId,status])
+ @@index([status,expiresAt])
+}
+model Payment {
+ id String @id @default(cuid())
+ bookingId String
+ booking Booking @relation(fields:[bookingId],references:[id],onDelete:Restrict)
+ provider String
+ providerReference String?
+ idempotencyKey String @unique
+ amountCop Int
+ status PaymentStatus @default(PENDING)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ refunds Refund[]
+ @@unique([provider,providerReference])
+}
+model PaymentEvent {
+ id String @id @default(cuid())
+ provider String
+ externalId String
+ processedAt DateTime?
+ createdAt DateTime @default(now())
+ @@unique([provider,externalId])
+}
+model Refund {
+ id String @id @default(cuid())
+ paymentId String
+ payment Payment @relation(fields:[paymentId],references:[id],onDelete:Restrict)
+ amountCop Int
+ status PaymentStatus @default(PENDING)
+ idempotencyKey String @unique
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model Payout {
+ id String @id @default(cuid())
+ bookingId String @unique
+ booking Booking @relation(fields:[bookingId],references:[id],onDelete:Restrict)
+ providerId String
+ provider ProviderProfile @relation(fields:[providerId],references:[id],onDelete:Restrict)
+ amountCop Int
+ status PayoutStatus @default(PENDING)
+ externalReference String? @unique
+ paidAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model Review {
+ id String @id @default(cuid())
+ bookingId String @unique
+ booking Booking @relation(fields:[bookingId],references:[id],onDelete:Restrict)
+ rating Int
+ body String
+ status ReviewStatus @default(VISIBLE)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model AdminAction {
+ id String @id @default(cuid())
+ actorId String
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ action String
+ targetId String
+ note String
+ createdAt DateTime @default(now())
+ @@index([targetId,createdAt])
+}

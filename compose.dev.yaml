@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:17.10-bookworm
+    environment:
+      POSTGRES_USER: mappindo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local password}
+      POSTGRES_DB: mappindo
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dev_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mappindo -d mappindo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+volumes:
+  dev_db:

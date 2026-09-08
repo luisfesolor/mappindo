@@ -1,0 +1,33 @@
+name: Validate
+on: [push, pull_request]
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.10-bookworm
+        env:
+          POSTGRES_USER: mappindo
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: mappindo
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U mappindo" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://mappindo:ci-only-password@localhost:5432/mappindo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@11.19.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm db:migrate
+      - run: pnpm db:seed
+      - run: node tests/database.integration.mjs
+        env:
+          MAPPINDO_TEST_DATABASE: "1"
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
