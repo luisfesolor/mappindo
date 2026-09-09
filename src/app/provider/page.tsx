@@ -1,3 +1,4 @@
+import { hasUploadedProfilePhoto } from "@/modules/auth/profile-photo";
 import { CoverPicker } from "@/components/cover-picker";
 import { profileCover } from "@/modules/tours/presentation";
 import { QuickCover } from "@/components/quick-cover";
@@ -36,8 +37,8 @@ export default async function Provider() {
     );
   const steps = [
     {
-      done: Boolean(user.avatarPresetId || user.photoKey || user.image),
-      label: "Foto o avatar",
+      done: hasUploadedProfilePhoto(user),
+      label: "Agregar foto",
       href: "#profile",
     },
     { done: p.languages.length > 0, label: "Idiomas", href: "#profile" },

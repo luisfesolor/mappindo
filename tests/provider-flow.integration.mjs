@@ -292,11 +292,39 @@ try {
   };
   r = await req("/api/tours", {
     method: "POST",
-    body: tour,
+    body: {
+      ...tour,
+      description: "",
+      priceCop: 0,
+      includes: "",
+      excludes: "",
+      cancellationPolicy: "",
+      stops: [],
+    },
     cookie: user.cookie,
   });
   assert.equal(r.status, 201);
   tourId = (await r.json()).id;
+  assert.equal(
+    (await db.query('SELECT "priceCop" FROM "Tour" WHERE id=$1', [tourId]))
+      .rows[0].priceCop,
+    0,
+  );
+  const incompletePublish = await req(`/api/tours/${tourId}`, {
+    method: "PATCH",
+    body: { status: "PUBLISHED" },
+    cookie: user.cookie,
+  });
+  assert.ok(
+    incompletePublish.status >= 400,
+    "Incomplete drafts cannot publish",
+  );
+  r = await req(`/api/tours/${tourId}`, {
+    method: "PUT",
+    body: tour,
+    cookie: user.cookie,
+  });
+  assert.equal(r.status, 200, "Complete the same draft without duplication");
   // Metadata fixture only: this suite does not claim to validate R2 uploads.
   await db.query(
     'INSERT INTO "TourImage" (id,"tourId","objectKey",alt,position) VALUES ($1,$2,$3,$4,0)',

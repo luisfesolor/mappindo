@@ -3,7 +3,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { providerActor } from "@/modules/auth/authorization";
 import { DomainError } from "@/lib/errors";
-import { tourInput, slugify } from "./schema";
+import { tourInput, tourDraftInput, slugify } from "./schema";
 import { assertPublishable } from "./policy";
 import type { Prisma } from "@/generated/prisma/client";
 async function attachCover(
@@ -40,7 +40,8 @@ export async function saveTour(input: unknown, id?: string) {
   const user = await providerActor();
   await limitActor(user.id, "tour-write", 20);
   const providerId = user.provider.id;
-  const { stops, coverUploadId, ...data } = tourInput.parse(input);
+  const { stops, coverUploadId, removeCover, ...data } =
+    tourDraftInput.parse(input);
   const stopRows = stops.map((s, position) => ({ ...s, position }));
   return db().$transaction(
     async (tx) => {
@@ -58,6 +59,10 @@ export async function saveTour(input: unknown, id?: string) {
             stops: { create: stopRows },
           },
         });
+        if (removeCover) {
+          await tx.tourImage.deleteMany({ where: { tourId: id, position: 0 } });
+          await tx.tour.update({ where: { id }, data: { coverPhotoUrl: "" } });
+        }
         await attachCover(tx, id, coverUploadId, providerId);
         return result;
       }

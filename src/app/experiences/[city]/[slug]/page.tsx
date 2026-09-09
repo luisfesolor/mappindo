@@ -7,7 +7,13 @@ import {
   Minus,
   Backpack,
   Calendar,
+  Users,
+  Languages as LanguagesIcon,
+  Flag,
 } from "lucide-react";
+import { approximateDuration } from "@/modules/tours/format";
+import { SavePlan } from "@/components/save-plan";
+import { savedPlans } from "@/modules/tours/saved";
 import { Languages } from "@/components/languages";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -41,6 +47,7 @@ export default async function Detail({ params }: Props) {
   const { city, slug } = await params;
   const t = await publicTour(city, slug);
   if (!t) notFound();
+  const saved = await savedPlans();
   return (
     <section className="wrap plan-detail">
       <Link className="plan-back" href="/experiences">
@@ -48,7 +55,7 @@ export default async function Detail({ params }: Props) {
         Explorar planes
       </Link>
       <p className="eyebrow">
-        {t.area || t.city} · {t.city} · {t.durationMinutes} MINUTOS
+        {t.area || t.city} · {t.city} · {approximateDuration(t.durationMinutes)}
       </p>
       <h1>{t.name}</h1>
       <p>
@@ -113,13 +120,31 @@ export default async function Detail({ params }: Props) {
             )}
             <ol className="stop-timeline">
               {t.stops.map((s, i) => (
-                <li key={s.id}>
+                <li
+                  key={s.id}
+                  className={
+                    i === 0
+                      ? "stop-meeting"
+                      : i === t.stops.length - 1
+                        ? "stop-finish"
+                        : undefined
+                  }
+                >
                   <span className="stop-node" aria-hidden="true">
-                    {i + 1}
+                    {i === 0 ? (
+                      <MapPin size={18} />
+                    ) : i === t.stops.length - 1 ? (
+                      <Flag size={16} />
+                    ) : (
+                      i + 1
+                    )}
                   </span>
                   <div>
                     {i === 0 && (
                       <span className="meeting-label">Punto de encuentro</span>
+                    )}
+                    {i === t.stops.length - 1 && i > 0 && (
+                      <span className="meeting-label">Última parada</span>
                     )}
                     <h3>{s.name}</h3>
                     {s.description && <p>{s.description}</p>}
@@ -151,15 +176,50 @@ export default async function Detail({ params }: Props) {
               </section>
             ))}
         </div>
-        <aside className="panel stack plan-summary">
-          <h2>{t.priceCop.toLocaleString("es-CO")} COP</h2>
-          <p>
-            Por persona · {t.minGuests} a {t.maxGuests} personas
+        <aside className="plan-summary" aria-label="Precio y datos del plan">
+          <p className="summary-price">${t.priceCop.toLocaleString("es-CO")}</p>
+          <p className="summary-currency">COP por persona</p>
+          <dl className="summary-facts">
+            <div>
+              <dt>
+                <Clock size={19} />
+                Duración
+              </dt>
+              <dd>{approximateDuration(t.durationMinutes)}</dd>
+            </div>
+            <div>
+              <dt>
+                <Users size={19} />
+                Grupo
+              </dt>
+              <dd>
+                De {t.minGuests} a {t.maxGuests} personas
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <LanguagesIcon size={19} />
+                Idiomas
+              </dt>
+              <dd>
+                <Languages codes={t.languages} />
+              </dd>
+            </div>
+          </dl>
+          <SavePlan
+            id={t.id}
+            name={t.name}
+            initialSaved={saved.ids.has(t.id)}
+            authenticated={saved.authenticated}
+            prominent
+          />
+          <p className="summary-note">
+            Guárdalo para volver a verlo. Las reservas en línea aún no están
+            disponibles.
           </p>
-          <Languages codes={t.languages} />
-          <hr />
-          <p>Las reservas en línea todavía no están habilitadas.</p>
-          <Link href={`/hosts/${t.provider.id}`}>Conoce a tu anfitrión →</Link>
+          <Link className="summary-host" href={`/hosts/${t.provider.id}`}>
+            Conoce a tu anfitrión →
+          </Link>
         </aside>
       </div>
     </section>

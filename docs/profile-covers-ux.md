@@ -1,5 +1,7 @@
 # Perfil y planes: pasada UX del 8 de septiembre de 2026
 
+Nota histórica: las portadas y las ilustraciones descritas en esta pasada fueron sustituidas posteriormente. El estado actual y la evidencia están en [plan-wizard-ux.md](plan-wizard-ux.md) y [demo-assets.md](demo-assets.md).
+
 - Portadas originales del usuario en `public/profile-covers/`, sin modificar sus PNG. La base de datos asigna uno de cinco presets al insertar cada usuario; se conserva entre sesiones. `coverMode` permite elegir preset conservando una foto propia; eliminar la foto restaura el preset guardado.
 - Subidas de avatar, portada de perfil y plan: máximo 4 MiB (4.194.304 bytes) antes de subir, en el intent, al completar y tras normalizar. Se valida MIME declarado contra formato real, se rechaza animación, se limita decodificación a 25 megapíxeles, se aplica orientación EXIF y se elimina metadata. Sharp conserva proporción, limita a 2000×2000 sin ampliar y convierte a WebP calidad 85.
 - R2 pendiente: no se ha validado una subida/reemplazo real de fotos. El selector de presets funciona sin R2; no se inventan claves ni se reportan subidas exitosas.

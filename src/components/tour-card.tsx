@@ -3,6 +3,7 @@ import { SavePlan } from "./save-plan";
 import { savedPlans } from "@/modules/tours/saved";
 import Link from "next/link";
 import { Clock } from "lucide-react";
+import { approximateDuration } from "@/modules/tours/format";
 import { Photo } from "./photo";
 import { ProviderAvatar } from "./provider-avatar";
 import { providerPhoto, tourPhoto } from "@/modules/tours/presentation";
@@ -41,11 +42,7 @@ export async function TourCard({ tour: t }: { tour: DiscoveryTour }) {
       <Languages codes={t.languages} />
       <div className="card-facts">
         <span>
-          <Clock size={14} />{" "}
-          {t.durationMinutes % 60 === 0
-            ? `${t.durationMinutes / 60} horas`
-            : `${t.durationMinutes} min`}{" "}
-          · hasta {t.maxGuests}
+          <Clock size={14} /> {approximateDuration(t.durationMinutes)}
         </span>
         <span>
           <strong>${t.priceCop.toLocaleString("es-CO")}</strong>{" "}

@@ -105,7 +105,9 @@ export function AccountPanel({
         <Link className="button secondary" href={profileHref} onClick={close}>
           Mi perfil
         </Link>
-        <Logout onSuccess={close} />
+        <div className="account-exit">
+          <Logout onSuccess={close} />
+        </div>
       </dialog>
     </>
   );

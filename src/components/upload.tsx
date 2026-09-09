@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ImageIcon, Camera, FileText } from "lucide-react";
 import { Photo } from "./photo";
 import {
   MAX_UPLOAD_BYTES,
@@ -13,12 +14,16 @@ export function Upload({
   currentUrl,
   onUploaded,
   onBusy,
+  onRemove,
+  onSelectionPending,
 }: {
   kind: "AVATAR" | "COVER" | "PHOTO" | "IDENTITY" | "PROFESSIONAL";
   tourId?: string;
   currentUrl?: string;
-  onUploaded?: (id: string, url: string) => void;
+  onUploaded?: (id: string, url: string) => void | Promise<void>;
   onBusy?: (busy: boolean) => void;
+  onRemove?: () => void;
+  onSelectionPending?: (pending: boolean) => void;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -103,6 +108,7 @@ export function Upload({
       const data = await result.json();
       if (!result.ok) throw Error(data.error);
       setSaved(data.url ?? "");
+      onSelectionPending?.(false);
       setFile(null);
       setPreview("");
       if (input.current) input.current.value = "";
@@ -110,12 +116,12 @@ export function Upload({
         privateFile
           ? "Documento enviado. Está pendiente de revisión."
           : kind === "PHOTO"
-            ? "Foto cargada. Guarda los cambios para usarla como portada."
+            ? "Foto cargada."
             : kind === "COVER"
               ? "Portada de perfil actualizada."
               : "Foto de perfil actualizada.",
       );
-      onUploaded?.(data.id, data.url ?? "");
+      await onUploaded?.(data.id, data.url ?? "");
       if (kind !== "PHOTO") router.refresh();
     } catch (error) {
       setMessage(
@@ -128,19 +134,66 @@ export function Upload({
   }
   return (
     <section
-      className={`uploader ${kind === "AVATAR" ? "avatar-uploader" : ""}`}
+      className={`uploader ${kind === "AVATAR" ? "avatar-uploader" : ""} ${kind === "PHOTO" ? "uploader-photo" : ""}`}
       aria-label={label}
       aria-busy={busy}
     >
-      {!privateFile && <Photo src={preview || saved} alt={label} />}
+      {!privateFile ? (
+        <button
+          type="button"
+          className="photo-dropzone"
+          disabled={busy}
+          onClick={() => input.current?.click()}
+          aria-label={
+            preview || saved
+              ? `Cambiar ${label.toLowerCase()}`
+              : kind === "PHOTO"
+                ? "Agrega una foto de portada"
+                : `Agregar ${label.toLowerCase()}`
+          }
+        >
+          {preview || saved ? (
+            <>
+              <Photo src={preview || saved} alt={label} />
+              <span className="photo-change">
+                <Camera size={16} />
+                Cambiar foto
+              </span>
+            </>
+          ) : (
+            <>
+              <ImageIcon size={32} />
+              <strong>
+                {kind === "PHOTO"
+                  ? "Agrega una foto de portada"
+                  : `Agregar ${label.toLowerCase()}`}
+              </strong>
+              <span>JPG, PNG o WebP · máximo 4 MB</span>
+            </>
+          )}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="document-dropzone"
+          disabled={busy}
+          onClick={() => input.current?.click()}
+        >
+          <FileText size={28} />
+          <strong>{file ? "Cambiar documento" : "Subir documento"}</strong>
+          <span>PDF, JPG, PNG o WebP · máximo 4 MB</span>
+        </button>
+      )}
       {privateFile && preview && (
         <Photo src={preview} alt="Vista previa del documento seleccionado" />
       )}
-      <label>
-        {label}
+      <label className="upload-native-label">
+        <span className="sr-only">{label}</span>
         <input
           ref={input}
           type="file"
+          className="upload-native-input"
+          tabIndex={-1}
           disabled={busy}
           accept={
             privateFile
@@ -150,6 +203,7 @@ export function Upload({
           onChange={(e) => {
             setMessage("");
             setPreview("");
+            onSelectionPending?.(false);
             const selected = e.target.files?.[0];
             if (!selected) {
               setFile(null);
@@ -176,18 +230,15 @@ export function Upload({
             setMessage("");
             setPreview("");
             setFile(selected);
+            onSelectionPending?.(true);
             if (selected.type.startsWith("image/"))
               setPreview(URL.createObjectURL(selected));
           }}
         />
-        <small>
-          {privateFile ? "JPG, PNG, WebP o PDF" : "JPG, PNG o WebP"} · Máximo 4
-          MB.
-          {privateFile
-            ? " Solo el equipo autorizado podrá consultar el documento."
-            : ""}
-        </small>
       </label>
+      {privateFile && (
+        <small>Solo el equipo autorizado podrá consultar el documento.</small>
+      )}
       {privateFile && (
         <label>
           ¿Qué documento estás enviando?
@@ -212,21 +263,57 @@ export function Upload({
         <progress max={100} value={progress} aria-label="Progreso de carga" />
       )}
       <div className="upload-actions">
-        <button
-          type="button"
-          disabled={
-            busy || !file || (privateFile && description.trim().length < 3)
-          }
-          onClick={upload}
-        >
-          {busy
-            ? "Cargando…"
-            : privateFile
-              ? "Enviar documento"
-              : saved
-                ? "Reemplazar foto"
-                : "Subir foto"}
-        </button>
+        {kind === "PHOTO" && file && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              setFile(null);
+              setPreview("");
+              setMessage("");
+              onSelectionPending?.(false);
+              if (input.current) input.current.value = "";
+            }}
+          >
+            Descartar selección
+          </button>
+        )}
+        {kind === "PHOTO" && saved && onRemove && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              setSaved("");
+              setPreview("");
+              setFile(null);
+              onSelectionPending?.(false);
+              if (input.current) input.current.value = "";
+              onRemove();
+              setMessage("La foto se eliminará al guardar el borrador.");
+            }}
+          >
+            Eliminar foto
+          </button>
+        )}
+        {(privateFile || file || busy) && (
+          <button
+            type="button"
+            disabled={
+              busy || !file || (privateFile && description.trim().length < 3)
+            }
+            onClick={upload}
+          >
+            {busy
+              ? "Cargando…"
+              : privateFile
+                ? "Enviar documento"
+                : saved
+                  ? "Reemplazar foto"
+                  : "Subir foto"}
+          </button>
+        )}
         {["AVATAR", "COVER"].includes(kind) && saved && (
           <button
             type="button"

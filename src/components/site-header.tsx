@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { Heart, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { HeaderNav } from "./header-nav";
 import { auth } from "@/modules/auth/auth";
 import { db } from "@/lib/db";
 import { userPhoto } from "@/modules/tours/presentation";
@@ -25,13 +26,7 @@ export async function SiteHeader() {
           priority
         />
       </Link>
-      <nav aria-label="Principal">
-        <Link href="/hosts">Guías locales</Link>
-        <Link href="/saved">
-          <Heart size={18} />
-          Guardados
-        </Link>
-      </nav>
+      <HeaderNav />
       <div className="header-actions">
         <Link className="button secondary" href="/provider/experiences/new">
           <Plus size={18} />

@@ -17,7 +17,7 @@ export function presetCover(id: string) {
   return (
     "/profile-covers/mappindo_cover_" +
     (coverIds.includes(id as CoverId) ? id : "cartagena") +
-    ".png"
+    "-v2.png"
   );
 }
 export function selectProfileCover(

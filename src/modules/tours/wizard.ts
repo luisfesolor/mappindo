@@ -1,0 +1,94 @@
+import { tourInput, type TourDraft } from "./schema";
+export const planSteps = [
+  "Lo básico",
+  "Detalles",
+  "Tu grupo",
+  "Qué incluye",
+  "Recorrido",
+  "Revisar",
+] as const;
+export const cityOptions = [
+  "Bogotá",
+  "Medellín",
+  "Cartagena",
+  "Cali",
+  "Santa Marta",
+];
+export const stepFields = [
+  ["name", "city", "categoryId", "area"],
+  ["durationMinutes", "description", "languages"],
+  ["minGuests", "maxGuests", "priceCop"],
+  ["includes", "excludes", "recommendations", "cancellationPolicy"],
+  ["stops"],
+] as const;
+const labels: Record<string, string> = {
+  name: "Escribe un nombre de entre 8 y 120 caracteres.",
+  city: "Elige la ciudad del plan.",
+  area: "La zona admite hasta 100 caracteres.",
+  durationMinutes: "Elige una duración de 15 a 1.440 minutos.",
+  description: "Cuéntales qué van a hacer.",
+  languages: "Selecciona al menos un idioma.",
+  minGuests: "Revisa el mínimo de personas.",
+  maxGuests: "El máximo debe ser igual o mayor al mínimo.",
+  priceCop: "El precio debe estar entre $1.000 y $10.000.000 COP.",
+  includes: "Indica qué está incluido.",
+  excludes: "Indica qué no está incluido.",
+  cancellationPolicy: "Explica cómo se puede cancelar.",
+  stops: "Pon nombre a cada parada y revisa su duración y ubicación.",
+};
+export function validatePlanStep(data: TourDraft, step: number) {
+  const { removeCover: _, ...candidate } = data;
+  void _;
+  const result = tourInput.safeParse(candidate);
+  if (result.success) return "";
+  const fields: readonly string[] = stepFields[step] ?? [];
+  const issue = result.error.issues.find(
+    (i) => step === 5 || fields.includes(String(i.path[0])),
+  );
+  return issue
+    ? (labels[String(issue.path[0])] ?? "Revisa los datos de este paso.")
+    : "";
+}
+export function groupRange(
+  min: number,
+  max: number,
+  changed: "min" | "max",
+  value: number,
+) {
+  const n = Math.max(1, Math.min(50, Math.round(value)));
+  return changed === "min"
+    ? { minGuests: n, maxGuests: Math.max(n, max) }
+    : { minGuests: Math.min(min, n), maxGuests: n };
+}
+export const blankPlan: TourDraft = {
+  name: "",
+  city: "Bogotá",
+  area: "",
+  categoryId: "culture",
+  description: "",
+  durationMinutes: 60,
+  priceCop: 0,
+  minGuests: 1,
+  maxGuests: 6,
+  languages: ["es"],
+  includes: "",
+  excludes: "",
+  recommendations: "",
+  cancellationPolicy: "",
+  stops: [
+    {
+      name: "",
+      description: "",
+      durationMinutes: 15,
+      latitude: 4.711,
+      longitude: -74.0721,
+    },
+  ],
+};
+export function initialPlanDraft(initial?: TourDraft): TourDraft {
+  return {
+    ...blankPlan,
+    ...initial,
+    city: initial?.city.trim() || cityOptions[0],
+  };
+}

@@ -44,3 +44,16 @@ export function slugify(text: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }
+
+export const tourDraftInput = tourInput.safeExtend({
+  description: z.string().trim().max(10000),
+  priceCop: z.number().int().min(0).max(10000000),
+  includes: z.string().trim().max(2000),
+  excludes: z.string().trim().max(2000),
+  cancellationPolicy: z.string().trim().max(3000),
+  stops: z
+    .array(stopInput.extend({ name: z.string().trim().max(100) }))
+    .max(30),
+  removeCover: z.boolean().optional(),
+});
+export type TourDraft = z.infer<typeof tourDraftInput>;

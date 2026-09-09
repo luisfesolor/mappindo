@@ -16,6 +16,8 @@ import { categoryIds, categoryLabels } from "@/modules/tours/categories";
 import { tourPhoto } from "@/modules/tours/presentation";
 import { Photo } from "./photo";
 import { TourCard } from "./tour-card";
+import { RotatingCity } from "./rotating-city";
+import { PlanSearchInput } from "./plan-search-input";
 const icons = {
   culture: Landmark,
   food: Utensils,
@@ -25,14 +27,15 @@ const icons = {
   coffee: Coffee,
 };
 export async function Discovery({ params }: { params: DiscoveryParams }) {
-  const { tours, q, destination, category, sort } = await discover(params);
+  const { tours, q, destination, category, sort, relatedOnly } =
+    await discover(params);
   const featured = tours[0];
   function categoryHref(id: string) {
     const s = new URLSearchParams();
     if (q) s.set("q", q);
     if (destination) s.set("destination", destination);
     if (id) s.set("category", id);
-    if (sort === "price") s.set("sort", sort);
+    if (sort !== "relevance") s.set("sort", sort);
     return "/?" + s.toString();
   }
   return (
@@ -40,7 +43,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
       <section className="discovery-intro">
         <p className="eyebrow">
           <MapPin size={15} />
-          {destination || "Colombia"} · CON QUIEN CONOCE
+          {destination || <RotatingCity />} <span>· CON QUIEN CONOCE</span>
         </p>
         <div className="intro-line">
           <div>
@@ -49,22 +52,22 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
             </h1>
             <p>Encuentra planes creados por quienes mejor conocen el lugar.</p>
           </div>
-          <p className="intro-note">
-            Consulta el recorrido,
-            <br />
-            el precio y tu anfitrión. <ArrowUpRight size={20} />
-          </p>
+          <a className="intro-note" href="#planes">
+            Mira los planes de la ciudad <ArrowUpRight size={20} />
+          </a>
         </div>
       </section>
       <form className="discovery-search" action="/">
         <label className="query-field">
           <Search size={22} />
           <span className="sr-only">Qué quieres descubrir</span>
-          <input
-            name="q"
-            defaultValue={q}
-            placeholder="¿Qué te gustaría descubrir?"
-            maxLength={100}
+          <PlanSearchInput
+            key={q}
+            initialQuery={q}
+            plans={tours.map((t) => ({
+              name: t.name,
+              categoryId: t.categoryId,
+            }))}
           />
         </label>
         <label className="city-field">
@@ -143,7 +146,11 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
           <span className="banner-location">Cartagena, Colombia</span>
         </section>
       )}
-      <section className="discovery-results" aria-labelledby="plans-title">
+      <section
+        id="planes"
+        className="discovery-results"
+        aria-labelledby="plans-title"
+      >
         <div className="results-heading">
           <div>
             <h2 id="plans-title">Planes para conocer la ciudad</h2>
@@ -160,6 +167,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
             <label>
               <span className="sr-only">Ordenar planes</span>
               <select name="sort" defaultValue={sort}>
+                {q && <option value="relevance">Más relevantes</option>}
                 <option value="recent">Más recientes</option>
                 <option value="price">Menor precio</option>
               </select>
@@ -167,6 +175,11 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
             <button className="secondary">Ordenar</button>
           </form>
         </div>
+        {relatedOnly && (
+          <p className="search-related">
+            También encontramos planes que pueden gustarte.
+          </p>
+        )}
         {tours.length ? (
           <div className="discovery-grid">
             {tours.map((t) => (
