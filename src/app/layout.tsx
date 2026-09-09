@@ -1,3 +1,4 @@
+import { PublicChrome } from "@/components/public-chrome";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
@@ -23,12 +24,21 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <a className="skip" href="#main">
           Saltar al contenido
         </a>
-        <SiteHeader />
+        <PublicChrome>
+          <SiteHeader />
+        </PublicChrome>
         <main id="main">{children}</main>
-        <footer>
-          <Image src="/brand/logo.svg" alt="Mappindo" width={180} height={48} />
-          <small>© {new Date().getFullYear()} Mappindo</small>
-        </footer>
+        <PublicChrome>
+          <footer>
+            <Image
+              src="/brand/logo.svg"
+              alt="Mappindo"
+              width={180}
+              height={48}
+            />
+            <small>© {new Date().getFullYear()} Mappindo</small>
+          </footer>
+        </PublicChrome>
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import { publicProviderType } from "@/modules/providers/public-type";
 import {
   ArrowLeft,
   Compass,
@@ -91,7 +92,7 @@ export default async function Detail({ params }: Props) {
         )}
       </div>
       <p className="provider-kind">
-        {t.provider.type === "LOCAL_HOST"
+        {publicProviderType(t.provider) === "LOCAL_HOST"
           ? "Anfitrión local"
           : "Guía profesional"}{" "}
         ·{" "}

@@ -1,3 +1,4 @@
+import { publicProviderType } from "@/modules/providers/public-type";
 import { avatarSelect } from "@/modules/auth/avatars";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -68,12 +69,10 @@ export default async function Host({
           <div>
             <p className="eyebrow">CONOCE A QUIEN TE ACOMPAÑA</p>
             <h1>{p.displayName}</h1>
-            <HostType type={p.type} />
+            <HostType type={publicProviderType(p)} />
             <div className="host-verifications">
               <IdentityStatus verified={verified} />
-              {p.verifications.some(
-                (v) => v.kind === "PROFESSIONAL" && v.status === "APPROVED",
-              ) && (
+              {publicProviderType(p) === "PROFESSIONAL_GUIDE" && (
                 <span className="professional-note">
                   Acreditación profesional verificada
                 </span>

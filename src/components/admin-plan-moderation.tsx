@@ -1,0 +1,110 @@
+"use client";
+import { useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Pause, RotateCcw } from "lucide-react";
+import { AdminAlert } from "./admin-alert";
+import styles from "@/app/admin/admin.module.css";
+export function AdminPlanModeration({
+  id,
+  action,
+}: {
+  id: string;
+  action: "PAUSE" | "REPUBLISH";
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const heading = useId();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const label = action === "PAUSE" ? "Retirar plan" : "Republicar plan";
+  const Icon = action === "PAUSE" ? Pause : RotateCcw;
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={styles.planMenuItem}
+        onClick={() => {
+          setError("");
+          dialog.current?.showModal();
+        }}
+      >
+        <Icon size={15} aria-hidden="true" />
+        {label}
+      </button>
+      <dialog
+        ref={dialog}
+        className={styles.stateDialog}
+        aria-labelledby={heading}
+        onKeyDown={(e) => e.stopPropagation()}
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
+        onClose={() => trigger.current?.focus()}
+      >
+        <form
+          className="stack"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy) return;
+            const data = new FormData(e.currentTarget);
+            setBusy(true);
+            setError("");
+            try {
+              const response = await fetch(
+                `/api/admin/plans/${encodeURIComponent(id)}`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    action,
+                    reason:
+                      action === "PAUSE"
+                        ? data.get("reason")
+                        : "Republicación confirmada por administrador",
+                  }),
+                },
+              );
+              const result = await response.json();
+              if (!response.ok)
+                throw new Error(result.error || "No se pudo guardar.");
+              dialog.current?.close();
+              router.refresh();
+            } catch (err) {
+              setError(
+                err instanceof Error ? err.message : "No se pudo guardar.",
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <h2 id={heading}>¿{label}?</h2>
+          <p>
+            {action === "PAUSE"
+              ? "El plan dejará de ser público. Sus datos se conservarán."
+              : "El plan volverá a estar publicado en Mappindo. Sus datos se conservarán."}
+          </p>
+          {action === "PAUSE" && (
+            <label>
+              Razón
+              <textarea name="reason" required minLength={5} maxLength={2000} />
+            </label>
+          )}
+          {error && <AdminAlert tone="critical">{error}</AdminAlert>}
+          <div className={styles.row}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => dialog.current?.close()}
+            >
+              Cancelar
+            </button>
+            <button disabled={busy}>{busy ? "Guardando…" : label}</button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}
