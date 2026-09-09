@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { failure, jsonInput, mutationOrigin } from "@/lib/http";
 import { DomainError } from "@/lib/errors";
 import { limitActor } from "@/lib/rate-limit";
-import { uploadInput } from "@/modules/storage/validation";
+import { ZodError } from "zod";
+import { uploadInput, MAX_UPLOAD_MESSAGE } from "@/modules/storage/validation";
 import { presignUpload, remove } from "@/modules/storage/s3";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
@@ -13,12 +14,12 @@ export async function POST(request: Request) {
     await limitActor(user.id, "upload", 20);
     const data = uploadInput.parse(await jsonInput(request));
     if (
-      data.kind !== "AVATAR" &&
+      !["AVATAR", "COVER"].includes(data.kind) &&
       (!user.provider || !user.roles.some((r) => r.role === "PROVIDER"))
     )
       throw new DomainError("Completa tu perfil de guía o anfitrión.", 403);
     if (
-      (data.kind === "AVATAR" || data.kind === "PHOTO") &&
+      ["AVATAR", "COVER", "PHOTO"].includes(data.kind) &&
       (!process.env.S3_PUBLIC_BUCKET ||
         !process.env.S3_PUBLIC_ORIGIN?.startsWith("https://"))
     ) {
@@ -81,6 +82,11 @@ export async function POST(request: Request) {
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
+    if (
+      error instanceof ZodError &&
+      error.issues.some((issue) => issue.path[0] === "sizeBytes")
+    )
+      return failure(new DomainError(MAX_UPLOAD_MESSAGE, 422));
     return failure(error);
   }
 }
@@ -93,10 +99,19 @@ export async function DELETE(request: Request) {
       kind?: string;
       tourId?: string;
     };
-    if (data.kind !== "AVATAR")
+    if (!data.kind || !["AVATAR", "COVER"].includes(data.kind))
       throw new DomainError(
         "Solo puedes eliminar tu foto de perfil desde aquí.",
       );
+    if (data.kind === "COVER") {
+      const old = user.coverKey;
+      await db().user.update({
+        where: { id: user.id },
+        data: { coverKey: null, coverMode: "PRESET" },
+      });
+      if (old) await remove(old, false).catch(() => {});
+      return Response.json({ ok: true });
+    }
     const old = user.photoKey;
     await db().$transaction(async (tx) => {
       await tx.user.update({

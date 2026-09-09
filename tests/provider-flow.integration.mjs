@@ -94,6 +94,74 @@ try {
   });
   assert.equal(mismatch.status, 422);
   const user = await account("host");
+  const covers = ["cartagena", "cocora", "guatape", "tayrona", "tatacoa"];
+  const readCover = async () =>
+    (
+      await db.query(
+        'SELECT "coverPresetId", "coverMode" FROM "User" WHERE id=$1',
+        [user.id],
+      )
+    ).rows[0];
+  const initialCover = await readCover();
+  assert.ok(covers.includes(initialCover.coverPresetId));
+  await req("/profile", { cookie: user.cookie });
+  assert.deepEqual(await readCover(), initialCover);
+  assert.equal(
+    (
+      await req("/api/profile/cover", {
+        method: "POST",
+        body: { coverPresetId: "guatape" },
+        cookie: user.cookie,
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await readCover()).coverPresetId, "guatape");
+  for (const body of [
+    { coverPresetId: "external" },
+    { coverPresetId: "tayrona", userId: "other" },
+  ])
+    assert.equal(
+      (
+        await req("/api/profile/cover", {
+          method: "POST",
+          body,
+          cookie: user.cookie,
+        })
+      ).status,
+      422,
+    );
+  for (const kind of ["AVATAR", "COVER", "PHOTO"])
+    assert.equal(
+      (
+        await req("/api/uploads", {
+          method: "POST",
+          cookie: user.cookie,
+          body: {
+            kind,
+            name: "cover.png",
+            mimeType: "image/png",
+            description: "Portada de prueba",
+            sizeBytes: 4194305,
+          },
+        })
+      ).status,
+      422,
+    );
+  assert.equal(
+    (
+      await req("/api/uploads", {
+        method: "DELETE",
+        cookie: user.cookie,
+        body: { kind: "COVER" },
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await readCover()).coverPresetId, "guatape");
+  console.log(
+    "PASS persistent random cover, selection, input isolation, deletion fallback and backend 4 MB limit",
+  );
   const originalAvatar = (
     await db.query('SELECT "avatarPresetId" FROM "User" WHERE id=$1', [user.id])
   ).rows[0].avatarPresetId;

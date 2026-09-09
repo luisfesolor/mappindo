@@ -55,6 +55,10 @@ HIDDEN
 }
 
 model User {
+ coverPresetId String @default(dbgenerated("(ARRAY['cartagena'::text, 'cocora'::text, 'guatape'::text, 'tayrona'::text, 'tatacoa'::text])[((floor((random() * (5)::double precision)) + (1)::double precision))::integer]"))
+ coverMode String @default("PRESET")
+ coverKey String?
+ savedPlans SavedPlan[]
  id String @id
  name String
  email String @unique
@@ -200,6 +204,7 @@ model TourCategory {
  tours Tour[]
 }
 model Tour {
+ savedBy SavedPlan[]
  id String @id @default(cuid())
  providerId String
  provider ProviderProfile @relation(fields:[providerId],references:[id],onDelete:Restrict)
@@ -359,4 +364,14 @@ model AdminAction {
  note String
  createdAt DateTime @default(now())
  @@index([targetId,createdAt])
+}
+
+model SavedPlan {
+ userId String
+ tourId String
+ createdAt DateTime @default(now())
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ tour Tour @relation(fields:[tourId],references:[id],onDelete:Cascade)
+ @@id([userId,tourId])
+ @@index([tourId])
 }

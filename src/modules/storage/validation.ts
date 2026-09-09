@@ -1,13 +1,18 @@
 import { z } from "zod";
-export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+export const MAX_UPLOAD_MESSAGE = "La imagen debe pesar como máximo 4 MB.";
 export const imageTypes = ["image/jpeg", "image/png", "image/webp"] as const;
 export const uploadInput = z
   .object({
-    kind: z.enum(["AVATAR", "PHOTO", "IDENTITY", "PROFESSIONAL"]),
+    kind: z.enum(["AVATAR", "COVER", "PHOTO", "IDENTITY", "PROFESSIONAL"]),
     tourId: z.string().max(100).optional(),
     name: z.string().min(1).max(180),
     mimeType: z.enum([...imageTypes, "application/pdf"]),
-    sizeBytes: z.number().int().positive().max(MAX_UPLOAD_BYTES),
+    sizeBytes: z
+      .number()
+      .int()
+      .positive()
+      .max(MAX_UPLOAD_BYTES, MAX_UPLOAD_MESSAGE),
     description: z.string().trim().min(3).max(200),
   })
   .strict()
@@ -26,7 +31,7 @@ export const uploadInput = z
         path: ["name"],
       });
     if (
-      ["AVATAR", "PHOTO"].includes(v.kind) &&
+      ["AVATAR", "COVER", "PHOTO"].includes(v.kind) &&
       v.mimeType === "application/pdf"
     )
       ctx.addIssue({

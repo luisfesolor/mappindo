@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { Language } from "./languages";
 import { useState } from "react";
 import { TourControls } from "./tour-controls";
 import { Upload } from "./upload";
@@ -151,7 +152,7 @@ export function TourBuilder({
                 value={l}
                 defaultChecked={initial?.languages.includes(l) ?? l === "es"}
               />
-              {l.toUpperCase()}
+              <Language code={l} />
             </label>
           ))}
         </fieldset>
@@ -308,8 +309,8 @@ export function TourBuilder({
         ))}
       </section>
       <p>
-        Guardar cambios devuelve el plan a borrador. Podrás revisar las
-        fotos y volver a publicarlo.
+        Guardar cambios devuelve el plan a borrador. Podrás revisar las fotos y
+        volver a publicarlo.
       </p>
       <button disabled={busy || uploading}>
         {busy ? "Guardando…" : "Guardar borrador"}

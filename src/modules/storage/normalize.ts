@@ -1,6 +1,9 @@
 import sharp from "sharp";
 import { DomainError } from "@/lib/errors";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MESSAGE } from "./validation";
 export async function normalizeUpload(raw: Buffer, mime: string) {
+  if (raw.length > MAX_UPLOAD_BYTES)
+    throw new DomainError(MAX_UPLOAD_MESSAGE, 413);
   if (mime === "application/pdf") {
     if (
       raw.subarray(0, 5).toString() !== "%PDF-" ||
@@ -29,8 +32,11 @@ export async function normalizeUpload(raw: Buffer, mime: string) {
       })
       .webp({ quality: 85 })
       .toBuffer();
+    if (body.length > MAX_UPLOAD_BYTES)
+      throw new DomainError(MAX_UPLOAD_MESSAGE, 413);
     return { body, mime: "image/webp", ext: "webp" };
-  } catch {
+  } catch (error) {
+    if (error instanceof DomainError) throw error;
     throw new DomainError(
       "Selecciona una imagen JPG, PNG o WebP válida, sin animación.",
     );

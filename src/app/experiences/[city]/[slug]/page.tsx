@@ -1,3 +1,14 @@
+import {
+  ArrowLeft,
+  Compass,
+  MapPin,
+  Clock,
+  Check,
+  Minus,
+  Backpack,
+  Calendar,
+} from "lucide-react";
+import { Languages } from "@/components/languages";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -31,8 +42,11 @@ export default async function Detail({ params }: Props) {
   const t = await publicTour(city, slug);
   if (!t) notFound();
   return (
-    <section className="wrap">
-      <Link href="/experiences">← Explorar planes</Link>
+    <section className="wrap plan-detail">
+      <Link className="plan-back" href="/experiences">
+        <ArrowLeft size={17} />
+        Explorar planes
+      </Link>
       <p className="eyebrow">
         {t.area || t.city} · {t.city} · {t.durationMinutes} MINUTOS
       </p>
@@ -48,6 +62,7 @@ export default async function Detail({ params }: Props) {
       <div className="gallery">
         {t.coverPhotoUrl && (
           <Photo
+            sizes="100vw"
             src={t.coverPhotoUrl}
             alt={t.name}
             className="detail-cover"
@@ -80,47 +95,68 @@ export default async function Detail({ params }: Props) {
           : "Identidad sin verificar"}
       </p>
       <div className="detail-grid">
-        <div className="stack">
+        <div className="plan-story">
           <section>
-            <h2>Lo que vamos a descubrir</h2>
+            <h2>
+              <Compass size={20} />
+              Lo que vamos a descubrir
+            </h2>
             <p style={{ whiteSpace: "pre-line" }}>{t.description}</p>
           </section>
           <section>
-            <h2>Tu recorrido</h2>
-            <RouteMap stops={t.stops} />
-            <ol>
+            <h2>
+              <MapPin size={20} />
+              Tu recorrido
+            </h2>
+            {process.env.NEXT_PUBLIC_MAP_STYLE_URL && (
+              <RouteMap stops={t.stops} />
+            )}
+            <ol className="stop-timeline">
               {t.stops.map((s, i) => (
                 <li key={s.id}>
-                  <h3>
-                    {s.name}
-                    {i === 0 ? " · Punto de encuentro" : ""}
-                  </h3>
-                  <p>{s.description}</p>
-                  <small>
-                    {s.durationMinutes} min · {s.latitude}, {s.longitude}
-                  </small>
+                  <span className="stop-node" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <div>
+                    {i === 0 && (
+                      <span className="meeting-label">Punto de encuentro</span>
+                    )}
+                    <h3>{s.name}</h3>
+                    {s.description && <p>{s.description}</p>}
+                    <small>
+                      <Clock size={13} />
+                      {s.durationMinutes} min
+                    </small>
+                  </div>
                 </li>
               ))}
             </ol>
           </section>
-          {[
-            ["Qué incluye", t.includes],
-            ["Qué no incluye", t.excludes],
-            ["Recomendaciones", t.recommendations],
-            ["Cancelaciones", t.cancellationPolicy],
-          ].map(([title, text]) => (
-            <section key={title}>
-              <h2>{title}</h2>
-              <p style={{ whiteSpace: "pre-line" }}>{text}</p>
-            </section>
-          ))}
+          {(
+            [
+              ["Qué incluye", t.includes, Check],
+              ["Qué no incluye", t.excludes, Minus],
+              ["Recomendaciones", t.recommendations, Backpack],
+              ["Cancelaciones", t.cancellationPolicy, Calendar],
+            ] as const
+          )
+            .filter(([, text]) => Boolean(text))
+            .map(([title, text, Icon]) => (
+              <section key={title}>
+                <h2>
+                  <Icon size={20} />
+                  {title}
+                </h2>
+                <p style={{ whiteSpace: "pre-line" }}>{text}</p>
+              </section>
+            ))}
         </div>
-        <aside className="panel stack">
+        <aside className="panel stack plan-summary">
           <h2>{t.priceCop.toLocaleString("es-CO")} COP</h2>
           <p>
             Por persona · {t.minGuests} a {t.maxGuests} personas
           </p>
-          <p>Idiomas: {t.languages.join(", ").toUpperCase()}</p>
+          <Languages codes={t.languages} />
           <hr />
           <p>Las reservas en línea todavía no están habilitadas.</p>
           <Link href={`/hosts/${t.provider.id}`}>Conoce a tu anfitrión →</Link>

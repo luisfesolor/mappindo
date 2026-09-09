@@ -2,7 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Photo } from "./photo";
-import { MAX_UPLOAD_BYTES, imageTypes } from "@/modules/storage/validation";
+import {
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_MESSAGE,
+  imageTypes,
+} from "@/modules/storage/validation";
 export function Upload({
   kind,
   tourId,
@@ -10,7 +14,7 @@ export function Upload({
   onUploaded,
   onBusy,
 }: {
-  kind: "AVATAR" | "PHOTO" | "IDENTITY" | "PROFESSIONAL";
+  kind: "AVATAR" | "COVER" | "PHOTO" | "IDENTITY" | "PROFESSIONAL";
   tourId?: string;
   currentUrl?: string;
   onUploaded?: (id: string, url: string) => void;
@@ -27,11 +31,13 @@ export function Upload({
   const [progress, setProgress] = useState(0);
   const privateFile = kind === "IDENTITY" || kind === "PROFESSIONAL";
   const label =
-    kind === "AVATAR"
-      ? "Foto de perfil"
-      : kind === "PHOTO"
-        ? "Foto de portada"
-        : "Documento para revisión";
+    kind === "COVER"
+      ? "Portada de perfil"
+      : kind === "AVATAR"
+        ? "Foto de perfil"
+        : kind === "PHOTO"
+          ? "Foto de portada"
+          : "Documento para revisión";
   useEffect(
     () => () => {
       if (preview) URL.revokeObjectURL(preview);
@@ -104,8 +110,10 @@ export function Upload({
         privateFile
           ? "Documento enviado. Está pendiente de revisión."
           : kind === "PHOTO"
-            ? "Foto cargada. Guarda el borrador para usarla como portada."
-            : "Foto de perfil actualizada.",
+            ? "Foto cargada. Guarda los cambios para usarla como portada."
+            : kind === "COVER"
+              ? "Portada de perfil actualizada."
+              : "Foto de perfil actualizada.",
       );
       onUploaded?.(data.id, data.url ?? "");
       if (kind !== "PHOTO") router.refresh();
@@ -149,7 +157,7 @@ export function Upload({
             }
             if (selected.size > MAX_UPLOAD_BYTES || !selected.size) {
               setFile(null);
-              setMessage("Selecciona un archivo de hasta 8 MB.");
+              setMessage(MAX_UPLOAD_MESSAGE);
               return;
             }
             if (
@@ -165,13 +173,15 @@ export function Upload({
               );
               return;
             }
+            setMessage("");
+            setPreview("");
             setFile(selected);
             if (selected.type.startsWith("image/"))
               setPreview(URL.createObjectURL(selected));
           }}
         />
         <small>
-          {privateFile ? "JPG, PNG, WebP o PDF" : "JPG, PNG o WebP"} · Máximo 8
+          {privateFile ? "JPG, PNG, WebP o PDF" : "JPG, PNG o WebP"} · Máximo 4
           MB.
           {privateFile
             ? " Solo el equipo autorizado podrá consultar el documento."
@@ -217,24 +227,29 @@ export function Upload({
                 ? "Reemplazar foto"
                 : "Subir foto"}
         </button>
-        {kind === "AVATAR" && saved && (
+        {["AVATAR", "COVER"].includes(kind) && saved && (
           <button
             type="button"
             className="secondary"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
+              onBusy?.(true);
               try {
                 const r = await fetch("/api/uploads", {
                   method: "DELETE",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ kind: "AVATAR" }),
+                  body: JSON.stringify({ kind }),
                 });
                 if (!r.ok) throw Error("No pudimos eliminar la foto.");
                 setSaved("");
                 setPreview("");
                 setFile(null);
-                setMessage("Foto eliminada. Volverás a ver tu avatar.");
+                setMessage(
+                  kind === "COVER"
+                    ? "Foto eliminada. Volverás a ver tu portada elegida."
+                    : "Foto eliminada. Volverás a ver tu avatar.",
+                );
                 router.refresh();
               } catch (e) {
                 setMessage(
@@ -244,6 +259,7 @@ export function Upload({
                 );
               } finally {
                 setBusy(false);
+                onBusy?.(false);
               }
             }}
           >

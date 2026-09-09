@@ -11,7 +11,7 @@ it.skipIf(process.env.MAPPINDO_RUN_SEED_TEST !== "1")(
     const snapshot = async () =>
       (
         await db.query(
-          `SELECT 'user' AS kind,id FROM "User" WHERE id LIKE 'dev-seed-user-%' UNION ALL SELECT 'profile',id FROM "ProviderProfile" WHERE id LIKE 'dev-seed-provider-%' UNION ALL SELECT 'plan',id FROM "Tour" WHERE id LIKE 'dev-seed-plan-%' UNION ALL SELECT 'stop',id FROM "TourStop" WHERE id LIKE 'dev-seed-plan-%' ORDER BY kind,id`,
+          `SELECT 'user' AS kind,id,to_jsonb(u) AS data FROM "User" u WHERE id LIKE 'dev-seed-user-%' UNION ALL SELECT 'profile',id,to_jsonb(p) FROM "ProviderProfile" p WHERE id LIKE 'dev-seed-provider-%' UNION ALL SELECT 'plan',id,to_jsonb(t) FROM "Tour" t WHERE id LIKE 'dev-seed-plan-%' UNION ALL SELECT 'stop',id,to_jsonb(s) FROM "TourStop" s WHERE id LIKE 'dev-seed-plan-%' ORDER BY kind,id`,
         )
       ).rows;
     try {

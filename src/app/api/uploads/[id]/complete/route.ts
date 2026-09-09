@@ -5,6 +5,10 @@ import { DomainError } from "@/lib/errors";
 import { readPending, put, remove, publicImage } from "@/modules/storage/s3";
 import { normalizeUpload } from "@/modules/storage/normalize";
 import { limitActor } from "@/lib/rate-limit";
+import {
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_MESSAGE,
+} from "@/modules/storage/validation";
 export const runtime = "nodejs";
 export async function POST(
   request: Request,
@@ -23,7 +27,7 @@ export async function POST(
     });
     if (!intent) throw new DomainError("Archivo no encontrado.", 404);
     if (
-      intent.kind !== "AVATAR" &&
+      !["AVATAR", "COVER"].includes(intent.kind) &&
       (!user.provider ||
         (user.provider?.id ?? user.id) !== intent.providerId ||
         !user.roles.some((r) => r.role === "PROVIDER"))
@@ -40,6 +44,8 @@ export async function POST(
         "La carga expiró. Selecciona de nuevo el archivo.",
         410,
       );
+    if (intent.sizeBytes > MAX_UPLOAD_BYTES)
+      throw new DomainError(MAX_UPLOAD_MESSAGE, 413);
     temporaryKey = intent.temporaryKey;
     const raw = await readPending(
       intent.temporaryKey,
@@ -47,7 +53,7 @@ export async function POST(
       intent.sizeBytes,
     );
     const file = await normalizeUpload(raw, intent.mimeType);
-    newKey = `${privateFile ? "verification" : intent.kind === "AVATAR" ? "avatars" : "tours"}/${user.provider?.id ?? user.id}/${crypto.randomUUID()}.${file.ext}`;
+    newKey = `${privateFile ? "verification" : intent.kind === "AVATAR" ? "avatars" : intent.kind === "COVER" ? "covers" : "tours"}/${user.provider?.id ?? user.id}/${crypto.randomUUID()}.${file.ext}`;
     await put(newKey, file.body, file.mime, privateFile);
     const objectKey = newKey;
     let oldAvatar: string | null = null;
@@ -59,7 +65,16 @@ export async function POST(
         });
         if (claimed.count !== 1)
           throw new DomainError("Este archivo ya fue procesado.", 409);
-        if (intent.kind === "AVATAR") {
+        if (intent.kind === "COVER") {
+          const current = await tx.user.findUniqueOrThrow({
+            where: { id: user.id },
+          });
+          oldAvatar = current.coverKey;
+          await tx.user.update({
+            where: { id: user.id },
+            data: { coverKey: objectKey, coverMode: "CUSTOM" },
+          });
+        } else if (intent.kind === "AVATAR") {
           const current = await tx.user.findUniqueOrThrow({
             where: { id: user.id },
           });

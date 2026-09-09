@@ -34,3 +34,15 @@ export function providerPhoto(provider: {
     (provider.photoKey ? publicImage(provider.photoKey) : "")
   );
 }
+
+import { selectProfileCover } from "@/modules/auth/covers";
+export function profileCover(user: {
+  coverPresetId: string;
+  coverMode: string;
+  coverKey: string | null;
+}) {
+  return selectProfileCover(
+    user,
+    user.coverKey ? publicImage(user.coverKey) : "",
+  );
+}

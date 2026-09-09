@@ -137,3 +137,22 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
     { isolationLevel: "Serializable" },
   );
 }
+
+export async function saveCover(tourId: string, uploadId: string) {
+  const user = await providerActor();
+  await limitActor(user.id, "tour-write", 20);
+  return db().$transaction(
+    async (tx) => {
+      const tour = await tx.tour.findFirst({
+        where: { id: tourId, providerId: user.provider.id },
+      });
+      if (!tour) throw new DomainError("Plan no encontrado.", 404);
+      await attachCover(tx, tourId, uploadId, user.provider.id);
+      await tx.tour.update({
+        where: { id: tourId },
+        data: { status: "DRAFT", version: { increment: 1 } },
+      });
+    },
+    { isolationLevel: "Serializable" },
+  );
+}

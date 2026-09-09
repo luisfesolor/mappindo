@@ -16,8 +16,24 @@ export function presetAvatar(id: string) {
   return `/avatars/${avatarFiles[id as AvatarId] ?? avatarFiles.avatar_01}`;
 }
 export const avatarSelect = {
+  coverPresetId: true,
+  coverMode: true,
+  coverKey: true,
   avatarPresetId: true,
   avatarMode: true,
   photoKey: true,
   image: true,
 } as const;
+
+export const avatarNames: Record<AvatarId, string> = {
+  avatar_01: "Mochilero",
+  avatar_02: "Exploradora urbana",
+  avatar_03: "Caminante",
+  avatar_04: "Viajera solar",
+  avatar_05: "Senderista",
+  avatar_06: "Nómada",
+  avatar_07: "Fotógrafo viajero",
+  avatar_08: "Aventurera",
+  avatar_09: "Exploradora de montaña",
+  avatar_10: "Campista",
+};

@@ -1,4 +1,5 @@
 "use client";
+import { Language } from "./languages";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { languages } from "@/modules/providers/schema";
@@ -107,7 +108,7 @@ export function ProviderForm({
               value={l}
               defaultChecked={initial?.languages.includes(l) ?? l === "es"}
             />
-            {l.toUpperCase()}
+            <Language code={l} />
           </label>
         ))}
       </fieldset>

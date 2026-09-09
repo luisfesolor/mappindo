@@ -1,8 +1,12 @@
 import { avatarSelect } from "@/modules/auth/avatars";
 import Link from "next/link";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import { db } from "@/lib/db";
 import { ProviderAvatar } from "@/components/provider-avatar";
-import { providerPhoto } from "@/modules/tours/presentation";
+import { providerPhoto, profileCover } from "@/modules/tours/presentation";
+import { Languages } from "@/components/languages";
+import { Photo } from "@/components/photo";
+import { HostType, IdentityStatus } from "@/components/host-status";
 export const metadata = { title: "Guías y anfitriones locales" };
 export default async function Hosts() {
   const hosts = await db().providerProfile.findMany({
@@ -10,34 +14,78 @@ export default async function Hosts() {
       user: { suspendedAt: null },
       tours: { some: { status: "PUBLISHED" } },
     },
-    include: { user: { select: avatarSelect } },
+    include: {
+      user: { select: avatarSelect },
+      verifications: { select: { kind: true, status: true } },
+      tours: {
+        where: { status: "PUBLISHED" },
+        include: { images: { orderBy: { position: "asc" }, take: 1 } },
+        take: 1,
+      },
+      _count: { select: { tours: { where: { status: "PUBLISHED" } } } },
+    },
     orderBy: { displayName: "asc" },
     take: 60,
   });
   return (
-    <section className="wrap">
-      <p className="eyebrow">PERSONAS QUE CONOCEN</p>
-      <h1>Guías y anfitriones locales</h1>
-      <p>Conoce a quienes crean los recorridos publicados en Mappindo.</p>
+    <section className="wrap hosts-catalog">
+      <div className="catalog-heading">
+        <div>
+          <p className="eyebrow">GUÍAS LOCALES</p>
+          <h1>Elige con quién conocer la ciudad.</h1>
+          <p>
+            Guías profesionales y anfitriones locales con planes para compartir.
+          </p>
+        </div>
+        <span className="catalog-count">
+          {hosts.length} perfiles con planes
+        </span>
+      </div>
       {hosts.length ? (
-        <div className="discovery-grid">
+        <div className="hosts-grid">
           {hosts.map((h) => (
-            <article className="panel" key={h.id}>
-              <ProviderAvatar
-                name={h.displayName}
-                src={providerPhoto(h)}
-                large
-              />
-              <h2>
-                <Link href={`/hosts/${h.id}`}>{h.displayName}</Link>
-              </h2>
-              <p>
-                {h.city} ·{" "}
-                {h.type === "LOCAL_HOST"
-                  ? "Anfitrión local"
-                  : "Guía profesional"}
-              </p>
-              <p>{h.languages.join(" / ").toUpperCase()}</p>
+            <article className="host-card" key={h.id}>
+              <div className="host-card-cover">
+                <Photo src={profileCover(h.user)} alt="" />
+                <span>
+                  <MapPin size={14} />
+                  {h.city}
+                </span>
+              </div>
+              <div className="host-card-body">
+                <ProviderAvatar
+                  name={h.displayName}
+                  src={providerPhoto(h)}
+                  presetId={h.user.avatarPresetId}
+                  large
+                />
+                <h2>
+                  <Link href={`/hosts/${h.id}`}>{h.displayName}</Link>
+                </h2>
+                <HostType type={h.type} />
+                <IdentityStatus
+                  verified={h.verifications.some(
+                    (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
+                  )}
+                />
+                <p className="host-card-bio">
+                  {h.bio ||
+                    "Descubre los planes que ha preparado para conocer su ciudad."}
+                </p>
+                <Languages codes={h.languages} />
+                <div className="host-card-footer">
+                  <span>
+                    {h._count.tours}{" "}
+                    {h._count.tours === 1
+                      ? "plan publicado"
+                      : "planes publicados"}
+                  </span>
+                  <Link href={`/hosts/${h.id}`}>
+                    Ver perfil
+                    <ArrowUpRight size={16} />
+                  </Link>
+                </div>
+              </div>
             </article>
           ))}
         </div>

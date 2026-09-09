@@ -1,17 +1,38 @@
 import Link from "next/link";
-export const metadata = { title: "Guardados" };
-export default function Saved() {
+import { signedInPage } from "@/modules/auth/page-access";
+import { db } from "@/lib/db";
+import { avatarSelect } from "@/modules/auth/avatars";
+import { TourCard } from "@/components/tour-card";
+export const metadata = { title: "Tus planes guardados" };
+export default async function Saved() {
+  const user = await signedInPage("/saved");
+  const plans = await db().tour.findMany({
+    where: {
+      savedBy: { some: { userId: user.id } },
+      status: "PUBLISHED",
+      provider: { user: { suspendedAt: null } },
+    },
+    include: {
+      provider: { include: { user: { select: avatarSelect } } },
+      images: { orderBy: { position: "asc" }, take: 1 },
+    },
+  });
   return (
     <section className="wrap">
-      <p className="eyebrow">TUS PRÓXIMAS HISTORIAS</p>
-      <h1>Guardados, próximamente.</h1>
-      <p>
-        Estamos preparando un espacio para reunir los planes que te gustan. Por
-        ahora puedes explorar los planes publicados.
-      </p>
-      <Link className="button" href="/">
-        Explorar planes
-      </Link>
+      <p className="eyebrow">A TU RITMO</p>
+      <h1>Tus planes guardados</h1>
+      {plans.length ? (
+        <div className="discovery-grid">
+          {plans.map((t) => (
+            <TourCard key={t.id} tour={t} />
+          ))}
+        </div>
+      ) : (
+        <div className="empty">
+          <p>Aún no tienes planes guardados disponibles.</p>
+          <Link href="/">Descubrir planes</Link>
+        </div>
+      )}
     </section>
   );
 }

@@ -170,6 +170,7 @@ export async function seedDevelopment(db: PrismaClient) {
           citySlug: "bogota",
           area: "La Candelaria",
           name: plan.name,
+          coverPhotoUrl: `/demo/plans/${plan.key}.webp`,
           description:
             "Plan ficticio para pruebas de desarrollo. Caminaremos en un grupo pequeño por el centro de Bogotá, con tiempo para conversar y conocer cada parada.",
           durationMinutes: plan.durationMinutes,
@@ -186,6 +187,10 @@ export async function seedDevelopment(db: PrismaClient) {
           status: "PUBLISHED",
           publishedAt: new Date("2026-09-08T12:00:00Z"),
         },
+      });
+      await tx.tour.updateMany({
+        where: { id, coverPhotoUrl: "", images: { none: {} } },
+        data: { coverPhotoUrl: `/demo/plans/${plan.key}.webp` },
       });
       for (const [position, name] of plan.stops.entries())
         await tx.tourStop.upsert({

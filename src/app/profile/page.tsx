@@ -1,3 +1,5 @@
+import { CoverPicker } from "@/components/cover-picker";
+import { profileCover } from "@/modules/tours/presentation";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { signedInPage } from "@/modules/auth/page-access";
@@ -14,6 +16,12 @@ export default async function Profile() {
   if (user.provider) redirect("/provider");
   return (
     <section className="wrap narrow">
+      <CoverPicker
+        selected={user.coverPresetId}
+        mode={user.coverMode}
+        url={profileCover(user)}
+        customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
+      />
       <ProviderAvatar
         name={user.name}
         src={userPhoto(user)}

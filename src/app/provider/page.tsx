@@ -1,3 +1,6 @@
+import { CoverPicker } from "@/components/cover-picker";
+import { profileCover } from "@/modules/tours/presentation";
+import { QuickCover } from "@/components/quick-cover";
 import Link from "next/link";
 import { providerPage } from "@/modules/auth/page-access";
 import { db } from "@/lib/db";
@@ -70,6 +73,12 @@ export default async function Provider() {
   };
   return (
     <div className="provider-dashboard">
+      <CoverPicker
+        selected={user.coverPresetId}
+        mode={user.coverMode}
+        url={profileCover(user)}
+        customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
+      />
       <section className="provider-heading">
         <ProviderAvatar
           name={p.displayName}
@@ -89,7 +98,7 @@ export default async function Provider() {
             {p.city}
           </p>
           <span className={`badge ${verified ? "approved" : ""}`}>
-            {verified ? "Identidad verificada" : "Identidad por verificar"}
+            {verified ? "Identidad verificada" : "Identidad sin verificar"}
           </span>
         </div>
         <Link className="button" href="/provider/experiences/new">
@@ -218,14 +227,18 @@ export default async function Provider() {
               <h2>Tus planes</h2>
               <p>
                 Guardar cambios devuelve el plan a borrador. Publícalo cuando
-                esté lista.
+                esté listo.
               </p>
             </div>
             {tours.length ? (
               <div className="provider-tours">
                 {tours.map((t) => (
                   <article className="panel provider-tour" key={t.id}>
-                    <Photo src={tourPhoto(t)} alt={t.name} />
+                    {tourPhoto(t) ? (
+                      <Photo src={tourPhoto(t)} alt={t.name} />
+                    ) : (
+                      <QuickCover tourId={t.id} name={t.name} />
+                    )}
                     <div>
                       <span className="badge">
                         {

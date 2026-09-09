@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { avatarIds, presetAvatar } from "@/modules/auth/avatars";
+import { avatarIds, presetAvatar, avatarNames } from "@/modules/auth/avatars";
 import { Upload } from "./upload";
 export function AvatarPicker({
   selected,
@@ -41,7 +41,7 @@ export function AvatarPicker({
         <>
           <p>Elige el avatar que quieres mostrar en tu perfil.</p>
           <div className="avatar-grid">
-            {avatarIds.map((id, i) => (
+            {avatarIds.map((id) => (
               <button
                 type="button"
                 key={id}
@@ -49,7 +49,7 @@ export function AvatarPicker({
                   selected === id && mode === "PRESET" ? "selected" : ""
                 }
                 aria-pressed={selected === id && mode === "PRESET"}
-                aria-label={`Elegir avatar ${i + 1}`}
+                aria-label={`Elegir ${avatarNames[id]}`}
                 disabled={busy}
                 onClick={async () => {
                   setBusy(true);
@@ -74,15 +74,15 @@ export function AvatarPicker({
               >
                 <Image
                   src={presetAvatar(id)}
-                  alt={`Avatar Mappindo ${i + 1}`}
+                  alt={avatarNames[id]}
                   width={108}
                   height={108}
                   sizes="(max-width:600px) 25vw, 108px"
                 />
                 <span>
                   {selected === id && mode === "PRESET"
-                    ? "Seleccionado"
-                    : `Avatar ${i + 1}`}
+                    ? `${avatarNames[id]} · Seleccionado`
+                    : avatarNames[id]}
                 </span>
               </button>
             ))}
