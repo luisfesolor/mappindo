@@ -1,3 +1,4 @@
+import { publicProviderType } from "@/modules/providers/public-type";
 import { avatarSelect } from "@/modules/auth/avatars";
 import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
@@ -62,7 +63,7 @@ export default async function Hosts() {
                 <h2>
                   <Link href={`/hosts/${h.id}`}>{h.displayName}</Link>
                 </h2>
-                <HostType type={h.type} />
+                <HostType type={publicProviderType(h)} />
                 <IdentityStatus
                   verified={h.verifications.some(
                     (v) => v.kind === "IDENTITY" && v.status === "APPROVED",

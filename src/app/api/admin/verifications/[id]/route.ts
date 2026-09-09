@@ -18,6 +18,14 @@ export async function POST(
         feedback: z.string().trim().max(1000).optional(),
       })
       .strict()
+      .refine(
+        (value) =>
+          value.status !== "REJECTED" || (value.feedback?.length ?? 0) >= 5,
+        {
+          message: "Explica la razón del rechazo (mínimo 5 caracteres).",
+          path: ["feedback"],
+        },
+      )
       .parse(await jsonInput(request));
     await db().$transaction(
       async (tx) => {
@@ -39,6 +47,14 @@ export async function POST(
             "Otro administrador debe revisar tus documentos.",
             403,
           );
+        if (
+          verification.kind === "PROFESSIONAL" &&
+          verification.provider.type !== "PROFESSIONAL_GUIDE"
+        )
+          throw new DomainError(
+            "La credencial profesional no aplica a anfitriones.",
+            409,
+          );
         await tx.providerVerification.update({
           where: { id },
           data: {
@@ -49,7 +65,7 @@ export async function POST(
             reviewedAt: new Date(),
           },
         });
-        if (status === "REJECTED")
+        if (status === "REJECTED" && verification.kind === "IDENTITY")
           await tx.tour.updateMany({
             where: { providerId: verification.providerId, status: "PUBLISHED" },
             data: { status: "PAUSED" },
