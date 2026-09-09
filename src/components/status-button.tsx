@@ -31,7 +31,7 @@ export function StatusButton({
           }
         }}
       >
-        {status === "PUBLISHED" ? "Publicar experiencia" : "Pausar experiencia"}
+        {status === "PUBLISHED" ? "Publicar plan" : "Pausar plan"}
       </button>
       <p role="status">{message}</p>
     </div>

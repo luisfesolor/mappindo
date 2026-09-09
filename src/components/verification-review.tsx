@@ -15,6 +15,7 @@ export function VerificationReview({ id }: { id: string }) {
             body: JSON.stringify({
               status: f.get("status"),
               note: f.get("note"),
+              feedback: f.get("feedback"),
             }),
           });
           const data = await r.json();
@@ -35,6 +36,13 @@ export function VerificationReview({ id }: { id: string }) {
       <label>
         Nota interna
         <textarea name="note" required minLength={5} maxLength={2000} />
+      </label>
+      <label>
+        Mensaje para el guía o anfitrión · opcional
+        <textarea name="feedback" maxLength={1000} />
+        <small>
+          Explica qué debe corregir. Este mensaje será visible en su perfil.
+        </small>
       </label>
       <button>Registrar revisión</button>
       <p role="status">{message}</p>

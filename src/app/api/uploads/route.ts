@@ -1,139 +1,132 @@
-import { limitActor } from "@/lib/rate-limit";
-import sharp from "sharp";
-import { z } from "zod";
 import { actor } from "@/modules/auth/authorization";
 import { db } from "@/lib/db";
-import { failure, mutationOrigin } from "@/lib/http";
+import { failure, jsonInput, mutationOrigin } from "@/lib/http";
 import { DomainError } from "@/lib/errors";
-import { put, remove } from "@/modules/storage/s3";
+import { limitActor } from "@/lib/rate-limit";
+import { ZodError } from "zod";
+import { uploadInput, MAX_UPLOAD_MESSAGE } from "@/modules/storage/validation";
+import { presignUpload, remove } from "@/modules/storage/s3";
 export const runtime = "nodejs";
-async function limitedBody(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) throw new DomainError("Selecciona un archivo.");
-  const parts: Uint8Array[] = [];
-  let size = 0;
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > 8 * 1024 * 1024) {
-      await reader.cancel();
-      throw new DomainError("El archivo debe pesar menos de 8 MB.", 413);
-    }
-    parts.push(value);
-  }
-  return Buffer.concat(parts);
-}
 export async function POST(request: Request) {
-  let key: string | undefined;
-  let privateFile = true;
   try {
     mutationOrigin(request);
     const user = await actor();
-    await limitActor(user.id, "upload", 10);
-    if (!user.provider) throw new DomainError("Completa tu perfil.", 403);
-    const query = new URL(request.url).searchParams;
-    const kind = z
-      .enum(["IDENTITY", "PROFESSIONAL", "PHOTO"])
-      .parse(query.get("kind"));
-    privateFile = kind !== "PHOTO";
-    const tourId = query.get("tourId");
+    await limitActor(user.id, "upload", 20);
+    const data = uploadInput.parse(await jsonInput(request));
     if (
-      !privateFile &&
-      (!tourId ||
-        !(await db().tour.findFirst({
-          where: { id: tourId, providerId: user.provider.id },
-        })))
+      !["AVATAR", "COVER"].includes(data.kind) &&
+      (!user.provider || !user.roles.some((r) => r.role === "PROVIDER"))
     )
-      throw new DomainError("Experiencia no encontrada.", 404);
-    if (kind === "PROFESSIONAL" && user.provider.type !== "PROFESSIONAL_GUIDE")
+      throw new DomainError("Completa tu perfil de guía o anfitrión.", 403);
+    if (
+      ["AVATAR", "COVER", "PHOTO"].includes(data.kind) &&
+      (!process.env.S3_PUBLIC_BUCKET ||
+        !process.env.S3_PUBLIC_ORIGIN?.startsWith("https://"))
+    ) {
       throw new DomainError(
-        "Este documento corresponde a perfiles profesionales.",
+        "La carga de fotos todavía no está habilitada.",
+        503,
       );
-    const raw = await limitedBody(request);
-    let body: Buffer;
-    let mime: string;
-    let ext: string;
-    const isPdf = raw.subarray(0, 5).toString() === "%PDF-";
-    if (privateFile && isPdf) {
-      body = raw;
-      mime = "application/pdf";
-      ext = "pdf";
-    } else {
-      try {
-        body = await sharp(raw, { limitInputPixels: 25000000 })
-          .rotate()
-          .resize({
-            width: 2000,
-            height: 2000,
-            fit: "inside",
-            withoutEnlargement: true,
-          })
-          .webp({ quality: 85 })
-          .toBuffer();
-        mime = "image/webp";
-        ext = "webp";
-      } catch {
-        throw new DomainError(
-          "Sube una imagen válida o un PDF para verificación.",
-        );
-      }
     }
-    key = `${privateFile ? "verification" : "tours"}/${user.provider.id}/${crypto.randomUUID()}.${ext}`;
-    await put(key, body, mime, privateFile);
-    const objectKey = key;
-    const result = await db().$transaction(
-      async (tx) => {
-        if (privateFile) {
-          const verification = await tx.providerVerification.findUniqueOrThrow({
-            where: {
-              providerId_kind: {
-                providerId: user.provider!.id,
-                kind: kind as "IDENTITY" | "PROFESSIONAL",
-              },
-            },
-          });
-          if (verification.status === "APPROVED")
-            throw new DomainError("Esta verificación ya fue aprobada.");
-          if (
-            (await tx.verificationDocument.count({
-              where: { verificationId: verification.id },
-            })) >= 5
-          )
-            throw new DomainError(
-              "Ya tienes cinco documentos. Contacta al administrador.",
-            );
-          await tx.providerVerification.update({
-            where: { id: verification.id },
-            data: { status: "PENDING", reviewedAt: null, reviewedById: null },
-          });
-          return tx.verificationDocument.create({
-            data: {
-              verificationId: verification.id,
-              objectKey,
-              mimeType: mime,
-              sizeBytes: body.length,
-            },
-          });
-        }
-        const count = await tx.tourImage.count({ where: { tourId: tourId! } });
-        if (count >= 10)
-          throw new DomainError("Puedes subir hasta diez fotos.");
-        return tx.tourImage.create({
-          data: {
-            tourId: tourId!,
-            objectKey,
-            alt: z.string().trim().min(3).max(200).parse(query.get("alt")),
-            position: count,
+    if (
+      data.tourId &&
+      !(await db().tour.findFirst({
+        where: { id: data.tourId, providerId: user.provider?.id ?? user.id },
+      }))
+    )
+      throw new DomainError("Plan no encontrado.", 404);
+    if (
+      data.kind === "PROFESSIONAL" &&
+      user.provider?.type !== "PROFESSIONAL_GUIDE"
+    )
+      throw new DomainError(
+        "Este documento corresponde a guías profesionales.",
+      );
+    if (data.kind === "IDENTITY" || data.kind === "PROFESSIONAL") {
+      const v = await db().providerVerification.findUnique({
+        where: {
+          providerId_kind: {
+            providerId: user.provider?.id ?? user.id,
+            kind: data.kind,
           },
-        });
-      },
-      { isolationLevel: "Serializable" },
+        },
+        include: { _count: { select: { documents: true } } },
+      });
+      if (!v || v.status === "APPROVED" || v._count.documents >= 5)
+        throw new DomainError(
+          "La solicitud ya está aprobada o alcanzó el máximo de cinco documentos.",
+        );
+    }
+    const temporaryKey = `pending/${user.provider?.id ?? user.id}/${crypto.randomUUID()}`;
+    const url = await presignUpload(
+      temporaryKey,
+      data.mimeType,
+      data.sizeBytes,
     );
-    key = undefined;
-    return Response.json({ id: result.id }, { status: 201 });
+    const intent = await db().uploadIntent.create({
+      data: {
+        ownerId: user.id,
+        providerId: user.provider?.id ?? user.id,
+        kind: data.kind,
+        tourId: data.tourId,
+        originalName: data.name,
+        description: data.description,
+        mimeType: data.mimeType,
+        sizeBytes: data.sizeBytes,
+        temporaryKey,
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
+    return Response.json(
+      { id: intent.id, url },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
-    if (key) await remove(key, privateFile).catch(() => {});
+    if (
+      error instanceof ZodError &&
+      error.issues.some((issue) => issue.path[0] === "sizeBytes")
+    )
+      return failure(new DomainError(MAX_UPLOAD_MESSAGE, 422));
+    return failure(error);
+  }
+}
+export async function DELETE(request: Request) {
+  try {
+    mutationOrigin(request);
+    const user = await actor();
+    await limitActor(user.id, "upload", 20);
+    const data = (await jsonInput(request)) as {
+      kind?: string;
+      tourId?: string;
+    };
+    if (!data.kind || !["AVATAR", "COVER"].includes(data.kind))
+      throw new DomainError(
+        "Solo puedes eliminar tu foto de perfil desde aquí.",
+      );
+    if (data.kind === "COVER") {
+      const old = user.coverKey;
+      await db().user.update({
+        where: { id: user.id },
+        data: { coverKey: null, coverMode: "PRESET" },
+      });
+      if (old) await remove(old, false).catch(() => {});
+      return Response.json({ ok: true });
+    }
+    const old = user.photoKey;
+    await db().$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { photoKey: null, image: null, avatarMode: "PRESET" },
+      });
+      if (user.provider)
+        await tx.providerProfile.update({
+          where: { id: user.provider.id },
+          data: { photoKey: null, photoUrl: "" },
+        });
+    });
+    if (old) await remove(old, false).catch(() => {});
+    return Response.json({ ok: true });
+  } catch (error) {
     return failure(error);
   }
 }

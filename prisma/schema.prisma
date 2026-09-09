@@ -55,11 +55,18 @@ HIDDEN
 }
 
 model User {
+ coverPresetId String @default(dbgenerated("(ARRAY['cartagena'::text, 'cocora'::text, 'guatape'::text, 'tayrona'::text, 'tatacoa'::text])[((floor((random() * (5)::double precision)) + (1)::double precision))::integer]"))
+ coverMode String @default("PRESET")
+ coverKey String?
+ savedPlans SavedPlan[]
  id String @id
  name String
  email String @unique
  emailVerified Boolean @default(false)
  image String?
+ avatarPresetId String @default(dbgenerated("('avatar_'::text || lpad((((floor((random() * (10)::double precision)))::integer + 1))::text, 2, '0'::text))"))
+ avatarMode String @default("PRESET")
+ photoKey String?
  suspendedAt DateTime?
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
@@ -140,6 +147,7 @@ model ProviderProfile {
  city String
  bio String
  photoKey String?
+ photoUrl String @default("")
  languages String[]
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
@@ -154,6 +162,7 @@ model ProviderVerification {
  kind VerificationKind
  status VerificationStatus @default(NOT_STARTED)
  internalNote String?
+ publicFeedback String?
  reviewedAt DateTime?
  reviewedById String?
  createdAt DateTime @default(now())
@@ -168,8 +177,26 @@ model VerificationDocument {
  objectKey String @unique
  mimeType String
  sizeBytes Int
+ description String @default("")
  createdAt DateTime @default(now())
  expiresAt DateTime?
+}
+model UploadIntent {
+ id String @id @default(cuid())
+ ownerId String
+ providerId String
+ kind String
+ tourId String?
+ originalName String
+ description String
+ mimeType String
+ sizeBytes Int
+ temporaryKey String @unique
+ objectKey String?
+ expiresAt DateTime
+ completedAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([ownerId, createdAt])
 }
 model TourCategory {
  id String @id
@@ -177,6 +204,7 @@ model TourCategory {
  tours Tour[]
 }
 model Tour {
+ savedBy SavedPlan[]
  id String @id @default(cuid())
  providerId String
  provider ProviderProfile @relation(fields:[providerId],references:[id],onDelete:Restrict)
@@ -185,6 +213,8 @@ model Tour {
  slug String @unique
  city String
  citySlug String
+ area String @default("")
+ coverPhotoUrl String @default("")
  name String
  description String
  durationMinutes Int
@@ -334,4 +364,14 @@ model AdminAction {
  note String
  createdAt DateTime @default(now())
  @@index([targetId,createdAt])
+}
+
+model SavedPlan {
+ userId String
+ tourId String
+ createdAt DateTime @default(now())
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ tour Tour @relation(fields:[tourId],references:[id],onDelete:Cascade)
+ @@id([userId,tourId])
+ @@index([tourId])
 }

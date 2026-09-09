@@ -1,14 +1,13 @@
 import { TourBuilder } from "@/components/tour-builder";
-export default function NewTour() {
+import { providerPage } from "@/modules/auth/page-access";
+export default async function NewTour() {
+  const user = await providerPage("/provider/experiences/new");
   return (
     <section className="wrap">
-      <p className="eyebrow">COMPARTE LO QUE CONOCES</p>
-      <h1>Crea tu experiencia.</h1>
-      <p>
-        Empieza por la historia, dibuja el recorrido y cuenta qué van a
-        descubrir.
-      </p>
-      <TourBuilder />
+      <p className="eyebrow">NUEVO PLAN</p>
+      <h1>Crea tu plan.</h1>
+      <p>Dale forma paso a paso. Guardaremos tus avances al continuar.</p>
+      <TourBuilder provider={user.provider} />
     </section>
   );
 }

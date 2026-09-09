@@ -1,35 +1,72 @@
 import { limitActor } from "@/lib/rate-limit";
 import "server-only";
 import { db } from "@/lib/db";
-import { actor } from "@/modules/auth/authorization";
+import { providerActor } from "@/modules/auth/authorization";
 import { DomainError } from "@/lib/errors";
-import { tourInput, slugify } from "./schema";
+import { tourInput, tourDraftInput, slugify } from "./schema";
 import { assertPublishable } from "./policy";
+import type { Prisma } from "@/generated/prisma/client";
+async function attachCover(
+  tx: Prisma.TransactionClient,
+  tourId: string,
+  uploadId: string | undefined,
+  providerId: string,
+) {
+  if (!uploadId) return;
+  const asset = await tx.uploadIntent.findFirst({
+    where: {
+      id: uploadId,
+      providerId,
+      kind: "PHOTO",
+      completedAt: { not: null },
+    },
+  });
+  if (!asset?.objectKey || (asset.tourId && asset.tourId !== tourId))
+    throw new DomainError("La portada no pertenece a este plan.", 403);
+  await tx.uploadIntent.update({ where: { id: uploadId }, data: { tourId } });
+  await tx.tourImage.upsert({
+    where: { tourId_position: { tourId, position: 0 } },
+    create: {
+      tourId,
+      position: 0,
+      objectKey: asset.objectKey,
+      alt: asset.description,
+    },
+    update: { objectKey: asset.objectKey, alt: asset.description },
+  });
+  await tx.tour.update({ where: { id: tourId }, data: { coverPhotoUrl: "" } });
+}
 export async function saveTour(input: unknown, id?: string) {
-  const user = await actor();
+  const user = await providerActor();
   await limitActor(user.id, "tour-write", 20);
-  if (!user.provider || !user.roles.some((r) => r.role === "PROVIDER"))
-    throw new DomainError("Completa tu perfil de proveedor.", 403);
   const providerId = user.provider.id;
-  const { stops, ...data } = tourInput.parse(input);
+  const { stops, coverUploadId, removeCover, ...data } =
+    tourDraftInput.parse(input);
   const stopRows = stops.map((s, position) => ({ ...s, position }));
   return db().$transaction(
     async (tx) => {
       if (id) {
         const existing = await tx.tour.findFirst({ where: { id, providerId } });
-        if (!existing) throw new DomainError("Experiencia no encontrada.", 404);
+        if (!existing) throw new DomainError("Plan no encontrado.", 404);
         await tx.tourStop.deleteMany({ where: { tourId: id } });
-        return tx.tour.update({
+        const result = await tx.tour.update({
           where: { id },
           data: {
             ...data,
+            citySlug: slugify(data.city),
             status: "DRAFT",
             version: { increment: 1 },
             stops: { create: stopRows },
           },
         });
+        if (removeCover) {
+          await tx.tourImage.deleteMany({ where: { tourId: id, position: 0 } });
+          await tx.tour.update({ where: { id }, data: { coverPhotoUrl: "" } });
+        }
+        await attachCover(tx, id, coverUploadId, providerId);
+        return result;
       }
-      return tx.tour.create({
+      const result = await tx.tour.create({
         data: {
           ...data,
           providerId,
@@ -38,12 +75,14 @@ export async function saveTour(input: unknown, id?: string) {
           stops: { create: stopRows },
         },
       });
+      await attachCover(tx, result.id, coverUploadId, providerId);
+      return result;
     },
     { isolationLevel: "Serializable" },
   );
 }
 export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
-  const user = await actor();
+  const user = await providerActor();
   await limitActor(user.id, "tour-write", 20);
   return db().$transaction(
     async (tx) => {
@@ -55,13 +94,14 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
           provider: { include: { verifications: true } },
         },
       });
-      if (!tour) throw new DomainError("Experiencia no encontrada.", 404);
+      if (!tour) throw new DomainError("Plan no encontrado.", 404);
       if (status === "PUBLISHED") {
         tourInput.parse({
           ...Object.fromEntries(
             [
               "name",
               "city",
+              "area",
               "categoryId",
               "description",
               "durationMinutes",
@@ -85,7 +125,10 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
             }),
           ),
         });
-        assertPublishable(tour.provider, tour.images.length);
+        assertPublishable(
+          tour.provider,
+          tour.images.length + (tour.coverPhotoUrl ? 1 : 0),
+        );
       }
       return tx.tour.update({
         where: { id },
@@ -94,6 +137,25 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
           publishedAt: status === "PUBLISHED" ? new Date() : tour.publishedAt,
           version: { increment: 1 },
         },
+      });
+    },
+    { isolationLevel: "Serializable" },
+  );
+}
+
+export async function saveCover(tourId: string, uploadId: string) {
+  const user = await providerActor();
+  await limitActor(user.id, "tour-write", 20);
+  return db().$transaction(
+    async (tx) => {
+      const tour = await tx.tour.findFirst({
+        where: { id: tourId, providerId: user.provider.id },
+      });
+      if (!tour) throw new DomainError("Plan no encontrado.", 404);
+      await attachCover(tx, tourId, uploadId, user.provider.id);
+      await tx.tour.update({
+        where: { id: tourId },
+        data: { status: "DRAFT", version: { increment: 1 } },
       });
     },
     { isolationLevel: "Serializable" },

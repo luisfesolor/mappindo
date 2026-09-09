@@ -1,26 +1,15 @@
-# Validación local — 7 de septiembre de 2026
+# Datos ficticios locales
 
-Conexiones verificadas directamente, sin acceso al ejecutable Docker desde el sandbox:
+Ejecutar el script existente db:seed con NODE_ENV=development y MAPPINDO_SEED_DEMO=1. La base debe estar en localhost/127.0.0.1. Sin la opción demo solo se cargan categorías. En producción o con una base remota, la opción demo falla antes de escribir.
 
-| Comprobación | Resultado |
-| --- | --- |
-| PostgreSQL, localhost:5432 | Conexión autenticada con el .env actual; base mappindo |
-| Migraciones | 202609080001_initial y 202609080002_constraints aplicadas |
-| Seed | Cuatro categorías; ejecutado dos veces sin duplicados |
-| Mailpit | SMTP localhost:1025 comprobado; UI/API localhost:8025 disponible |
-| Mappindo | http://localhost:3000, servidor de desarrollo iniciado |
-| /api/health | 200 |
-| /api/ready | 200 |
-| Registro | Usuario persistido, contraseña hasheada, solo rol USER |
-| Correo | Verificación recibida en Mailpit y enlace aplicado |
-| Login | Denegado antes de verificar; permitido después |
-| Sesiones | Persistencia en PostgreSQL y eliminación al cerrar sesión |
-| Calidad | 14 tests aprobados; lint y typecheck aprobados |
+Cuentas ficticias: ana@example.test y martin@example.test. Contraseña exclusiva de estos fixtures locales: MappindoDemo2026! No es un secreto real ni debe usarse fuera del entorno local.
 
-La prueba completa de autenticación pasó dos veces consecutivas al finalizar. Las cuentas temporales se eliminaron; los correos de prueba permanecen en Mailpit. No se cambiaron secretos ni arquitectura.
+IDs determinísticos dev-seed-user-_, dev-seed-provider-_, dev-seed-account-_, dev-seed-plan-_; las paradas dependen de cada plan. Las verificaciones están marcadas SIMULACIÓN DEVELOPMENT y no tienen documentos.
 
-Limitación del sandbox: el comando `pnpm db:seed` falló porque tsx no puede consultar el usuario de Windows (`uv_os_get_passwd`). El mismo `prisma/seed.ts` se compiló con TypeScript a una carpeta temporal ignorada y se ejecutó contra PostgreSQL. El contenido del seed y su script del proyecto permanecen sin cambios. Esta limitación de la herramienta sigue pendiente en este sandbox, aunque los datos del seed están cargados correctamente.
+El seed crea 2 perfiles, 4 planes publicados y 12 paradas. Repetirlo conserva registros y modificaciones manuales existentes. No actualiza registros ajenos al seed; las colisiones de email/slug abortan la transacción.
 
-Dos intentos iniciales de registro excedieron el tiempo de espera; tras recargar el módulo de autenticación, las dos pruebas finales completas pasaron. No se atribuye la demora a una causa confirmada. No es una prueba de rendimiento.
+No hay imágenes locales adecuadas de Bogotá: se usa el fallback existente, sin atribuir la foto de Cartagena a Bogotá, inventar claves R2 ni simular subidas.
 
-Las pruebas fueron HTTP, SMTP y SQL. No incluyen automatización visual del formulario, S3/mapas, pagos ni despliegue de producción. El estado healthy de Docker fue informado por el usuario; aquí se comprobaron las conexiones reales a los servicios.
+Para retirar estos fixtures, identificar exclusivamente sus IDs; eliminar primero planes/paradas, verificaciones, perfiles y finalmente usuarios/cuentas. No usar borrados generales.
+
+Si el lanzador tsx falla en el sandbox de Windows al consultar el usuario del sistema, ejecutar la validación opt-in del mismo seed: MAPPINDO_RUN_SEED_TEST=1 pnpm test tests/seed-execution.local.test.ts (en PowerShell, asignar primero la variable de entorno). Ejecuta el entrypoint existente dos veces y comprueba IDs y cantidades. No modifica dependencias ni omite la protección de base local.

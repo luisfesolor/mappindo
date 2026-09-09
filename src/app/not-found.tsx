@@ -3,7 +3,7 @@ export default function NotFound() {
   return (
     <section className="wrap narrow">
       <h1>No encontramos esta página.</h1>
-      <Link href="/experiences">Explorar experiencias</Link>
+      <Link href="/experiences">Explorar planes</Link>
     </section>
   );
 }

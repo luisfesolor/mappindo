@@ -11,10 +11,11 @@ export async function POST(
     mutationOrigin(request);
     const user = await admin();
     const { id } = await context.params;
-    const { status, note } = z
+    const { status, note, feedback } = z
       .object({
         status: z.enum(["APPROVED", "REJECTED"]),
         note: z.string().trim().min(5).max(2000),
+        feedback: z.string().trim().max(1000).optional(),
       })
       .strict()
       .parse(await jsonInput(request));
@@ -43,6 +44,7 @@ export async function POST(
           data: {
             status,
             internalNote: note,
+            publicFeedback: feedback || null,
             reviewedById: user.id,
             reviewedAt: new Date(),
           },

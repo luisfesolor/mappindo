@@ -1,5 +1,7 @@
 "use client";
+import { Language } from "./languages";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { languages } from "@/modules/providers/schema";
 type Values = {
   displayName: string;
@@ -8,7 +10,15 @@ type Values = {
   type: "LOCAL_HOST" | "PROFESSIONAL_GUIDE";
   languages: string[];
 };
-export function ProviderForm({ initial }: { initial?: Values }) {
+import { safeReturnTo } from "@/modules/auth/return-to";
+export function ProviderForm({
+  initial,
+  returnTo = "/provider",
+}: {
+  initial?: Values;
+  returnTo?: string;
+}) {
+  const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -32,7 +42,11 @@ export function ProviderForm({ initial }: { initial?: Values }) {
           });
           const data = await r.json();
           if (!r.ok) setMessage(data.error);
-          else window.location.reload();
+          else {
+            router.replace(safeReturnTo(returnTo, "/provider"));
+            router.refresh();
+            setMessage("Perfil guardado.");
+          }
         } catch {
           setMessage("No pudimos guardar. Inténtalo de nuevo.");
         } finally {
@@ -50,6 +64,7 @@ export function ProviderForm({ initial }: { initial?: Values }) {
           maxLength={80}
         />
       </label>
+
       <label>
         Ciudad
         <input
@@ -60,24 +75,31 @@ export function ProviderForm({ initial }: { initial?: Values }) {
         />
       </label>
       <label>
-        Cómo quieres compartir tu conocimiento
-        <select name="type" defaultValue={initial?.type ?? "LOCAL_HOST"}>
+        Tipo de perfil
+        <select
+          name="type"
+          defaultValue={initial?.type ?? "LOCAL_HOST"}
+          disabled={Boolean(initial)}
+        >
           <option value="LOCAL_HOST">Anfitrión local</option>
           <option value="PROFESSIONAL_GUIDE">Guía profesional</option>
         </select>
+        {initial && (
+          <>
+            <input type="hidden" name="type" value={initial.type} />
+            <small>
+              Para cambiar tu tipo de perfil, solicita una revisión al equipo de
+              Mappindo.
+            </small>
+          </>
+        )}
       </label>
       <label>
-        Cuéntanos sobre ti
-        <textarea
-          name="bio"
-          required
-          minLength={40}
-          maxLength={2000}
-          defaultValue={initial?.bio}
-        />
+        Cuéntanos sobre ti · opcional
+        <textarea name="bio" maxLength={2000} defaultValue={initial?.bio} />
       </label>
       <fieldset>
-        <legend>Idiomas</legend>
+        <legend>Idiomas que manejas</legend>
         {languages.map((l) => (
           <label className="inline" key={l}>
             <input
@@ -86,12 +108,16 @@ export function ProviderForm({ initial }: { initial?: Values }) {
               value={l}
               defaultChecked={initial?.languages.includes(l) ?? l === "es"}
             />
-            {l.toUpperCase()}
+            <Language code={l} />
           </label>
         ))}
       </fieldset>
       <button disabled={busy}>
-        {busy ? "Guardando…" : "Guardar mi perfil"}
+        {busy
+          ? "Guardando…"
+          : initial
+            ? "Guardar mi perfil"
+            : "Crear mi perfil"}
       </button>
       <p role="status">{message}</p>
     </form>

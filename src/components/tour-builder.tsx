@@ -1,289 +1,763 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { RouteMap } from "./route-map";
-import type { StopInput, TourInput } from "@/modules/tours/schema";
+import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Landmark,
+  Utensils,
+  Beer,
+  Mountain,
+  Palette,
+  Coffee,
+  MapPin,
+  Plus,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+} from "lucide-react";
+import { DurationControl, PriceControl, GroupControl } from "./tour-controls";
+import { Upload } from "./upload";
+import { StatusButton } from "./status-button";
+import { Language, Languages } from "./languages";
 import { languages } from "@/modules/providers/schema";
-const blank: StopInput = {
-  name: "",
-  description: "",
-  durationMinutes: 15,
-  latitude: 4.711,
-  longitude: -74.0721,
+import { categoryIds, categoryLabels } from "@/modules/tours/categories";
+import {
+  initialPlanDraft,
+  blankPlan,
+  cityOptions,
+  planSteps,
+  validatePlanStep,
+} from "@/modules/tours/wizard";
+import type { TourDraft, StopInput } from "@/modules/tours/schema";
+const icons = {
+  culture: Landmark,
+  food: Utensils,
+  nightlife: Beer,
+  nature: Mountain,
+  art: Palette,
+  coffee: Coffee,
+};
+const intros = [
+  "Ponle nombre, elige el lugar y dale una primera imagen.",
+  "Cuenta cómo será el plan y cuánto tiempo compartirán.",
+  "Define un grupo cómodo y un precio claro.",
+  "Ayuda a que cada persona sepa qué esperar.",
+  "Empieza por el punto de encuentro y ordena tus paradas.",
+  "Así queda tu plan. Puedes volver a editar cualquier parte.",
+];
+type Provider = {
+  type: string;
+  verifications: { kind: string; status: string }[];
 };
 export function TourBuilder({
   initial,
   id,
+  coverUrl = "",
+  initialStep = 0,
+  initialStatus = "DRAFT",
+  publicHref,
+  provider,
 }: {
-  initial?: TourInput;
+  initial?: TourDraft;
   id?: string;
+  coverUrl?: string;
+  initialStep?: number;
+  initialStatus?: "DRAFT" | "PUBLISHED" | "PAUSED";
+  publicHref?: string;
+  provider: Provider;
 }) {
-  const [stops, setStops] = useState<StopInput[]>(
-    initial?.stops ?? [{ ...blank }],
-  );
-  const [active, setActive] = useState(0);
-  const router = useRouter();
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  function change(i: number, key: keyof StopInput, value: string | number) {
-    setStops((old) =>
-      old.map((s, n) => (n === i ? { ...s, [key]: value } : s)),
-    );
-  }
-  const numeric = ["durationMinutes", "priceCop", "minGuests", "maxGuests"];
-  return (
-    <form
-      className="stack"
-      onSubmit={async (e) => {
+  const [data, setData] = useState<TourDraft>(() => initialPlanDraft(initial)),
+    [step, setStep] = useState(initialStep),
+    [tourId, setTourId] = useState(id),
+    [cover, setCover] = useState(coverUrl),
+    [busy, setBusy] = useState(false),
+    [uploading, setUploading] = useState(false),
+    [pendingPhoto, setPendingPhoto] = useState(false),
+    [message, setMessage] = useState(""),
+    [error, setError] = useState(""),
+    [dirty, setDirty] = useState(false),
+    [published, setPublished] = useState(initialStatus === "PUBLISHED"),
+    [savedStatus, setSavedStatus] = useState(initialStatus);
+  const heading = useRef<HTMLHeadingElement>(null),
+    lock = useRef(false);
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirty || pendingPhoto) {
         e.preventDefault();
-        setBusy(true);
-        setMessage("");
-        const f = new FormData(e.currentTarget);
-        const data: Record<string, unknown> = Object.fromEntries(f);
-        for (const key of numeric) data[key] = Number(data[key]);
-        data.languages = f.getAll("languages");
-        data.stops = stops;
-        try {
-          const r = await fetch(id ? `/api/tours/${id}` : "/api/tours", {
-            method: id ? "PUT" : "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data),
-          });
-          const result = await r.json();
-          if (!r.ok) setMessage(result.error);
-          else router.push(`/provider/experiences/${result.id}`);
-        } catch {
-          setMessage("No pudimos guardar. Inténtalo de nuevo.");
-        } finally {
-          setBusy(false);
-        }
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, pendingPhoto]);
+  function update(patch: Partial<TourDraft>) {
+    setData((old) => ({ ...old, ...patch }));
+    setDirty(true);
+    setPublished(false);
+    setError("");
+  }
+  function move(n: number) {
+    setStep(n);
+    setError("");
+    if (tourId)
+      window.history.replaceState(
+        null,
+        "",
+        `/provider/experiences/${tourId}?step=${n + 1}`,
+      );
+    requestAnimationFrame(() => heading.current?.focus());
+  }
+  async function save(
+    next?: number,
+    publish = false,
+    patch?: Partial<TourDraft>,
+  ) {
+    if (lock.current) return;
+    const draft = { ...data, ...patch };
+    const issue = validatePlanStep(
+      draft,
+      publish ? 5 : next !== undefined ? step : 0,
+    );
+    if (issue) {
+      setError(issue);
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await fetch(tourId ? `/api/tours/${tourId}` : "/api/tours", {
+        method: tourId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft),
+      });
+      const result = await r.json();
+      if (!r.ok) throw Error(result.error);
+      setTourId(result.id);
+      setDirty(false);
+      setPublished(false);
+      setSavedStatus("DRAFT");
+      setData((old) => ({
+        ...old,
+        coverUploadId: undefined,
+        removeCover: undefined,
+      }));
+      window.history.replaceState(
+        null,
+        "",
+        `/provider/experiences/${result.id}?step=${(next ?? step) + 1}`,
+      );
+      setMessage("Borrador guardado. Puedes volver cuando quieras.");
+      if (publish) {
+        const p = await fetch(`/api/tours/${result.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "PUBLISHED" }),
+        });
+        const body = await p.json();
+        if (!p.ok) throw Error(body.error);
+        setPublished(true);
+        setSavedStatus("PUBLISHED");
+        setMessage("Plan publicado. Ya está disponible para descubrirlo.");
+      }
+      if (next !== undefined) {
+        setStep(next);
+        requestAnimationFrame(() => heading.current?.focus());
+      }
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "No pudimos guardar. Tus cambios siguen aquí; vuelve a intentarlo.",
+      );
+    } finally {
+      setBusy(false);
+      lock.current = false;
+    }
+  }
+  function stopChange(i: number, patch: Partial<StopInput>) {
+    update({
+      stops: data.stops.map((s, n) => (n === i ? { ...s, ...patch } : s)),
+    });
+  }
+  const identity = provider.verifications.some(
+      (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
+    ),
+    professional =
+      provider.type !== "PROFESSIONAL_GUIDE" ||
+      provider.verifications.some(
+        (v) => v.kind === "PROFESSIONAL" && v.status === "APPROVED",
+      );
+  const missing = [
+    ...(!identity ? ["Tu identidad necesita estar aprobada."] : []),
+    ...(!professional
+      ? ["Tu acreditación profesional necesita estar aprobada."]
+      : []),
+    ...(!cover ? ["Agrega una foto de portada al plan."] : []),
+  ];
+  const disabled = busy || uploading || pendingPhoto;
+  const textArea = (
+    key:
+      | "description"
+      | "includes"
+      | "excludes"
+      | "recommendations"
+      | "cancellationPolicy",
+    label: string,
+    placeholder: string,
+    max: number,
+  ) => (
+    <label>
+      {label}
+      <textarea
+        value={data[key]}
+        maxLength={max}
+        placeholder={placeholder}
+        onChange={(e) => update({ [key]: e.target.value })}
+      />
+    </label>
+  );
+  const coverUploader = (
+    <Upload
+      kind="PHOTO"
+      tourId={tourId}
+      currentUrl={cover}
+      onBusy={setUploading}
+      onSelectionPending={setPendingPhoto}
+      onRemove={() => {
+        setCover("");
+        update({ removeCover: true, coverUploadId: undefined });
       }}
-    >
-      <section className="panel stack">
-        <p className="eyebrow">01 · La experiencia</p>
-        <label>
-          Nombre
-          <input
-            name="name"
-            required
-            minLength={8}
-            maxLength={120}
-            defaultValue={initial?.name}
-          />
-        </label>
-        <div className="columns">
-          <label>
-            Ciudad
-            <input
-              name="city"
-              required
-              maxLength={100}
-              defaultValue={initial?.city}
-            />
-          </label>
-          <label>
-            Categoría
-            <select
-              name="categoryId"
-              defaultValue={initial?.categoryId ?? "culture"}
-            >
-              <option value="culture">Cultura e historia</option>
-              <option value="food">Gastronomía</option>
-              <option value="nature">Naturaleza</option>
-              <option value="art">Arte y creatividad</option>
-            </select>
-          </label>
+      onUploaded={async (uploadId, url) => {
+        setCover(url);
+        const patch = { coverUploadId: uploadId, removeCover: false };
+        update(patch);
+        if (step === 5) await save(undefined, false, patch);
+      }}
+    />
+  );
+  return (
+    <div className="plan-wizard" aria-busy={busy}>
+      <p>
+        Estado:{" "}
+        {
+          {
+            DRAFT: "Plan en borrador",
+            PUBLISHED: "Plan publicado",
+            PAUSED: "Plan pausado",
+          }[savedStatus]
+        }
+      </p>
+      {savedStatus === "PUBLISHED" && (
+        <div className="toolbar">
+          <p>
+            Guardar avances devuelve este plan a borrador. Podrás publicarlo
+            desde la revisión final.
+          </p>
+          {tourId && <StatusButton id={tourId} status="PAUSED" />}
+          {publicHref && <Link href={publicHref}>Ver página pública →</Link>}
         </div>
-        <label>
-          Descripción
-          <textarea
-            name="description"
-            required
-            minLength={80}
-            maxLength={10000}
-            defaultValue={initial?.description}
-          />
-        </label>
-        <div className="columns">
-          {[
-            ["durationMinutes", "Duración en minutos", 15, 1440],
-            ["priceCop", "Precio por persona · COP", 1000, 10000000],
-            ["minGuests", "Mínimo de personas", 1, 50],
-            ["maxGuests", "Máximo de personas", 1, 50],
-          ].map(([key, label, min, max]) => (
-            <label key={key}>
+      )}
+      <nav className="wizard-progress" aria-label="Progreso del creador">
+        <ol>
+          {planSteps.map((label, i) => (
+            <li key={label} aria-current={i === step ? "step" : undefined}>
+              <span>{i < step ? <Check size={15} /> : i + 1}</span>
               {label}
-              <input
-                type="number"
-                name={String(key)}
-                required
-                min={Number(min)}
-                max={Number(max)}
-                step="1"
-                defaultValue={
-                  initial?.[key as keyof TourInput] as number | undefined
-                }
-              />
-            </label>
+            </li>
           ))}
-        </div>
-        <fieldset>
-          <legend>Idiomas</legend>
-          {languages.map((l) => (
-            <label className="inline" key={l}>
-              <input
-                type="checkbox"
-                name="languages"
-                value={l}
-                defaultChecked={initial?.languages.includes(l) ?? l === "es"}
-              />
-              {l.toUpperCase()}
-            </label>
-          ))}
-        </fieldset>
-      </section>
-      <section className="panel stack">
-        <p className="eyebrow">02 · El recorrido</p>
-        <h2>Cada parada tiene una historia.</h2>
+        </ol>
         <p>
-          La primera parada es el punto de encuentro. Selecciona una parada y
-          toca el mapa para ubicarla, o escribe sus coordenadas.
+          Paso {step + 1} de {planSteps.length} · {planSteps[step]}
         </p>
-        <RouteMap
-          stops={stops}
-          onSelect={(latitude, longitude) =>
-            setStops((old) =>
-              old.map((s, i) =>
-                i === active ? { ...s, latitude, longitude } : s,
-              ),
-            )
-          }
-        />
-        {stops.map((s, i) => (
-          <fieldset className="stop" key={i}>
-            <legend>
-              {i + 1}. {i === 0 ? "Punto de encuentro" : "Parada"}
-            </legend>
-            <button
-              type="button"
-              className="secondary"
-              aria-pressed={active === i}
-              onClick={() => setActive(i)}
-            >
-              {active === i ? "Seleccionada en el mapa" : "Ubicar en el mapa"}
-            </button>
-            <label>
-              Nombre
-              <input
-                required
-                value={s.name}
-                maxLength={100}
-                onChange={(e) => change(i, "name", e.target.value)}
+        <progress max={6} value={step + 1} aria-label="Progreso del plan" />
+      </nav>
+      <div className="wizard-heading">
+        <h2 ref={heading} tabIndex={-1}>
+          {step === 3
+            ? "Lo que hace parte del plan"
+            : step === 4
+              ? "Tu recorrido"
+              : step === 5
+                ? "Revisa tu plan"
+                : planSteps[step]}
+        </h2>
+        <p>{intros[step]}</p>
+      </div>
+      <fieldset className="wizard-editing" disabled={busy}>
+        <div className="wizard-stage" key={step}>
+          {step === 0 && (
+            <div className="wizard-fields">
+              <label>
+                ¿Cómo se llama tu plan?
+                <input
+                  value={data.name}
+                  maxLength={120}
+                  placeholder="Ej. Café y sabores por La Candelaria"
+                  onChange={(e) => update({ name: e.target.value })}
+                />
+              </label>
+              <div className="columns">
+                <label>
+                  Ciudad
+                  <select
+                    value={data.city}
+                    onChange={(e) => update({ city: e.target.value })}
+                  >
+                    {[...new Set([...cityOptions, data.city])].map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  ¿En qué zona ocurre?
+                  <input
+                    value={data.area}
+                    maxLength={100}
+                    placeholder="Ej. La Candelaria"
+                    onChange={(e) => update({ area: e.target.value })}
+                  />
+                </label>
+              </div>
+              <fieldset>
+                <legend>¿Qué tipo de plan es?</legend>
+                <div className="category-choices">
+                  {categoryIds.map((c) => {
+                    const Icon = icons[c];
+                    return (
+                      <label
+                        key={c}
+                        className={data.categoryId === c ? "selected" : ""}
+                      >
+                        <input
+                          type="radio"
+                          name="plan-category"
+                          checked={data.categoryId === c}
+                          onChange={() => update({ categoryId: c })}
+                        />
+                        <Icon size={22} />
+                        <span>{categoryLabels[c]}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </div>
+          )}
+          {step === 1 && (
+            <div className="wizard-fields">
+              <DurationControl
+                value={data.durationMinutes}
+                onChange={(n) => update({ durationMinutes: n })}
               />
-            </label>
-            <label>
-              Descripción
-              <textarea
-                value={s.description}
-                maxLength={1000}
-                onChange={(e) => change(i, "description", e.target.value)}
+              {textArea(
+                "description",
+                "Cuéntales qué van a hacer",
+                "Describe el plan como se lo contarías a alguien que acaba de preguntarte qué van a hacer.",
+                10000,
+              )}
+              <fieldset>
+                <legend>¿En qué idiomas compartirán?</legend>
+                <div className="language-options">
+                  {languages.map((l) => (
+                    <label key={l} className="inline">
+                      <input
+                        type="checkbox"
+                        checked={data.languages.includes(l)}
+                        onChange={(e) =>
+                          update({
+                            languages: e.target.checked
+                              ? [...data.languages, l]
+                              : data.languages.filter((code) => code !== l),
+                          })
+                        }
+                      />
+                      <Language code={l} />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          )}
+          {step === 2 && (
+            <div className="wizard-fields">
+              <GroupControl
+                min={data.minGuests}
+                max={data.maxGuests}
+                onChange={update}
               />
-            </label>
-            <div className="columns">
-              {(["latitude", "longitude", "durationMinutes"] as const).map(
-                (k) => (
-                  <label key={k}>
-                    {
-                      {
-                        latitude: "Latitud",
-                        longitude: "Longitud",
-                        durationMinutes: "Minutos",
-                      }[k]
-                    }
-                    <input
-                      type="number"
-                      required
-                      step={k === "durationMinutes" ? 1 : "any"}
-                      min={
-                        k === "latitude" ? -90 : k === "longitude" ? -180 : 0
-                      }
-                      max={
-                        k === "latitude" ? 90 : k === "longitude" ? 180 : 1440
-                      }
-                      value={s[k]}
-                      onChange={(e) => change(i, k, Number(e.target.value))}
-                    />
-                  </label>
-                ),
+              <PriceControl
+                value={data.priceCop}
+                onChange={(n) => update({ priceCop: n })}
+              />
+            </div>
+          )}
+          {step === 3 && (
+            <div className="wizard-fields">
+              {textArea(
+                "includes",
+                "Incluye",
+                "Ej. Cata de 4 cervezas artesanales, guía durante el recorrido y entrada al lugar.",
+                2000,
+              )}
+              <div>
+                <h3>Lo que deben tener en cuenta</h3>
+                {textArea(
+                  "excludes",
+                  "No está incluido",
+                  "Ej. Comidas adicionales, transporte hasta el punto de encuentro o compras personales.",
+                  2000,
+                )}
+              </div>
+              <div>
+                <h3>Antes de salir</h3>
+                {textArea(
+                  "recommendations",
+                  "Recomendaciones · opcional",
+                  "Ej. Lleva zapatos cómodos, chaqueta ligera y llega 10 minutos antes.",
+                  2000,
+                )}
+              </div>
+              {textArea(
+                "cancellationPolicy",
+                "Si necesitan cancelar",
+                "Explica con cuánto tiempo pueden avisar y qué condiciones aplican.",
+                3000,
               )}
             </div>
-            <div className="inline">
+          )}
+          {step === 4 && (
+            <div>
+              <ol className="wizard-stops">
+                {data.stops.map((s, i) => (
+                  <li key={i}>
+                    <span className="stop-node" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    <fieldset>
+                      <legend>
+                        {i === 0 ? "Punto de encuentro" : `Parada ${i + 1}`}
+                      </legend>
+                      <label>
+                        {i === 0
+                          ? "¿Dónde se encuentran?"
+                          : "Nombre de la parada"}
+                        <input
+                          value={s.name}
+                          maxLength={100}
+                          placeholder="Ej. Entrada principal de la Plaza de Bolívar"
+                          onChange={(e) =>
+                            stopChange(i, { name: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        ¿Qué harán aquí? · opcional
+                        <textarea
+                          value={s.description}
+                          maxLength={1000}
+                          onChange={(e) =>
+                            stopChange(i, { description: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        Tiempo en esta parada · minutos
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={s.durationMinutes}
+                          maxLength={4}
+                          onChange={(e) =>
+                            stopChange(i, {
+                              durationMinutes: Number(
+                                e.target.value.replace(/\D/g, ""),
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                      <details>
+                        <summary>Ubicación de la parada</summary>
+                        <p>
+                          Si conoces su ubicación exacta, puedes ajustarla aquí.
+                          Estos datos no se muestran en la página pública.
+                        </p>
+                        <div className="columns">
+                          {(["latitude", "longitude"] as const).map((k) => (
+                            <label key={k}>
+                              {k === "latitude" ? "Latitud" : "Longitud"}
+                              <input
+                                type="number"
+                                step="any"
+                                min={k === "latitude" ? -90 : -180}
+                                max={k === "latitude" ? 90 : 180}
+                                value={s[k]}
+                                onChange={(e) =>
+                                  stopChange(i, { [k]: Number(e.target.value) })
+                                }
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </details>
+                      <div className="stop-actions">
+                        <button
+                          className="secondary"
+                          aria-label={`Subir parada ${i + 1}`}
+                          disabled={!i}
+                          onClick={() => {
+                            const stops = [...data.stops];
+                            [stops[i - 1], stops[i]] = [stops[i], stops[i - 1]];
+                            update({ stops });
+                          }}
+                        >
+                          <ChevronUp size={16} />
+                          Subir
+                        </button>
+                        <button
+                          className="secondary"
+                          aria-label={`Bajar parada ${i + 1}`}
+                          disabled={i === data.stops.length - 1}
+                          onClick={() => {
+                            const stops = [...data.stops];
+                            [stops[i + 1], stops[i]] = [stops[i], stops[i + 1]];
+                            update({ stops });
+                          }}
+                        >
+                          <ChevronDown size={16} />
+                          Bajar
+                        </button>
+                        <button
+                          className="secondary"
+                          aria-label={`Eliminar parada ${i + 1}`}
+                          disabled={data.stops.length === 1}
+                          onClick={() =>
+                            update({
+                              stops: data.stops.filter((_, n) => n !== i),
+                            })
+                          }
+                        >
+                          <Trash2 size={16} />
+                          Eliminar
+                        </button>
+                      </div>
+                    </fieldset>
+                  </li>
+                ))}
+              </ol>
               <button
-                type="button"
                 className="secondary"
-                disabled={i === 0}
-                onClick={() => {
-                  const next = [...stops];
-                  [next[i - 1], next[i]] = [next[i], next[i - 1]];
-                  setStops(next);
-                  setActive(i - 1);
-                }}
+                disabled={data.stops.length >= 30}
+                onClick={() =>
+                  update({ stops: [...data.stops, { ...blankPlan.stops[0] }] })
+                }
               >
-                Subir
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                disabled={stops.length === 1}
-                onClick={() => {
-                  setStops(stops.filter((_, n) => n !== i));
-                  setActive(0);
-                }}
-              >
-                Eliminar
+                <Plus size={17} />
+                Agregar parada
               </button>
             </div>
-          </fieldset>
-        ))}
-        <button
-          type="button"
-          className="secondary"
-          disabled={stops.length >= 30}
-          onClick={() => setStops([...stops, { ...blank }])}
-        >
-          Añadir parada
-        </button>
-      </section>
-      <section className="panel stack">
-        <p className="eyebrow">03 · Información para el viajero</p>
-        {[
-          ["includes", "Qué incluye"],
-          ["excludes", "Qué no incluye"],
-          ["recommendations", "Recomendaciones"],
-          ["cancellationPolicy", "Política de cancelación"],
-        ].map(([key, label]) => (
-          <label key={key}>
-            {label}
-            <textarea
-              name={key}
-              required={key !== "recommendations"}
-              minLength={key === "cancellationPolicy" ? 20 : 2}
-              maxLength={2000}
-              defaultValue={
-                initial?.[key as keyof TourInput] as string | undefined
-              }
-            />
-          </label>
-        ))}
-      </section>
-      <p>
-        Guardar cambios devuelve la experiencia a borrador. Podrás revisar las
-        fotos y volver a publicarla.
+          )}
+          {step === 5 && (
+            <div className="wizard-review">
+              <section className="review-cover">
+                {!cover && <h3>Tu plan todavía no tiene portada</h3>}
+                {coverUploader}
+              </section>
+              {[
+                [
+                  0,
+                  "Lo básico",
+                  <>
+                    <h3>{data.name}</h3>
+                    <p>
+                      <MapPin size={15} />
+                      {data.city}
+                      {data.area ? ` · ${data.area}` : ""}
+                    </p>
+                    <p>{categoryLabels[data.categoryId]}</p>
+                  </>,
+                ],
+                [
+                  1,
+                  "Detalles",
+                  <>
+                    <p>{data.durationMinutes} minutos</p>
+                    <p>{data.description}</p>
+                    <Languages codes={data.languages} />
+                  </>,
+                ],
+                [
+                  2,
+                  "Tu grupo y el precio",
+                  <p key="group">
+                    De {data.minGuests} a {data.maxGuests} personas ·{" "}
+                    <strong>
+                      ${data.priceCop.toLocaleString("es-CO")} COP por persona
+                    </strong>
+                  </p>,
+                ],
+                [
+                  3,
+                  "Lo que hace parte del plan",
+                  <>
+                    <p>
+                      <strong>Incluye:</strong> {data.includes}
+                    </p>
+                    <p>
+                      <strong>No está incluido:</strong> {data.excludes}
+                    </p>
+                    {data.recommendations && (
+                      <p>
+                        <strong>Antes de salir:</strong> {data.recommendations}
+                      </p>
+                    )}
+                    <p>
+                      <strong>Cancelaciones:</strong> {data.cancellationPolicy}
+                    </p>
+                  </>,
+                ],
+                [
+                  4,
+                  "Tu recorrido",
+                  <ol key="route">
+                    {data.stops.map((s, i) => (
+                      <li key={i}>
+                        <strong>{s.name || "Parada por completar"}</strong>
+                        {i === 0 ? " · Punto de encuentro" : ""}
+                        <p>{s.description}</p>
+                        <small>{s.durationMinutes} min</small>
+                      </li>
+                    ))}
+                  </ol>,
+                ],
+              ].map(([n, title, content]) => (
+                <section key={String(title)}>
+                  <div className="review-heading">
+                    <h3>{title}</h3>
+                    <button
+                      className="secondary"
+                      disabled={disabled}
+                      aria-label={`Editar ${title}`}
+                      onClick={() => move(Number(n))}
+                    >
+                      Editar
+                    </button>
+                  </div>
+                  {content}
+                </section>
+              ))}
+              <section className="publish-readiness">
+                <h3>
+                  {!identity || !professional
+                    ? "Tu borrador está listo para guardar"
+                    : "Antes de publicar"}
+                </h3>
+                {(!identity || !professional) && (
+                  <>
+                    <p>
+                      Completa tu perfil para generar más confianza cuando
+                      publiques tu plan. Puedes crear y guardar ahora.
+                    </p>
+                    <Link
+                      className="button secondary"
+                      href="/provider#verification"
+                    >
+                      Completar perfil
+                    </Link>
+                  </>
+                )}
+                <p>
+                  Identidad: {identity ? "aprobada" : "pendiente de aprobación"}
+                  .
+                </p>
+                {provider.type === "PROFESSIONAL_GUIDE" && (
+                  <p>
+                    Acreditación profesional:{" "}
+                    {professional ? "aprobada" : "pendiente de aprobación"}.
+                  </p>
+                )}
+                {missing.length ? (
+                  <>
+                    <p>Para publicar este plan:</p>
+                    <ul>
+                      {missing.map((m) => (
+                        <li key={m}>{m}</li>
+                      ))}
+                    </ul>
+                    <p>
+                      Puedes guardar el borrador mientras completas estos pasos.
+                    </p>
+                  </>
+                ) : (
+                  <p>
+                    Tu identidad y los requisitos de publicación están
+                    aprobados.
+                  </p>
+                )}
+              </section>
+            </div>
+          )}
+        </div>
+        {step === 0 && <div className="wizard-cover">{coverUploader}</div>}
+      </fieldset>
+      {error && (
+        <p role="alert" className="wizard-error">
+          {error}
+        </p>
+      )}
+      <p role="status" className="wizard-save-state">
+        {message || "Tus avances se guardan al pulsar Siguiente."}
+        {pendingPhoto
+          ? " Sube o descarta la foto seleccionada antes de continuar."
+          : ""}
       </p>
-      <button disabled={busy}>
-        {busy ? "Guardando…" : "Guardar borrador"}
-      </button>
-      <p role="status">{message}</p>
-    </form>
+      <div className="wizard-actions">
+        <button
+          className="secondary"
+          disabled={disabled || step === 0}
+          onClick={() => move(step - 1)}
+        >
+          <ArrowLeft size={17} />
+          Atrás
+        </button>
+        {step < 5 ? (
+          <>
+            <button
+              className="secondary"
+              disabled={disabled}
+              onClick={() => save()}
+            >
+              Guardar borrador
+            </button>
+            <button disabled={disabled} onClick={() => save(step + 1)}>
+              {busy ? "Guardando…" : "Siguiente"}
+              <ArrowRight size={17} />
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className="secondary"
+              disabled={disabled}
+              onClick={() => save()}
+            >
+              Guardar borrador
+            </button>
+            <button
+              disabled={disabled || missing.length > 0 || published}
+              onClick={() => save(undefined, true)}
+            >
+              {published ? "Plan publicado" : "Publicar plan"}
+            </button>
+          </>
+        )}
+      </div>
+      {published && <Link href="/provider#tours">Ver mis planes</Link>}
+    </div>
   );
 }
