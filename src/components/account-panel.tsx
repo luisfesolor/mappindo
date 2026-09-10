@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { X, UserRound } from "lucide-react";
 import { ProviderAvatar } from "./provider-avatar";
 import { Logout } from "./logout";
 export function AccountPanel({
@@ -95,18 +95,27 @@ export function AccountPanel({
             <X size={22} />
           </button>
         </div>
-        <div className="account-identity">
-          <ProviderAvatar name={name} src={src} presetId={presetId} large />
-          <div>
-            <strong>{name}</strong>
-            {profileType && <p>{profileType}</p>}
+        <div className="account-content">
+          <div className="account-identity">
+            <ProviderAvatar name={name} src={src} presetId={presetId} large />
+            <div>
+              <strong>{name}</strong>
+              {profileType && <p>{profileType}</p>}
+            </div>
           </div>
-        </div>
-        <Link className="button secondary" href={profileHref} onClick={close}>
-          Mi perfil
-        </Link>
-        <div className="account-exit">
-          <Logout onSuccess={close} />
+          <div className="account-navigation">
+            <Link
+              className="button secondary"
+              href={profileHref}
+              onClick={close}
+            >
+              <UserRound size={18} aria-hidden="true" />
+              Mi perfil
+            </Link>
+            <div className="account-exit">
+              <Logout onSuccess={close} showIcon />
+            </div>
+          </div>
         </div>
       </dialog>
     </>

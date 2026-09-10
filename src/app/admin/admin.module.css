@@ -948,3 +948,44 @@
   width: 100%;
   margin: 4px 0;
 }
+
+/* Compact association of person, review type, wait and action. */
+.attention .queueRow {
+  grid-template-columns: minmax(180px, 1fr) 90px auto auto;
+  gap: 12px;
+}
+.queuePerson {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.queueKind {
+  padding-left: 46px;
+  font-size: 12px;
+  color: #ded9ba;
+}
+.attention .queueReview {
+  color: #ffdf75;
+  font-weight: 700;
+  padding: 8px 10px;
+  border: 1px solid #80734b;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.attention > a {
+  font-size: 12px;
+  color: #d0ccb8;
+  justify-self: start;
+}
+.attention > .row > span {
+  font-size: 11px;
+}
+@media (max-width: 1000px) {
+  .attention .queueRow {
+    grid-template-columns: minmax(150px, 1fr) auto auto;
+    gap: 8px;
+  }
+  .attention .queuePerson {
+    grid-column: 1 / -1;
+  }
+}

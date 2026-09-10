@@ -1,5 +1,31 @@
 import type { NextConfig } from "next";
+const publicImageOrigin = process.env.S3_PUBLIC_ORIGIN?.trim();
+const remotePatterns: NonNullable<
+  NonNullable<NextConfig["images"]>["remotePatterns"]
+> = [];
+if (publicImageOrigin) {
+  const origin = new URL(publicImageOrigin);
+  if (
+    !["https:", "http:"].includes(origin.protocol) ||
+    origin.username ||
+    origin.password ||
+    origin.search ||
+    origin.hash ||
+    origin.hostname.includes("*")
+  )
+    throw new Error(
+      "S3_PUBLIC_ORIGIN debe ser una URL pública HTTP(S) sin credenciales ni parámetros.",
+    );
+  remotePatterns.push({
+    protocol: origin.protocol === "https:" ? "https" : "http",
+    hostname: origin.hostname,
+    port: origin.port,
+    pathname: origin.pathname.replace(/\/+$/, "") + "/**",
+    search: "",
+  });
+}
 const config: NextConfig = {
+  images: { remotePatterns },
   output: "standalone",
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "1mb" } },

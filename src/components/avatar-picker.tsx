@@ -19,10 +19,22 @@ export function AvatarPicker({
   const [message, setMessage] = useState("");
   return (
     <section className="avatar-picker" aria-label="Imagen de tu perfil">
+      {tab === "preset" && (
+        <Image
+          className="current-profile-avatar"
+          src={
+            mode === "CUSTOM" && photoUrl ? photoUrl : presetAvatar(selected)
+          }
+          width={144}
+          height={144}
+          alt="Tu avatar actual"
+        />
+      )}
       <div className="avatar-tabs">
         <button
           type="button"
-          className={tab === "preset" ? "" : "secondary"}
+          disabled={busy}
+          className="secondary"
           aria-pressed={tab === "preset"}
           onClick={() => setTab("preset")}
         >
@@ -34,7 +46,7 @@ export function AvatarPicker({
           aria-pressed={tab === "photo"}
           onClick={() => setTab("photo")}
         >
-          Subir mi foto
+          {mode === "CUSTOM" ? "Cambiar foto" : "Subir mi foto"}
         </button>
       </div>
       {tab === "preset" ? (
@@ -89,7 +101,7 @@ export function AvatarPicker({
           </div>
         </>
       ) : (
-        <Upload kind="AVATAR" currentUrl={photoUrl} />
+        <Upload kind="AVATAR" currentUrl={photoUrl} onBusy={setBusy} />
       )}
       <p role="status">{message}</p>
     </section>
