@@ -10,9 +10,10 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: {
-    default: "Mappindo · Descubre con quien conoce",
+    default: "Mappindo | Guías locales y planes por descubrir",
     template: "%s · Mappindo",
   },
+  icons: { icon: "/brand/pin.svg" },
   description:
     "Conoce planes y recorridos de la mano de guías profesionales y anfitriones locales.",
   robots: { index: true, follow: true },
@@ -31,10 +32,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <PublicChrome>
           <footer>
             <Image
-              src="/brand/logo.svg"
+              src="/brand/mappindo-logo-primary.svg"
               alt="Mappindo"
               width={180}
-              height={48}
+              height={(180 * 242.61) / 1004.13}
             />
             <small>© {new Date().getFullYear()} Mappindo</small>
           </footer>

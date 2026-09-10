@@ -1,4 +1,8 @@
-import { saveTour, changeStatus } from "@/modules/tours/service";
+import {
+  saveTour,
+  changeStatus,
+  deleteOwnedTour,
+} from "@/modules/tours/service";
 import { failure, jsonInput, mutationOrigin } from "@/lib/http";
 import { z } from "zod";
 export async function PUT(
@@ -27,6 +31,22 @@ export async function PATCH(
       .parse(await jsonInput(request));
     const tour = await changeStatus(id, status);
     return Response.json({ id: tour.id, status: tour.status });
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    mutationOrigin(request);
+    z.object({ confirmed: z.literal(true) })
+      .strict()
+      .parse(await jsonInput(request));
+    await deleteOwnedTour((await context.params).id);
+    return Response.json({ deleted: true });
   } catch (error) {
     return failure(error);
   }

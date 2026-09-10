@@ -1,3 +1,4 @@
+import { StaffBadge } from "@/components/staff-badge";
 import { publicProviderType } from "@/modules/providers/public-type";
 import { avatarSelect } from "@/modules/auth/avatars";
 import { notFound } from "next/navigation";
@@ -24,7 +25,7 @@ export default async function Host({
       tours: { some: { status: "PUBLISHED" } },
     },
     include: {
-      user: { select: avatarSelect },
+      user: { select: { ...avatarSelect, roles: { select: { role: true } } } },
       verifications: true,
       tours: {
         where: { status: "PUBLISHED" },
@@ -69,6 +70,7 @@ export default async function Host({
           <div>
             <p className="eyebrow">CONOCE A QUIEN TE ACOMPAÑA</p>
             <h1>{p.displayName}</h1>
+            <StaffBadge roles={p.user.roles} />
             <HostType type={publicProviderType(p)} />
             <div className="host-verifications">
               <IdentityStatus verified={verified} />

@@ -2,6 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImageIcon, Camera, FileText } from "lucide-react";
+import { ImageCrop } from "./image-crop";
+import {
+  MAX_SOURCE_IMAGE_BYTES,
+  SOURCE_IMAGE_MESSAGE,
+} from "@/lib/image-processing";
 import { Photo } from "./photo";
 import {
   MAX_UPLOAD_BYTES,
@@ -27,6 +32,7 @@ export function Upload({
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const [source, setSource] = useState<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [saved, setSaved] = useState(currentUrl ?? "");
@@ -49,7 +55,8 @@ export function Upload({
     },
     [preview],
   );
-  async function upload() {
+  async function upload(prepared: File | null = file) {
+    const file = prepared;
     if (!file) return;
     setBusy(true);
     onBusy?.(true);
@@ -138,6 +145,28 @@ export function Upload({
       aria-label={label}
       aria-busy={busy}
     >
+      {source && !privateFile && (
+        <ImageCrop
+          key={source.name + source.lastModified}
+          file={source}
+          kind={kind as "AVATAR" | "COVER" | "PHOTO"}
+          onCancel={() => {
+            setSource(null);
+            onSelectionPending?.(false);
+            input.current
+              ?.closest("section")
+              ?.querySelector<HTMLButtonElement>(".photo-dropzone")
+              ?.focus();
+          }}
+          onReselect={() => input.current?.click()}
+          onConfirm={async (prepared) => {
+            setFile(prepared);
+            setPreview(URL.createObjectURL(prepared));
+            setSource(null);
+            await upload(prepared);
+          }}
+        />
+      )}
       {!privateFile ? (
         <button
           type="button"
@@ -168,7 +197,9 @@ export function Upload({
                   ? "Agrega una foto de portada"
                   : `Agregar ${label.toLowerCase()}`}
               </strong>
-              <span>JPG, PNG o WebP · máximo 4 MB</span>
+              <span>
+                JPG, PNG o WebP · hasta 8 MB · se optimiza antes de subir
+              </span>
             </>
           )}
         </button>
@@ -203,15 +234,27 @@ export function Upload({
           onChange={(e) => {
             setMessage("");
             setPreview("");
+            setFile(null);
+            setSource(null);
             onSelectionPending?.(false);
             const selected = e.target.files?.[0];
             if (!selected) {
               setFile(null);
               return;
             }
-            if (selected.size > MAX_UPLOAD_BYTES || !selected.size) {
+            if (
+              selected.size >
+                (privateFile ? MAX_UPLOAD_BYTES : MAX_SOURCE_IMAGE_BYTES) ||
+              !selected.size
+            ) {
               setFile(null);
-              setMessage(MAX_UPLOAD_MESSAGE);
+              setMessage(
+                !selected.size
+                  ? "El archivo está vacío."
+                  : privateFile
+                    ? MAX_UPLOAD_MESSAGE
+                    : SOURCE_IMAGE_MESSAGE,
+              );
               return;
             }
             if (
@@ -229,8 +272,13 @@ export function Upload({
             }
             setMessage("");
             setPreview("");
-            setFile(selected);
             onSelectionPending?.(true);
+            if (!privateFile) {
+              setSource(selected);
+              e.target.value = "";
+              return;
+            }
+            setFile(selected);
             if (selected.type.startsWith("image/"))
               setPreview(URL.createObjectURL(selected));
           }}
@@ -303,7 +351,7 @@ export function Upload({
             disabled={
               busy || !file || (privateFile && description.trim().length < 3)
             }
-            onClick={upload}
+            onClick={() => upload()}
           >
             {busy
               ? "Cargando…"

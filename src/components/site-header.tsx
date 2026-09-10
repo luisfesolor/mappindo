@@ -19,10 +19,10 @@ export async function SiteHeader() {
     <header className="site-header">
       <Link className="brand-link" href="/" aria-label="Mappindo, inicio">
         <Image
-          src="/brand/logo.svg"
+          src="/brand/mappindo-logo-primary.svg"
           alt="Mappindo"
           width={180}
-          height={48}
+          height={(180 * 242.61) / 1004.13}
           priority
         />
       </Link>
