@@ -146,6 +146,7 @@ export default async function Provider({
       roles={user.roles}
       publicType={publicProviderType({ ...p, verifications })}
       verified={verified}
+      verificationHref="/provider?edit=1#verification"
       actions={
         <div className="owner-profile-controls">
           <Link
@@ -154,7 +155,7 @@ export default async function Provider({
           >
             {editing ? "Ver mi perfil" : "Editar perfil"}
           </Link>
-          <Link href="/provider/experiences/new">Crear un plan</Link>
+
         </div>
       }
     >

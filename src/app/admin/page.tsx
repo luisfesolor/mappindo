@@ -1,3 +1,5 @@
+import { AdminHomeContent } from "@/components/admin-home-content";
+import { readAdminHome, searchFeaturedPlans } from "@/modules/content/service";
 import { AdminPlanModeration } from "@/components/admin-plan-moderation";
 import { AdminDeletePlan } from "@/components/admin-delete-plan";
 import { AdminStatePanel } from "@/components/admin-state-panel";
@@ -27,6 +29,7 @@ export const metadata = {
 };
 const sections = {
   summary: "Resumen",
+  content: "Contenido",
   verifications: "Verificaciones",
   providers: "Guías y anfitriones",
   plans: "Planes",
@@ -184,6 +187,9 @@ export default async function Admin({
         <Link href="/admin">Volver al resumen</Link>
       </>
     );
+  } else if (section === "content") {
+    const [home, options] = await Promise.all([readAdminHome(), searchFeaturedPlans("")]);
+    content = <AdminHomeContent initialCopy={home.copy} initialSelected={home.selected} options={options} />;
   } else if (section === "summary") {
     // eslint-disable-next-line react-hooks/purity -- Dynamic server report uses one request timestamp, never a client render clock.
     const reportNow = Date.now();
@@ -780,7 +786,7 @@ export default async function Admin({
       profile={<Person user={viewer} name={viewer.name} />}
     >
       {content}
-      {!q && section !== "summary" && !id && (
+      {!q && section !== "summary" && section !== "content" && !id && (
         <nav className={styles.nav} aria-label="Paginación">
           {page > 1 && (
             <Link href={href(section, filter, Math.floor(page) - 1)}>

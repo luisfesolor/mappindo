@@ -16,7 +16,7 @@ it("handles zero, one and two plans without requiring images",()=>{
  vi.unstubAllGlobals();
  const empty = renderToStaticMarkup(createElement(FeaturedPlans,{plans:[]}));
  expect(empty).toContain('featured-shell featured-static');
- expect(empty).toContain('class="featured-ambient is-active"');
+ expect(empty).not.toContain('featured-ambient');
  expect(empty).toContain('class="featured-atmosphere"');
  expect(empty).toContain('/travel/cartagena.webp');
  expect(empty).toContain('href="/provider/experiences/new"');
@@ -57,12 +57,13 @@ it("requires an intentional horizontal gesture and supports both directions", ()
   expect(featuredSwipeDirection(60, 90)).toBe(0);
   expect(featuredSwipeDirection(0, 120)).toBe(0);
 });
-it("uses each real cover for ambient light without visible controls", () => {
+it("preserves internal cover treatment without exterior glow or visible controls", () => {
   vi.unstubAllGlobals();
   const html = renderToStaticMarkup(createElement(FeaturedPlans, { plans: plans.slice(0, 2).map((plan, i) => ({ ...plan, image: "/covers/real-" + i + ".jpg" })) }));
-  expect(html.match(/class="featured-ambient/g)).toHaveLength(2);
-  expect(html).toContain("background-image:url(&quot;/covers/real-0.jpg&quot;)");
-  expect(html).toContain("background-image:url(&quot;/covers/real-1.jpg&quot;)");
+  expect(html).not.toContain("featured-ambient");
+  expect(html.match(/class="featured-atmosphere/g)).toHaveLength(2);
+  expect(html).toContain("src=\"/covers/real-0.jpg\"");
+  expect(html).toContain("src=\"/covers/real-1.jpg\"");
   expect(html).not.toContain("<button");
 });
 

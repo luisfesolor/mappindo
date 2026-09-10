@@ -60,6 +60,8 @@ export async function AdminActivity({ targets }: { targets?: string[] }) {
       verifications.find((v) => v.id === a.targetId) ||
       documents.find((d) => d.id === a.targetId)?.verification;
     const verbs: Record<string, string> = {
+      HOME_CONTENT_UPDATED: "actualizó los textos de",
+      HOME_FEATURED_UPDATED: "cambió la selección y el orden de destacados de",
       USER_ROLE_CHANGED: "cambió los roles de",
       USER_TYPE_CHANGED: "cambió el tipo de creador de",
       USER_VERIFICATION_CHANGED: "cambió una verificación de",
@@ -70,10 +72,10 @@ export async function AdminActivity({ targets }: { targets?: string[] }) {
       VERIFICATION_REJECTED: "rechazó",
       DOCUMENT_ACCESSED: "consultó un documento privado",
     };
-    const label = v
+    const label = a.targetId === "home" ? "Home" : v
       ? `${v.kind === "IDENTITY" ? "identidad" : "credencial profesional"} de ${v.provider.displayName}`
       : p?.name || u?.name || "";
-    const href = v
+    const href = a.targetId === "home" ? "/admin?section=content" : v
       ? `/admin?section=verifications&id=${encodeURIComponent(v.id)}`
       : p
         ? `/admin?section=plans&id=${encodeURIComponent(p.id)}`

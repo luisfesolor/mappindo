@@ -123,14 +123,6 @@ export function FeaturedPlans({ plans }: { plans: FeaturedPlan[] }) {
           setFocused(false);
       }}
     >
-      {slides.map((plan, index) => (
-        <span
-          key={plan.id}
-          aria-hidden="true"
-          className={`featured-ambient ${index === current ? "is-active" : ""}`}
-          style={plan.image ? { backgroundImage: `url(${JSON.stringify(plan.image)})` } : undefined}
-        />
-      ))}
       <div className="discovery-banner featured-banner">
         <div
           className="featured-slides"

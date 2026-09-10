@@ -204,6 +204,7 @@ model TourCategory {
  tours Tour[]
 }
 model Tour {
+ homeFeatured HomeFeaturedPlan?
  savedBy SavedPlan[]
  id String @id @default(cuid())
  providerId String
@@ -374,4 +375,26 @@ model SavedPlan {
  tour Tour @relation(fields:[tourId],references:[id],onDelete:Cascade)
  @@id([userId,tourId])
  @@index([tourId])
+}
+
+model HomeContent {
+ id String @id @default("home")
+ eyebrow String
+ heading String
+ headingAccent String
+ subtitle String
+ ctaLabel String
+ ctaHref String
+ plansHeading String
+ plansSubtitle String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+
+model HomeFeaturedPlan {
+ position Int @id
+ tourId String @unique
+ tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
 }

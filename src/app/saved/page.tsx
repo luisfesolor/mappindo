@@ -19,8 +19,12 @@ export default async function Saved() {
   });
   return (
     <section className="wrap">
-      <p className="eyebrow">A TU RITMO</p>
-      <h1>Tus planes guardados</h1>
+      <div className="catalog-heading">
+        <div>
+          <p className="eyebrow">A TU RITMO</p>
+          <h1>Tus planes guardados</h1>
+        </div>
+      </div>
       {plans.length ? (
         <div className="discovery-grid">
           {plans.map((t) => (
@@ -33,6 +37,7 @@ export default async function Saved() {
           <Link href="/">Descubrir planes</Link>
         </div>
       )}
+      <aside className="saved-continuation"><h2>Todavía queda ciudad.</h2><Link href="/">Sigue explorando planes →</Link></aside>
     </section>
   );
 }

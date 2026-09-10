@@ -28,9 +28,11 @@ describe("guided plan editor", () => {
       image: "/avatars/avatar_01.webp",
     };
     expect(hasUploadedProfilePhoto(presetOnly)).toBe(false);
-    expect(hasUploadedProfilePhoto({ photoKey: "avatars/uploaded.webp" })).toBe(
+    expect(hasUploadedProfilePhoto({ avatarMode: "CUSTOM", photoKey: "avatars/uploaded.webp" })).toBe(
       true,
     );
+    expect(hasUploadedProfilePhoto({ ...presetOnly, photoKey: "avatars/uploaded.webp" })).toBe(false);
+    expect(hasUploadedProfilePhoto({ ...presetOnly, avatarMode: "CUSTOM" })).toBe(false);
   });
   it("keeps preset IDs pointing to the five supplied replacement files", () => {
     for (const id of coverIds)
