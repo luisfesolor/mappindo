@@ -1,3 +1,8 @@
+import {
+  assertNoPlanHistory,
+  removePlanRows,
+  rethrowPlanDeletion,
+} from "./deletion";
 import { limitActor } from "@/lib/rate-limit";
 import "server-only";
 import { db } from "@/lib/db";
@@ -95,6 +100,8 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
         },
       });
       if (!tour) throw new DomainError("Plan no encontrado.", 404);
+      if (status === "PAUSED" && tour.status !== "PUBLISHED")
+        throw new DomainError("Solo puedes retirar un plan publicado.", 409);
       if (status === "PUBLISHED") {
         tourInput.parse({
           ...Object.fromEntries(
@@ -160,4 +167,24 @@ export async function saveCover(tourId: string, uploadId: string) {
     },
     { isolationLevel: "Serializable" },
   );
+}
+
+export async function deleteOwnedTour(id: string) {
+  const user = await providerActor();
+  await limitActor(user.id, "tour-write", 20);
+  try {
+    await db().$transaction(
+      async (tx) => {
+        const plan = await tx.tour.findFirst({
+          where: { id, providerId: user.provider.id },
+        });
+        if (!plan) throw new DomainError("Plan no encontrado.", 404);
+        await assertNoPlanHistory(tx, id);
+        await removePlanRows(tx, id);
+      },
+      { isolationLevel: "Serializable" },
+    );
+  } catch (error) {
+    rethrowPlanDeletion(error);
+  }
 }

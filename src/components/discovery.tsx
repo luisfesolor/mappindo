@@ -48,12 +48,15 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
         <div className="intro-line">
           <div>
             <h1>
-              Explora la ciudad <span>con un local.</span>
+              Conoce la ciudad <span>con alguien que sí la vive.</span>
             </h1>
-            <p>Encuentra planes creados por quienes mejor conocen el lugar.</p>
+            <p>
+              Encuentra planes creados por guías y anfitriones que conocen el
+              lugar.
+            </p>
           </div>
           <a className="intro-note" href="#planes">
-            Mira los planes de la ciudad <ArrowUpRight size={20} />
+            Explorar planes <ArrowUpRight size={20} />
           </a>
         </div>
       </section>

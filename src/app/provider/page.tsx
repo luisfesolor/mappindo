@@ -1,7 +1,9 @@
 import { hasUploadedProfilePhoto } from "@/modules/auth/profile-photo";
 import { CoverPicker } from "@/components/cover-picker";
 import { profileCover } from "@/modules/tours/presentation";
-import { QuickCover } from "@/components/quick-cover";
+import { OwnerPlanActions } from "@/components/owner-plan-actions";
+import { ImageIcon } from "lucide-react";
+import { categoryLabels } from "@/modules/tours/categories";
 import Link from "next/link";
 import { providerPage } from "@/modules/auth/page-access";
 import { db } from "@/lib/db";
@@ -238,7 +240,10 @@ export default async function Provider() {
                     {tourPhoto(t) ? (
                       <Photo src={tourPhoto(t)} alt={t.name} />
                     ) : (
-                      <QuickCover tourId={t.id} name={t.name} />
+                      <div className="plan-no-cover">
+                        <ImageIcon size={24} />
+                        <span>Sin portada</span>
+                      </div>
                     )}
                     <div>
                       <span className="badge">
@@ -252,22 +257,18 @@ export default async function Provider() {
                       </span>
                       <h3>{t.name}</h3>
                       <p>
-                        {t.city} · ${t.priceCop.toLocaleString("es-CO")} COP
+                        {t.city} ·{" "}
+                        {categoryLabels[
+                          t.categoryId as keyof typeof categoryLabels
+                        ] || t.categoryId}{" "}
+                        · ${t.priceCop.toLocaleString("es-CO")} COP
                       </p>
-                      <div className="upload-actions">
-                        <Link
-                          className="button secondary"
-                          href={`/provider/experiences/${t.id}`}
-                        >
-                          Editar plan
-                        </Link>
-                        {t.status === "PUBLISHED" && (
-                          <Link href={`/experiences/${t.citySlug}/${t.slug}`}>
-                            Ver plan publicado
-                          </Link>
-                        )}
-                      </div>
                     </div>
+                    <OwnerPlanActions
+                      id={t.id}
+                      name={t.name}
+                      status={t.status}
+                    />
                   </article>
                 ))}
               </div>
