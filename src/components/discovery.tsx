@@ -1,3 +1,5 @@
+import { FeaturedPlans } from "./featured-plans";
+import { CategoryStrip } from "./category-strip";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -14,7 +16,6 @@ import {
 import { discover, type DiscoveryParams } from "@/modules/tours/discovery";
 import { categoryIds, categoryLabels } from "@/modules/tours/categories";
 import { tourPhoto } from "@/modules/tours/presentation";
-import { Photo } from "./photo";
 import { TourCard } from "./tour-card";
 import { RotatingCity } from "./rotating-city";
 import { PlanSearchInput } from "./plan-search-input";
@@ -29,7 +30,14 @@ const icons = {
 export async function Discovery({ params }: { params: DiscoveryParams }) {
   const { tours, q, destination, category, sort, relatedOnly } =
     await discover(params);
-  const featured = tours[0];
+  const featured = tours.slice(0, 3).map((tour) => ({
+    id: tour.id,
+    name: tour.name,
+    city: tour.city,
+    host: tour.provider.displayName,
+    image: tourPhoto(tour),
+    href: `/experiences/${tour.citySlug}/${tour.slug}`,
+  }));
   function categoryHref(id: string) {
     const s = new URLSearchParams();
     if (q) s.set("q", q);
@@ -88,7 +96,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
           Buscar planes <ArrowUpRight size={18} />
         </button>
       </form>
-      <nav className="category-chips" aria-label="Categorías">
+      <CategoryStrip>
         <Link
           className={!category ? "selected" : ""}
           href={categoryHref("")}
@@ -111,44 +119,11 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
             </Link>
           );
         })}
-      </nav>
-      {featured ? (
-        <section className="discovery-banner">
-          <Photo src={tourPhoto(featured)} alt={featured.name} priority />
-          <div className="banner-copy">
-            <p className="eyebrow">HECHO POR LOCALES · {featured.city}</p>
-            <h2>{featured.name}</h2>
-            <p>Un recorrido con {featured.provider.displayName}.</p>
-            <Link
-              className="button secondary"
-              href={`/experiences/${featured.citySlug}/${featured.slug}`}
-            >
-              Conoce este plan <ArrowUpRight size={18} />
-            </Link>
-          </div>
-        </section>
-      ) : (
-        <section className="discovery-banner">
-          <Photo
-            src="/travel/cartagena.webp"
-            alt="Torre del Reloj en Cartagena de Indias"
-            priority
-          />
-          <div className="banner-copy">
-            <p className="eyebrow">HECHO POR LOCALES</p>
-            <h2>
-              ¿Conoces bien tu ciudad?
-              <br />
-              Crea un plan.
-            </h2>
-            <p>Define las paradas, el precio y el tamaño del grupo.</p>
-            <Link className="button secondary" href="/provider/experiences/new">
-              Crear mi primer plan <ArrowUpRight size={18} />
-            </Link>
-          </div>
-          <span className="banner-location">Cartagena, Colombia</span>
-        </section>
-      )}
+      </CategoryStrip>
+      <FeaturedPlans
+        key={featured.map((plan) => plan.id).join(":") || "create-plan-promo"}
+        plans={featured}
+      />
       <section
         id="planes"
         className="discovery-results"

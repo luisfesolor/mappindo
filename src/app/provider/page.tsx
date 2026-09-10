@@ -2,19 +2,25 @@ import { hasUploadedProfilePhoto } from "@/modules/auth/profile-photo";
 import { CoverPicker } from "@/components/cover-picker";
 import { profileCover } from "@/modules/tours/presentation";
 import { OwnerPlanActions } from "@/components/owner-plan-actions";
-import { ImageIcon } from "lucide-react";
+import { ImageIcon, Pencil, ShieldCheck, Route } from "lucide-react";
 import { categoryLabels } from "@/modules/tours/categories";
 import Link from "next/link";
 import { providerPage } from "@/modules/auth/page-access";
 import { db } from "@/lib/db";
 import { ProviderForm } from "@/components/provider-form";
-import { ProviderAvatar } from "@/components/provider-avatar";
+import { ProfilePresentation } from "@/components/profile-presentation";
+import { publicProviderType } from "@/modules/providers/public-type";
 import { providerPhoto, tourPhoto } from "@/modules/tours/presentation";
 import { Photo } from "@/components/photo";
 import { Upload } from "@/components/upload";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { publicImage } from "@/modules/storage/s3";
-export default async function Provider() {
+export default async function Provider({
+  searchParams,
+}: {
+  searchParams: Promise<{ edit?: string }>;
+}) {
+  const editing = (await searchParams).edit === "1";
   const user = await providerPage();
   const p = user.provider;
   const [tours, verifications] = await Promise.all([
@@ -74,218 +80,231 @@ export default async function Provider() {
     APPROVED: "Aprobada",
     REJECTED: "Necesita correcciones",
   };
-  return (
-    <div className="provider-dashboard">
-      <CoverPicker
-        selected={user.coverPresetId}
-        mode={user.coverMode}
-        url={profileCover(user)}
-        customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
-      />
-      <section className="provider-heading">
-        <ProviderAvatar
-          name={p.displayName}
-          src={providerPhoto({ ...p, user })}
-          presetId={user.avatarPresetId}
-          large
-        />
-        <div>
-          <p className="eyebrow">
-            {p.type === "PROFESSIONAL_GUIDE"
-              ? "Perfil de guía"
-              : "Perfil de anfitrión local"}
-          </p>
-          <h1>{p.displayName}</h1>
-          <p>
-            {p.type === "LOCAL_HOST" ? "Anfitrión local" : "Guía profesional"} ·{" "}
-            {p.city}
-          </p>
-          <span className={`badge ${verified ? "approved" : ""}`}>
-            {verified ? "Identidad verificada" : "Identidad sin verificar"}
-          </span>
+  const plans = (
+    <section id="tours" className="profile-section">
+      <div className="section-title">
+        <h2>Tus planes</h2>
+        <p>
+          Guardar cambios devuelve el plan a borrador. Publícalo cuando esté
+          listo.
+        </p>
+      </div>
+      {tours.length ? (
+        <div className="provider-tours">
+          {tours.map((t) => (
+            <article className="panel provider-tour" key={t.id}>
+              {tourPhoto(t) ? (
+                <Photo src={tourPhoto(t)} alt={t.name} />
+              ) : (
+                <div className="plan-no-cover">
+                  <ImageIcon size={24} />
+                  <span>Sin portada</span>
+                </div>
+              )}
+              <div>
+                <span className="badge">
+                  {
+                    {
+                      DRAFT: "Plan en borrador",
+                      PUBLISHED: "Plan publicado",
+                      PAUSED: "Plan pausado",
+                    }[t.status]
+                  }
+                </span>
+                <h3>{t.name}</h3>
+                <p>
+                  {t.city} ·{" "}
+                  {categoryLabels[
+                    t.categoryId as keyof typeof categoryLabels
+                  ] || t.categoryId}{" "}
+                  · ${t.priceCop.toLocaleString("es-CO")} COP
+                </p>
+              </div>
+              <OwnerPlanActions id={t.id} name={t.name} status={t.status} />
+            </article>
+          ))}
         </div>
-        <Link className="button" href="/provider/experiences/new">
-          Crear un plan
-        </Link>
-      </section>
-      <nav className="profile-nav" aria-label="Secciones de tu perfil">
-        <a href="#profile">Perfil público</a>
-        <a href="#verification">Verificación</a>
-        <a href="#tours">Planes ({tours.length})</a>
-      </nav>
-      <div className="profile-grid">
-        <aside className="profile-summary panel next-steps">
-          <h2>Próximos pasos</h2>
+      ) : (
+        <div className="panel">
           <p>
-            {pending
-              ? "Completa estos pasos para empezar a publicar."
-              : "Tu perfil ya está listo y tienes planes publicados."}
+            Aún no has creado planes. Define el recorrido, precio y capacidad;
+            puedes guardarlo antes de publicar.
           </p>
-          <progress
-            aria-label="Progreso de tu perfil"
-            value={steps.filter((s) => s.done).length}
-            max={steps.length}
-          />
-          <ul>
-            {steps.map((step) => (
-              <li key={step.label}>
-                <span aria-label={step.done ? "Completado" : "Pendiente"}>
-                  {step.done ? "✓" : "○"}
-                </span>{" "}
-                {step.done ? (
-                  step.label
-                ) : (
-                  <Link href={step.href}>{step.label}</Link>
-                )}
-              </li>
-            ))}
-          </ul>
-          {pending ? (
-            <Link className="button" href={pending.href}>
-              {pending.label}
-            </Link>
-          ) : (
-            <Link href={`/hosts/${p.id}`}>Ver perfil público →</Link>
-          )}
-        </aside>
-        <div className="profile-sections">
-          <section id="profile" className="profile-section">
-            <div className="section-title">
-              <h2>Perfil público</h2>
-              <p>
-                Esta información ayuda al viajero a conocer a quien lo
-                acompañará.
-              </p>
-            </div>
-            <div className="panel">
-              <AvatarPicker
-                selected={user.avatarPresetId}
-                mode={user.avatarMode}
-                photoUrl={
-                  user.photoKey
-                    ? publicImage(user.photoKey)
-                    : (user.image ?? "")
-                }
-              />
-            </div>
-            <ProviderForm
-              initial={{
-                displayName: p.displayName,
-                city: p.city,
-                bio: p.bio,
-                type: p.type,
-                languages: p.languages,
-              }}
+          <Link className="button" href="/provider/experiences/new">
+            Crear mi primer plan
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+  return (
+    <ProfilePresentation
+      p={p}
+      cover={profileCover(user)}
+      photo={providerPhoto({ ...p, user })}
+      presetId={user.avatarPresetId}
+      roles={user.roles}
+      publicType={publicProviderType({ ...p, verifications })}
+      verified={verified}
+      actions={
+        <div className="owner-profile-controls">
+          <Link
+            className="button secondary"
+            href={editing ? "/provider" : "/provider?edit=1#profile"}
+          >
+            {editing ? "Ver mi perfil" : "Editar perfil"}
+          </Link>
+          <Link href="/provider/experiences/new">Crear un plan</Link>
+        </div>
+      }
+    >
+      <nav className="profile-nav" aria-label="Secciones de tu perfil">
+        <div className="profile-nav-group">
+          <a href={editing ? "#profile" : "/provider?edit=1#profile"}>
+            <Pencil size={18} aria-hidden="true" />
+            Editar perfil
+          </a>
+          <span className="profile-nav-divider" aria-hidden="true" />
+          <a href={editing ? "#verification" : "/provider?edit=1#verification"}>
+            <ShieldCheck size={18} aria-hidden="true" />
+            Verificación
+          </a>
+          <span className="profile-nav-divider" aria-hidden="true" />
+          <a href="#tours">
+            <Route size={18} aria-hidden="true" />
+            Planes ({tours.length})
+          </a>
+        </div>
+      </nav>
+      {editing ? (
+        <div className="profile-grid">
+          <aside className="profile-summary panel next-steps">
+            <h2>Próximos pasos</h2>
+            <p>
+              {pending
+                ? "Completa estos pasos para empezar a publicar."
+                : "Tu perfil ya está listo y tienes planes publicados."}
+            </p>
+            <progress
+              aria-label="Progreso de tu perfil"
+              value={steps.filter((s) => s.done).length}
+              max={steps.length}
             />
-          </section>
-          <section id="verification" className="profile-section">
-            <div className="section-title">
-              <h2>Tu verificación</h2>
-              <p>
-                Envía los documentos que correspondan a tu tipo de perfil.
-                Necesitas la aprobación antes de publicar.
-              </p>
-            </div>
-            {verifications
-              .filter(
-                (v) => v.kind === "IDENTITY" || p.type === "PROFESSIONAL_GUIDE",
-              )
-              .map((v) => (
-                <article className="panel verification-card" key={v.id}>
-                  <div className="verification-heading">
-                    <h3>
-                      {v.kind === "IDENTITY"
-                        ? "Documento de identidad"
-                        : "Acreditación profesional"}
-                    </h3>
-                    <span
-                      className={`badge ${v.status === "APPROVED" ? "approved" : ""}`}
-                    >
-                      {states[v.status]}
-                    </span>
-                  </div>
-                  {v.publicFeedback && (
-                    <p className="review-feedback">
-                      Mensaje del equipo: {v.publicFeedback}
-                    </p>
+            <ul>
+              {steps.map((step) => (
+                <li key={step.label}>
+                  <span aria-label={step.done ? "Completado" : "Pendiente"}>
+                    {step.done ? "✓" : "○"}
+                  </span>{" "}
+                  {step.done ? (
+                    step.label
+                  ) : (
+                    <Link href={step.href}>{step.label}</Link>
                   )}
-                  {v.documents.length > 0 && (
-                    <ul>
-                      {v.documents.map((d) => (
-                        <li key={d.id}>
-                          {d.description || "Documento enviado"} ·{" "}
-                          {d.createdAt.toLocaleDateString("es-CO")}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {v.status !== "APPROVED" && v.documents.length < 5 && (
-                    <Upload kind={v.kind} />
-                  )}
-                </article>
+                </li>
               ))}
-          </section>
-          <section id="tours" className="profile-section">
-            <div className="section-title">
-              <h2>Tus planes</h2>
-              <p>
-                Guardar cambios devuelve el plan a borrador. Publícalo cuando
-                esté listo.
-              </p>
-            </div>
-            {tours.length ? (
-              <div className="provider-tours">
-                {tours.map((t) => (
-                  <article className="panel provider-tour" key={t.id}>
-                    {tourPhoto(t) ? (
-                      <Photo src={tourPhoto(t)} alt={t.name} />
-                    ) : (
-                      <div className="plan-no-cover">
-                        <ImageIcon size={24} />
-                        <span>Sin portada</span>
-                      </div>
-                    )}
-                    <div>
-                      <span className="badge">
-                        {
-                          {
-                            DRAFT: "Plan en borrador",
-                            PUBLISHED: "Plan publicado",
-                            PAUSED: "Plan pausado",
-                          }[t.status]
-                        }
+            </ul>
+            {pending ? (
+              <Link className="button" href={pending.href}>
+                {pending.label}
+              </Link>
+            ) : (
+              <Link href={`/hosts/${p.id}`}>Ver perfil público →</Link>
+            )}
+          </aside>
+          <div className="profile-sections">
+            <section id="profile" className="profile-section">
+              <div className="section-title">
+                <h2>Perfil público</h2>
+                <p>
+                  Esta información ayuda al viajero a conocer a quien lo
+                  acompañará.
+                </p>
+              </div>
+              <h3>Portada del perfil</h3>
+              <CoverPicker
+                selected={user.coverPresetId}
+                mode={user.coverMode}
+                url={profileCover(user)}
+                customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
+              />
+
+              <div className="panel">
+                <h3>Foto de perfil</h3>
+                <AvatarPicker
+                  selected={user.avatarPresetId}
+                  mode={user.avatarMode}
+                  photoUrl={
+                    user.photoKey
+                      ? publicImage(user.photoKey)
+                      : (user.image ?? "")
+                  }
+                />
+              </div>
+              <ProviderForm
+                initial={{
+                  displayName: p.displayName,
+                  city: p.city,
+                  bio: p.bio,
+                  type: p.type,
+                  languages: p.languages,
+                }}
+              />
+            </section>
+            <section id="verification" className="profile-section">
+              <div className="section-title">
+                <h2>Tu verificación</h2>
+                <p>
+                  Envía los documentos que correspondan a tu tipo de perfil.
+                  Necesitas la aprobación antes de publicar.
+                </p>
+              </div>
+              {verifications
+                .filter(
+                  (v) =>
+                    v.kind === "IDENTITY" || p.type === "PROFESSIONAL_GUIDE",
+                )
+                .map((v) => (
+                  <article className="panel verification-card" key={v.id}>
+                    <div className="verification-heading">
+                      <h3>
+                        {v.kind === "IDENTITY"
+                          ? "Documento de identidad"
+                          : "Acreditación profesional"}
+                      </h3>
+                      <span
+                        className={`badge ${v.status === "APPROVED" ? "approved" : ""}`}
+                      >
+                        {states[v.status]}
                       </span>
-                      <h3>{t.name}</h3>
-                      <p>
-                        {t.city} ·{" "}
-                        {categoryLabels[
-                          t.categoryId as keyof typeof categoryLabels
-                        ] || t.categoryId}{" "}
-                        · ${t.priceCop.toLocaleString("es-CO")} COP
-                      </p>
                     </div>
-                    <OwnerPlanActions
-                      id={t.id}
-                      name={t.name}
-                      status={t.status}
-                    />
+                    {v.publicFeedback && (
+                      <p className="review-feedback">
+                        Mensaje del equipo: {v.publicFeedback}
+                      </p>
+                    )}
+                    {v.documents.length > 0 && (
+                      <ul>
+                        {v.documents.map((d) => (
+                          <li key={d.id}>
+                            {d.description || "Documento enviado"} ·{" "}
+                            {d.createdAt.toLocaleDateString("es-CO")}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {v.status !== "APPROVED" && v.documents.length < 5 && (
+                      <Upload kind={v.kind} />
+                    )}
                   </article>
                 ))}
-              </div>
-            ) : (
-              <div className="panel">
-                <p>
-                  Aún no has creado planes. Define el recorrido, precio y
-                  capacidad; puedes guardarlo antes de publicar.
-                </p>
-                <Link className="button" href="/provider/experiences/new">
-                  Crear mi primer plan
-                </Link>
-              </div>
-            )}
-          </section>
+            </section>
+            {plans}
+          </div>
         </div>
-      </div>
-    </div>
+      ) : (
+        plans
+      )}
+    </ProfilePresentation>
   );
 }

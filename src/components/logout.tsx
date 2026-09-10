@@ -2,7 +2,11 @@
 import { useRouter } from "next/navigation";
 import { authClient } from "@/modules/auth/client";
 import { useState } from "react";
-export function Logout({ onSuccess }: { onSuccess?: () => void } = {}) {
+import { LogOut } from "lucide-react";
+export function Logout({
+  onSuccess,
+  showIcon = false,
+}: { onSuccess?: () => void; showIcon?: boolean } = {}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -28,6 +32,7 @@ export function Logout({ onSuccess }: { onSuccess?: () => void } = {}) {
           }
         }}
       >
+        {showIcon && <LogOut size={18} aria-hidden="true" />}
         Salir
       </button>
       {error && <p role="status">{error}</p>}

@@ -248,11 +248,13 @@ export default async function Admin({
             <div className={styles.queue}>
               {attention.map((v) => (
                 <div className={styles.queueRow} key={v.id}>
-                  <Person
-                    user={v.provider.user}
-                    name={v.provider.displayName}
-                  />
-                  <span>{kind(v.kind)}</span>
+                  <div className={styles.queuePerson}>
+                    <Person
+                      user={v.provider.user}
+                      name={v.provider.displayName}
+                    />
+                    <span className={styles.queueKind}>{kind(v.kind)}</span>
+                  </div>
                   <span>
                     {Math.floor(
                       (reportNow - v.createdAt.getTime()) / 86400000,
@@ -262,6 +264,7 @@ export default async function Admin({
                   </span>
                   <Badge status="PENDING">Pendiente</Badge>
                   <Link
+                    className={styles.queueReview}
                     href={`/admin?section=verifications&id=${encodeURIComponent(v.id)}`}
                   >
                     Revisar →
