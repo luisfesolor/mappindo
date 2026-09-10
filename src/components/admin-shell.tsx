@@ -1,3 +1,4 @@
+import { FilePenLine } from "lucide-react";
 import { AdminSearch } from "./admin-search";
 import Link from "next/link";
 import Image from "next/image";
@@ -15,6 +16,7 @@ const entries = [
   ["providers", "Guías y anfitriones", Users],
   ["plans", "Planes", Map],
   ["users", "Usuarios", UserRound],
+  ["content", "Contenido", FilePenLine],
 ] as const;
 export function AdminShell({
   section,

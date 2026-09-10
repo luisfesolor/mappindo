@@ -48,6 +48,16 @@ const publicProps = {
   publicType: "LOCAL_HOST" as const,
   verified: true,
 };
+it("only an unverified owner gets the direct verification link", () => {
+  const href = "/provider?edit=1#verification";
+  const render = (verified: boolean, verificationHref?: string) =>
+    renderToStaticMarkup(createElement(ProfilePresentation, {
+      ...publicProps, verified, verificationHref,
+    }));
+  expect(render(false, href)).toContain(`href="${href}"`);
+  expect(render(true, href)).not.toContain(`href="${href}"`);
+  expect(render(false)).not.toContain("identity-action");
+});
 it("public presentation includes relevant data but no private controls", () => {
   const html = renderToStaticMarkup(
     createElement(ProfilePresentation, publicProps),

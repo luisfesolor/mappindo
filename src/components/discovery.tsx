@@ -1,3 +1,5 @@
+import { readHomeContent } from "@/modules/content/service";
+import { selectHomeFeatured } from "@/modules/content/home";
 import { FeaturedPlans } from "./featured-plans";
 import { CategoryStrip } from "./category-strip";
 import Link from "next/link";
@@ -28,9 +30,10 @@ const icons = {
   coffee: Coffee,
 };
 export async function Discovery({ params }: { params: DiscoveryParams }) {
-  const { tours, q, destination, category, sort, relatedOnly } =
-    await discover(params);
-  const featured = tours.slice(0, 3).map((tour) => ({
+  const [catalog, home] = await Promise.all([discover(params), readHomeContent()]);
+  const { tours, q, destination, category, sort, relatedOnly } = catalog;
+  const { copy } = home;
+  const featured = selectHomeFeatured(home.manual, tours).map((tour) => ({
     id: tour.id,
     name: tour.name,
     city: tour.city,
@@ -51,20 +54,19 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
       <section className="discovery-intro">
         <p className="eyebrow">
           <MapPin size={15} />
-          {destination || <RotatingCity />} <span>· CON QUIEN CONOCE</span>
+          {destination || <RotatingCity />} <span>· {copy.eyebrow}</span>
         </p>
         <div className="intro-line">
           <div>
             <h1>
-              Conoce la ciudad <span>con alguien que sí la vive.</span>
+              {copy.heading}{copy.headingAccent && <>{" "}<span>{copy.headingAccent}</span></>}
             </h1>
             <p>
-              Encuentra planes creados por guías y anfitriones que conocen el
-              lugar.
+              {copy.subtitle}
             </p>
           </div>
-          <a className="intro-note" href="#planes">
-            Explorar planes <ArrowUpRight size={20} />
+          <a className="intro-note" href={copy.ctaHref}>
+            {copy.ctaLabel} <ArrowUpRight size={20} />
           </a>
         </div>
       </section>
@@ -131,11 +133,10 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
       >
         <div className="results-heading">
           <div>
-            <h2 id="plans-title">Planes para conocer la ciudad</h2>
+            <h2 id="plans-title">{copy.plansHeading}</h2>
             <p>
               {tours.length === 60 ? "Mostrando hasta 60" : tours.length}{" "}
-              {tours.length === 1 ? "plan" : "planes"} para descubrir · Precios
-              en pesos colombianos
+              {tours.length === 1 ? "plan" : "planes"} para descubrir · {copy.plansSubtitle}
             </p>
           </div>
           <form className="sort-form" action="/">

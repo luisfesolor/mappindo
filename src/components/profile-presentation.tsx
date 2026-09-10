@@ -14,6 +14,7 @@ export function ProfilePresentation({
   roles,
   publicType,
   verified,
+  verificationHref,
   actions,
   children,
 }: {
@@ -24,6 +25,7 @@ export function ProfilePresentation({
   roles: { role: string }[];
   publicType: "LOCAL_HOST" | "PROFESSIONAL_GUIDE";
   verified: boolean;
+  verificationHref?: string;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
@@ -63,7 +65,7 @@ export function ProfilePresentation({
               <HostType type={publicType} />
             </div>
             <div className="host-verifications">
-              <IdentityStatus verified={verified} />
+              {!verified && verificationHref ? <Link className="identity-action" href={verificationHref}><IdentityStatus verified={false} /></Link> : <IdentityStatus verified={verified} />}
               {publicType === "PROFESSIONAL_GUIDE" && (
                 <span className="professional-note">
                   Acreditación profesional verificada
@@ -71,7 +73,7 @@ export function ProfilePresentation({
               )}
             </div>
           </div>
-          {actions}
+          {actions && <div className="profile-primary-action">{actions}</div>}
         </div>
         <div className="host-about">
           <div>
