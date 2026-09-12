@@ -1,11 +1,11 @@
 import { tourInput, type TourDraft } from "./schema";
 export const planSteps = [
-  "Lo básico",
+  "Identidad",
   "Detalles",
-  "Tu grupo",
-  "Qué incluye",
+  "Grupo y precio",
+  "Incluye y condiciones",
   "Recorrido",
-  "Revisar",
+  "Vista previa",
 ] as const;
 export const cityOptions = [
   "Bogotá",
@@ -36,18 +36,25 @@ const labels: Record<string, string> = {
   cancellationPolicy: "Explica cómo se puede cancelar.",
   stops: "Pon nombre a cada parada y revisa su duración y ubicación.",
 };
-export function validatePlanStep(data: TourDraft, step: number) {
+export function planStepError(data: TourDraft, step: number) {
   const { removeCover: _, ...candidate } = data;
   void _;
   const result = tourInput.safeParse(candidate);
-  if (result.success) return "";
+  if (result.success) return null;
   const fields: readonly string[] = stepFields[step] ?? [];
   const issue = result.error.issues.find(
     (i) => step === 5 || fields.includes(String(i.path[0])),
   );
   return issue
-    ? (labels[String(issue.path[0])] ?? "Revisa los datos de este paso.")
-    : "";
+    ? {
+        field: String(issue.path[0]),
+        message:
+          labels[String(issue.path[0])] ?? "Revisa los datos de este paso.",
+      }
+    : null;
+}
+export function validatePlanStep(data: TourDraft, step: number) {
+  return planStepError(data, step)?.message ?? "";
 }
 export function groupRange(
   min: number,
@@ -59,6 +66,19 @@ export function groupRange(
   return changed === "min"
     ? { minGuests: n, maxGuests: Math.max(n, max) }
     : { minGuests: Math.min(min, n), maxGuests: n };
+}
+export function savedPlanSteps(saved?: TourDraft) {
+  return planSteps.map(
+    (_, step) => step < 5 && !!saved && !validatePlanStep(saved, step),
+  );
+}
+export function canReturnToStep(
+  target: number,
+  current: number,
+  completed: boolean[],
+  unsaved: boolean,
+) {
+  return target >= 0 && target < current && !!completed[target] && !unsaved;
 }
 export const blankPlan: TourDraft = {
   name: "",

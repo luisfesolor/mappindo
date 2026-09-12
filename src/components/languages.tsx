@@ -9,9 +9,9 @@ export function Language({ code }: { code: string }) {
       title={info?.label ?? code}
     >
       {info && (
-        <span className="language-flag"><Image src={`/flags/${info.flag}.svg`} width={24} height={22} alt="" /></span>
+        <span className="language-flag"><Image src={`/languages/lang-${code}.png`} width={24} height={24} alt="" /></span>
       )}
-      {code.toUpperCase()}
+      <span className="language-code">{code.toUpperCase()}</span>
     </span>
   );
 }

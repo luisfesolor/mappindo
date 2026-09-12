@@ -221,3 +221,10 @@ it("returns only eligible search candidates and caps the query length", async ()
   );
   expect(m.search.mock.calls[0][0].where.OR[0].name.contains).toHaveLength(100);
 });
+it("saves and hides the creator invitation while limiting its destination",async()=>{
+ const copy={...homeDefaults,creatorHeading:"Comparte tu ciudad",creatorVisible:false};
+ await saveHomeContent({kind:"copy",copy});
+ expect(m.upsert).toHaveBeenCalledWith({where:{id:"home"},create:{id:"home",...copy},update:copy});
+ expect(homeMutationInput.safeParse({kind:"copy",copy:{...copy,creatorHref:"https://outside.test"}}).success).toBe(false);
+ expect(homeDefaults.creatorHref).toBe("/provider/experiences/new");
+});

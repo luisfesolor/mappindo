@@ -60,6 +60,13 @@ export async function AdminActivity({ targets }: { targets?: string[] }) {
       verifications.find((v) => v.id === a.targetId) ||
       documents.find((d) => d.id === a.targetId)?.verification;
     const verbs: Record<string, string> = {
+      SPONSOR_CREATED: "creó la marca",
+      SPONSOR_UPDATED: "actualizó la marca",
+      SPONSORSHIP_CREATED: "creó la campaña",
+      SPONSORSHIP_UPDATED: "actualizó la campaña",
+      SPONSORSHIP_PAUSED: "pausó una campaña de",
+      SPONSORSHIP_ENDED: "finalizó una campaña de",
+      SPONSORSHIP_ASSET_UPLOADED: "subió un creativo para",
       HOME_CONTENT_UPDATED: "actualizó los textos de",
       HOME_FEATURED_UPDATED: "cambió la selección y el orden de destacados de",
       USER_ROLE_CHANGED: "cambió los roles de",
@@ -72,10 +79,11 @@ export async function AdminActivity({ targets }: { targets?: string[] }) {
       VERIFICATION_REJECTED: "rechazó",
       DOCUMENT_ACCESSED: "consultó un documento privado",
     };
-    const label = a.targetId === "home" ? "Home" : v
+    const commercial = a.action.startsWith("SPONSOR");
+    const label = commercial ? (a.action.endsWith("CREATED") || a.action.endsWith("UPDATED") ? a.note : "Patrocinios") : a.targetId === "home" ? "Home" : v
       ? `${v.kind === "IDENTITY" ? "identidad" : "credencial profesional"} de ${v.provider.displayName}`
       : p?.name || u?.name || "";
-    const href = a.targetId === "home" ? "/admin?section=content" : v
+    const href = commercial ? "/admin?section=content&tab=sponsorships" : a.targetId === "home" ? "/admin?section=content" : v
       ? `/admin?section=verifications&id=${encodeURIComponent(v.id)}`
       : p
         ? `/admin?section=plans&id=${encodeURIComponent(p.id)}`

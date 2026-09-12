@@ -50,7 +50,7 @@ export default async function Host({
     >
       <section id="host-plans" className="profile-section">
         <div className="host-section-heading">
-          <h2>Sus planes</h2>
+          <h2 className="profile-section-heading">Sus planes</h2>
           <span>
             {p.tours.length} planes · {p.city}
           </span>

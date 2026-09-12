@@ -55,6 +55,7 @@ HIDDEN
 }
 
 model User {
+ sponsorshipAssets SponsorshipAsset[]
  coverPresetId String @default(dbgenerated("(ARRAY['cartagena'::text, 'cocora'::text, 'guatape'::text, 'tayrona'::text, 'tatacoa'::text])[((floor((random() * (5)::double precision)) + (1)::double precision))::integer]"))
  coverMode String @default("PRESET")
  coverKey String?
@@ -204,6 +205,7 @@ model TourCategory {
  tours Tour[]
 }
 model Tour {
+ sponsorships CampaignTour[]
  homeFeatured HomeFeaturedPlan?
  savedBy SavedPlan[]
  id String @id @default(cuid())
@@ -378,6 +380,12 @@ model SavedPlan {
 }
 
 model HomeContent {
+ creatorEyebrow String @default("TU CIUDAD · A TU MANERA")
+ creatorHeading String @default("Convierte lo que conoces en un plan.")
+ creatorText String @default("Diseña el recorrido, define los detalles y compártelo con viajeros.")
+ creatorLabel String @default("Crear un plan")
+ creatorHref String @default("/provider/experiences/new")
+ creatorVisible Boolean @default(true)
  id String @id @default("home")
  eyebrow String
  heading String
@@ -397,4 +405,79 @@ model HomeFeaturedPlan {
  tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
+}
+
+enum SponsorshipStatus {
+ DRAFT
+ SCHEDULED
+ ACTIVE
+ PAUSED
+ ENDED
+}
+enum SponsorPlacement {
+ HOME_SPONSOR_STRIP
+ HOME_RAIL_LEFT
+ HOME_RAIL_RIGHT
+ HOME_MOBILE_BANNER
+}
+model SponsorshipAsset {
+ id String @id @default(cuid())
+ objectKey String @unique
+ purpose String
+ width Int
+ height Int
+ createdById String
+ createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+ createdAt DateTime @default(now())
+ logos Sponsor[]
+ creatives SponsorshipCreative[]
+}
+model Sponsor {
+ id String @id @default(cuid())
+ name String
+ logoAssetId String
+ logoAsset SponsorshipAsset @relation(fields: [logoAssetId], references: [id], onDelete: Restrict)
+ altText String
+ websiteUrl String
+ isActive Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ campaigns SponsorshipCampaign[]
+}
+model SponsorshipCampaign {
+ id String @id @default(cuid())
+ internalName String
+ sponsorId String
+ sponsor Sponsor @relation(fields: [sponsorId], references: [id], onDelete: Restrict)
+ status SponsorshipStatus @default(DRAFT)
+ startsAt DateTime
+ endsAt DateTime
+ clickUrl String
+ notes String @default("")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ creatives SponsorshipCreative[]
+ tours CampaignTour[]
+ @@index([status, startsAt, endsAt])
+}
+model SponsorshipCreative {
+ id String @id @default(cuid())
+ campaignId String
+ campaign SponsorshipCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+ placement SponsorPlacement
+ assetId String
+ asset SponsorshipAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+ altText String
+ targetUrl String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([campaignId, placement])
+}
+model CampaignTour {
+ campaignId String
+ campaign SponsorshipCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+ tourId String
+ tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+ @@id([campaignId, tourId])
+ @@index([tourId])
 }

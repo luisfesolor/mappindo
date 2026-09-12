@@ -83,7 +83,7 @@ export default async function Provider({
   const plans = (
     <section id="tours" className="profile-section">
       <div className="section-title">
-        <h2>Tus planes</h2>
+        <h2 className="profile-section-heading">Tus planes</h2>
         <p>
           Guardar cambios devuelve el plan a borrador. Publícalo cuando esté
           listo.

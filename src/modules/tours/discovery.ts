@@ -90,3 +90,8 @@ export async function discover(params: DiscoveryParams) {
 export type DiscoveryTour = Awaited<
   ReturnType<typeof discover>
 >["tours"][number];
+
+export async function availableCities() {
+ const rows=await db().tour.findMany({where:{status:"PUBLISHED",provider:{user:{suspendedAt:null}}},select:{city:true},distinct:["city"],orderBy:{city:"asc"}});
+ return rows.map(row=>row.city).filter(city=>city.trim());
+}
