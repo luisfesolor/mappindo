@@ -13,16 +13,72 @@ export function PlanLivePreview({
   creator,
   showRoute = false,
   mode = "live",
+  reviewed = false,
+  onNext,
 }: {
   data: TourDraft;
   cover: string;
   creator?: string;
   showRoute?: boolean;
   mode?: "live" | "traveler" | "checklist";
+  reviewed?: boolean;
+  onNext?: (step: number) => void;
 }) {
-  const ready = planSteps.slice(0, 5).map((_, i) => !validatePlanStep(data, i));
+  const ready = planSteps.map((_, i) =>
+    i === 5
+      ? reviewed && !validatePlanStep(data, 5) && !!cover
+      : !validatePlanStep(data, i),
+  );
+  const next = ready.findIndex((ok) => !ok);
   return (
     <div className={styles.preview}>
+      <div className={mode === "traveler" ? undefined : styles.previewProgress}>
+        {mode !== "traveler" && (
+          <>
+            <p className={styles.meta}>
+              {ready.filter(Boolean).length} de 6 pasos listos ·{" "}
+              {cover ? "Con portada" : "Portada pendiente"}
+            </p>
+            <div
+              className={styles.progressTrack}
+              role="progressbar"
+              aria-label="Pasos completos"
+              aria-valuemin={0}
+              aria-valuemax={6}
+              aria-valuenow={ready.filter(Boolean).length}
+            >
+              <span
+                style={{
+                  width: `${(ready.filter(Boolean).length / 6) * 100}%`,
+                }}
+              />
+            </div>
+            <ul className={styles.checklist}>
+              {ready.map((ok, i) => (
+                <li key={i} data-complete={ok}>
+                  {ok ? (
+                    <Check size={15} aria-hidden="true" />
+                  ) : (
+                    <Circle size={15} aria-hidden="true" />
+                  )}
+                  <span>
+                    {planSteps[i]} · {ok ? "completo" : "pendiente"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {next >= 0 && onNext && (
+              <button
+                type="button"
+                className={styles.nextAction}
+                onClick={() => onNext(next)}
+              >
+                Siguiente: {planSteps[next]} →
+              </button>
+            )}
+          </>
+        )}
+      </div>
       {mode !== "checklist" && (
         <Photo
           src={cover}
@@ -62,28 +118,6 @@ export function PlanLivePreview({
                 "Precio por definir"
               )}
             </p>
-          </>
-        )}
-        {mode !== "traveler" && (
-          <>
-            <p className={styles.meta}>
-              {ready.filter(Boolean).length} de 5 bloques completos ·{" "}
-              {cover ? "Con portada" : "Portada pendiente"}
-            </p>
-            <ul className={styles.checklist}>
-              {ready.map((ok, i) => (
-                <li key={i}>
-                  {ok ? (
-                    <Check size={15} aria-hidden="true" />
-                  ) : (
-                    <Circle size={15} aria-hidden="true" />
-                  )}
-                  <span>
-                    {planSteps[i]} · {ok ? "completo" : "pendiente"}
-                  </span>
-                </li>
-              ))}
-            </ul>
           </>
         )}
         {showRoute && (

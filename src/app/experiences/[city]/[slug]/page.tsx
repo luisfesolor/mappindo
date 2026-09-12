@@ -1,3 +1,5 @@
+import { HostType, IdentityStatus } from "@/components/host-status";
+import { PlanTimeline } from "@/components/plan-timeline";
 import { publicProviderType } from "@/modules/providers/public-type";
 import {
   ArrowLeft,
@@ -10,7 +12,6 @@ import {
   Calendar,
   Users,
   Languages as LanguagesIcon,
-  Flag,
 } from "lucide-react";
 import { approximateDuration } from "@/modules/tours/format";
 import { SavePlan } from "@/components/save-plan";
@@ -91,17 +92,14 @@ export default async function Detail({ params }: Props) {
             ),
         )}
       </div>
-      <p className="provider-kind">
-        {publicProviderType(t.provider) === "LOCAL_HOST"
-          ? "Anfitrión local"
-          : "Guía profesional"}{" "}
-        ·{" "}
-        {t.provider.verifications.some(
-          (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
-        )
-          ? "Identidad verificada"
-          : "Identidad sin verificar"}
-      </p>
+      <div className="plan-trust">
+        <HostType type={publicProviderType(t.provider)} />
+        <IdentityStatus
+          verified={t.provider.verifications.some(
+            (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
+          )}
+        />
+      </div>
       <div className="detail-grid">
         <div className="plan-story">
           <section>
@@ -119,44 +117,7 @@ export default async function Detail({ params }: Props) {
             {process.env.NEXT_PUBLIC_MAP_STYLE_URL && (
               <RouteMap stops={t.stops} />
             )}
-            <ol className="stop-timeline">
-              {t.stops.map((s, i) => (
-                <li
-                  key={s.id}
-                  className={
-                    i === 0
-                      ? "stop-meeting"
-                      : i === t.stops.length - 1
-                        ? "stop-finish"
-                        : undefined
-                  }
-                >
-                  <span className="stop-node" aria-hidden="true">
-                    {i === 0 ? (
-                      <MapPin size={18} />
-                    ) : i === t.stops.length - 1 ? (
-                      <Flag size={16} />
-                    ) : (
-                      i + 1
-                    )}
-                  </span>
-                  <div>
-                    {i === 0 && (
-                      <span className="meeting-label">Punto de encuentro</span>
-                    )}
-                    {i === t.stops.length - 1 && i > 0 && (
-                      <span className="meeting-label">Última parada</span>
-                    )}
-                    <h3>{s.name}</h3>
-                    {s.description && <p>{s.description}</p>}
-                    <small>
-                      <Clock size={13} />
-                      {s.durationMinutes} min
-                    </small>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <PlanTimeline stops={t.stops} />
           </section>
           {(
             [
@@ -207,6 +168,14 @@ export default async function Detail({ params }: Props) {
               </dd>
             </div>
           </dl>
+          <div className="plan-trust">
+            <HostType type={publicProviderType(t.provider)} />
+            <IdentityStatus
+              verified={t.provider.verifications.some(
+                (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
+              )}
+            />
+          </div>
           <SavePlan
             id={t.id}
             name={t.name}

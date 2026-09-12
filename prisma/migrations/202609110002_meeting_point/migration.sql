@@ -1,0 +1,4 @@
+ALTER TABLE "TourStop"
+  ALTER COLUMN "latitude" DROP NOT NULL,
+  ALTER COLUMN "longitude" DROP NOT NULL,
+  ADD COLUMN "address" TEXT NOT NULL DEFAULT '';

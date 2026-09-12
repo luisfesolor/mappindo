@@ -95,7 +95,7 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
         where: { id, providerId: user.provider?.id ?? "" },
         include: {
           images: true,
-          stops: true,
+          stops: { orderBy: { position: "asc" } },
           provider: { include: { verifications: true } },
         },
       });
@@ -123,10 +123,18 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
             ].map((k) => [k, tour[k as keyof typeof tour]]),
           ),
           stops: tour.stops.map(
-            ({ name, description, durationMinutes, latitude, longitude }) => ({
+            ({
               name,
               description,
               durationMinutes,
+              address,
+              latitude,
+              longitude,
+            }) => ({
+              name,
+              description,
+              durationMinutes,
+              address,
               latitude,
               longitude,
             }),

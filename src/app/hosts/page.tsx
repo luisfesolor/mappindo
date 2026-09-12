@@ -1,3 +1,4 @@
+import { AccentDot } from "@/components/accent-dot";
 import { publicProviderType } from "@/modules/providers/public-type";
 import { avatarSelect } from "@/modules/auth/avatars";
 import Link from "next/link";
@@ -33,14 +34,15 @@ export default async function Hosts() {
       <div className="catalog-heading">
         <div>
           <p className="eyebrow">GUÍAS LOCALES</p>
-          <h1>Elige con quién conocer la ciudad.</h1>
+          <h1>
+            Elige con quién conocer la ciudad
+            <AccentDot />
+          </h1>
           <p>
             Guías profesionales y anfitriones locales con planes para compartir.
           </p>
+          <p className="catalog-count">{hosts.length} perfiles con planes</p>
         </div>
-        <span className="catalog-count">
-          {hosts.length} perfiles con planes
-        </span>
       </div>
       {hosts.length ? (
         <div className="hosts-grid">

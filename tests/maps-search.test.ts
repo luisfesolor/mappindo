@@ -1,0 +1,238 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+const mocks = vi.hoisted(() => ({ actor: vi.fn(), limit: vi.fn() }));
+vi.mock("@/modules/auth/authorization", () => ({ providerActor: mocks.actor }));
+vi.mock("@/lib/rate-limit", () => ({ limitActor: mocks.limit }));
+import { DomainError } from "@/lib/errors";
+import { cityContext } from "@/modules/maps/city-context";
+import {
+  normalizePlaces,
+  searchPlaces,
+  validateSearch,
+} from "@/modules/maps/maptiler";
+import { GET } from "@/app/api/maps/search/route";
+const city = cityContext("Medellín")!;
+const poi = {
+  id: "one",
+  text: "Plaza Botero",
+  place_name: "Plaza Botero, Colombia",
+  center: [-75.5686, 6.2525],
+};
+beforeEach(() => {
+  mocks.actor.mockResolvedValue({ id: "provider-test" });
+  mocks.limit.mockResolvedValue(undefined);
+  vi.stubEnv("MAPTILER_GEOCODING_KEY", crypto.randomUUID());
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+describe("maps normalization and city context", () => {
+  it("normalizes a neutral place and preserves only supplied address", () => {
+    expect(normalizePlaces({ features: [poi] }, city)).toEqual([
+      {
+        id: "one",
+        name: "Plaza Botero",
+        address: "Plaza Botero, Colombia",
+        longitude: -75.5686,
+        latitude: 6.2525,
+      },
+    ]);
+    expect(
+      normalizePlaces(
+        {
+          features: [
+            {
+              text: "Referencia",
+              geometry: { type: "Point", coordinates: poi.center },
+            },
+          ],
+        },
+        city,
+      )[0].address,
+    ).toBe("");
+  });
+  it("discards missing coordinates, missing names and points outside city bounds", () => {
+    expect(
+      normalizePlaces(
+        {
+          features: [
+            { text: "Nada" },
+            { center: poi.center },
+            { ...poi, center: [-74.07, 4.71] },
+            { ...poi, center: [null, null] },
+          ],
+        },
+        city,
+      ),
+    ).toEqual([]);
+  });
+  it("deduplicates equivalent nearby names and caps results at five", () => {
+    const features = [
+      poi,
+      {
+        ...poi,
+        id: "duplicate",
+        text: "PLÁZA BOTERO",
+        center: [-75.56861, 6.25251],
+      },
+      ...Array.from({ length: 8 }, (_, i) => ({
+        ...poi,
+        id: String(i),
+        text: `Museo ${i}`,
+      })),
+    ];
+    const places = normalizePlaces({ features }, city);
+    expect(places).toHaveLength(5);
+    expect(places.filter((p) => p.name === "Plaza Botero")).toHaveLength(1);
+  });
+  it("supports the five catalog cities with canonical accent-insensitive matching", () => {
+    for (const name of [
+      "bogota",
+      "MEDELLIN",
+      "Cartagena",
+      "Cali",
+      "Santa Marta",
+    ])
+      expect(cityContext(name)).not.toBeNull();
+    expect(cityContext("Atlantis")).toBeNull();
+    expect(() => validateSearch({ query: "Museo", city: "Atlantis" })).toThrow(
+      "Ciudad no soportada",
+    );
+  });
+  it.each(["ab", "  a  ", "x".repeat(121)])(
+    "rejects invalid queries",
+    (query) => {
+      expect(() => validateSearch({ query, city: city.name })).toThrow(
+        "Consulta inválida",
+      );
+    },
+  );
+});
+describe("server geocoding boundary", () => {
+  it("merges the observed Plaza Botero entrances but keeps distant namesakes", () => {
+    const result = normalizePlaces(
+      {
+        features: [
+          { ...poi, center: [-75.56863891505805, 6.251846972881592] },
+          {
+            ...poi,
+            id: "entrance",
+            center: [-75.56816518306732, 6.252687676511329],
+          },
+          {
+            ...poi,
+            id: "distant",
+            center: [-75.58863891505805, 6.271846972881592],
+          },
+        ],
+      },
+      city,
+    );
+    expect(result.map((p) => p.id)).toEqual(["one", "distant"]);
+  });
+  it("sends scoped Spanish autocomplete with timeout and no-store", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(Response.json({ features: [poi] }));
+    vi.stubGlobal("fetch", fetcher);
+    expect(
+      await searchPlaces({ query: "Plaza Botero", city: city.name }),
+    ).toHaveLength(1);
+    const [url, options] = fetcher.mock.calls[0] as [URL, RequestInit];
+    expect(
+      Object.fromEntries([...url.searchParams].filter(([k]) => k !== "key")),
+    ).toEqual({
+      country: "co",
+      language: "es",
+      proximity: city.center.join(","),
+      bbox: city.bbox.join(","),
+      autocomplete: "true",
+      limit: "5",
+      types: "poi,address",
+    });
+    expect(options.cache).toBe("no-store");
+    expect(options.signal).toBeInstanceOf(AbortSignal);
+  });
+  it.each(["network", "timeout", "http"])(
+    "masks provider failures: %s",
+    async (kind) => {
+      vi.stubGlobal(
+        "fetch",
+        kind === "http"
+          ? vi
+              .fn()
+              .mockResolvedValue(
+                new Response("provider internals", { status: 500 }),
+              )
+          : vi.fn().mockRejectedValue(new Error(kind)),
+      );
+      const response = await GET(
+        new Request("http://localhost/api/maps/search?q=Plaza&city=Medellin"),
+      );
+      expect(response.status).toBe(503);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(await response.json()).toEqual({
+        error:
+          "Servicio temporalmente no disponible. Puedes ubicar el punto en el mapa.",
+      });
+    },
+  );
+  it("handles missing configuration safely", async () => {
+    vi.stubEnv("MAPTILER_GEOCODING_KEY", "");
+    await expect(
+      searchPlaces({ query: "Plaza", city: city.name }),
+    ).rejects.toMatchObject({ status: 503 });
+  });
+  it.each([401, 403])(
+    "denies unauthorized requests before contacting MapTiler: %s",
+    async (status) => {
+      const fetcher = vi.fn();
+      vi.stubGlobal("fetch", fetcher);
+      mocks.actor.mockRejectedValue(new DomainError("Sin acceso", status));
+      expect(
+        (
+          await GET(
+            new Request(
+              "http://localhost/api/maps/search?q=Plaza&city=Medellin",
+            ),
+          )
+        ).status,
+      ).toBe(status);
+      expect(fetcher).not.toHaveBeenCalled();
+    },
+  );
+  it("validates query and city before charging geocoding quota", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    expect(
+      (
+        await GET(
+          new Request("http://localhost/api/maps/search?q=ab&city=Medellin"),
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await GET(
+          new Request("http://localhost/api/maps/search?q=Plaza&city=Atlantis"),
+        )
+      ).status,
+    ).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(mocks.limit).not.toHaveBeenCalled();
+  });
+  it("returns only neutral places and disables caching", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json({ features: [poi] })),
+    );
+    const r = await GET(
+      new Request("http://localhost/api/maps/search?q=Plaza&city=Medellin"),
+    );
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Cache-Control")).toBe("no-store");
+    expect(await r.json()).toEqual(normalizePlaces({ features: [poi] }, city));
+  });
+});
