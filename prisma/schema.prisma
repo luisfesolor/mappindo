@@ -249,8 +249,9 @@ model TourStop {
  name String
  description String
  durationMinutes Int
- latitude Float
- longitude Float
+ address String @default("")
+ latitude Float?
+ longitude Float?
  @@unique([tourId,position])
 }
 model TourImage {

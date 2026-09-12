@@ -1,3 +1,4 @@
+import { AccentEnding } from "./accent-dot";
 import { HomeSponsors } from "./home-sponsors";
 import { cityOptions } from "@/modules/tours/wizard";
 import { CitySearchInput } from "./city-search-input";
@@ -63,7 +64,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
         <div className="intro-line">
           <div>
             <h1>
-              {copy.heading}{copy.headingAccent && <>{" "}<span>{copy.headingAccent}</span></>}
+              {copy.headingAccent ? <>{copy.heading} <span><AccentEnding text={copy.headingAccent}/></span></> : <AccentEnding text={copy.heading}/> }
             </h1>
             <p>
               {copy.subtitle}
@@ -191,10 +192,10 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
       {copy.creatorVisible && <aside className="provider-invite">
         <div>
           <p className="eyebrow">{copy.creatorEyebrow}</p>
-          <h2>{copy.creatorHeading}</h2>
+          <h2><AccentEnding text={copy.creatorHeading}/></h2>
           <p>{copy.creatorText}</p>
         </div>
-        <Link className="button" href={copy.creatorHref}>
+        <Link className="button create-plan-cta" href={copy.creatorHref}>
           {copy.creatorLabel} <ArrowUpRight size={18} />
         </Link>
       </aside>}

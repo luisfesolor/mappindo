@@ -6,11 +6,16 @@ export const stopInput = z
     name: z.string().trim().min(2).max(100),
     description: z.string().trim().max(1000),
     durationMinutes: z.number().int().min(0).max(1440),
-    latitude: z.number().min(-90).max(90),
-    longitude: z.number().min(-180).max(180),
+    address: z.string().trim().max(500).default(""),
+    latitude: z.number().min(-90).max(90).nullable(),
+    longitude: z.number().min(-180).max(180).nullable(),
   })
-  .strict();
-export const tourInput = z
+  .strict()
+  .refine((s) => (s.latitude === null) === (s.longitude === null), {
+    path: ["latitude"],
+    message: "Completa ambas coordenadas o quita la ubicación.",
+  });
+const tourBase = z
   .object({
     name: z.string().trim().min(8).max(120),
     city: z.string().trim().min(2).max(100),
@@ -36,6 +41,19 @@ export const tourInput = z
   });
 export type TourInput = z.infer<typeof tourInput>;
 export type StopInput = z.infer<typeof stopInput>;
+export const tourInput = tourBase.superRefine((v, ctx) => {
+  v.stops.forEach((stop, i) => {
+    if (stop.latitude == null || stop.longitude == null)
+      ctx.addIssue({
+        code: "custom",
+        path: ["stops", i, "latitude"],
+        message:
+          i === 0
+            ? "Confirma la ubicación del punto de encuentro."
+            : `Confirma la ubicación de la parada ${i + 1}.`,
+      });
+  });
+});
 export function slugify(text: string) {
   return text
     .normalize("NFD")
@@ -44,15 +62,14 @@ export function slugify(text: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }
-
-export const tourDraftInput = tourInput.safeExtend({
+export const tourDraftInput = tourBase.safeExtend({
   description: z.string().trim().max(10000),
   priceCop: z.number().int().min(0).max(10000000),
   includes: z.string().trim().max(2000),
   excludes: z.string().trim().max(2000),
   cancellationPolicy: z.string().trim().max(3000),
   stops: z
-    .array(stopInput.extend({ name: z.string().trim().max(100) }))
+    .array(stopInput.safeExtend({ name: z.string().trim().max(100) }))
     .max(30),
   removeCover: z.boolean().optional(),
 });

@@ -7,29 +7,34 @@
 }
 .header {
   display: grid;
-  grid-template-columns: 160px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 24px;
   padding: 8px 0 28px;
   border-bottom: 1px solid var(--border);
 }
 .brand {
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: 16px;
 }
 .brand img {
   width: 130px;
   height: auto;
 }
-.brand a {
+.brand a,
+.backToPlans {
   display: flex;
   gap: 8px;
   align-items: center;
   font-size: 14px;
   min-height: 44px;
 }
+.title {
+  padding-top: 28px;
+}
 .title h1 {
-  font-size: clamp(26px, 3vw, 38px);
+  font-size: clamp(22px, 2.1vw, 30px);
   line-height: 1.2;
   margin: 8px 0;
   overflow-wrap: anywhere;
@@ -153,6 +158,97 @@
 .context .meta {
   margin: 0 0 16px;
 }
+.mapContext {
+  overflow: visible;
+  max-height: none;
+}
+.meetingMap h3 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.meetingMap p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.mapCanvas {
+  width: 100%;
+  height: clamp(280px, 45svh, 420px);
+  border-radius: var(--radius-panel);
+  background: var(--border);
+}
+.mapCanvas :global(.maplibregl-ctrl button) {
+  min-height: 29px;
+  padding: 0;
+  border-radius: 0;
+}
+.mapCanvas :global(.maplibregl-ctrl-attrib) {
+  font-size: 10px;
+}
+.placeSearch {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.placeSearch > div[role="status"] {
+  font-size: 13px;
+}
+.placeResults {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  max-height: 280px;
+  overflow-y: auto;
+  background: white;
+  box-shadow: 0 8px 24px #142b291a;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.placeAnchor {
+  position: relative;
+  min-width: 0;
+}
+.placeAnchor input {
+  width: 100%;
+}
+.placeResults[hidden] {
+  display: none;
+}
+.placeResults li {
+  margin: 0;
+  padding: 0;
+}
+.placeResults button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  text-align: left;
+  background: white;
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  white-space: normal;
+}
+.placeResults button:hover,
+.placeResults button[aria-selected="true"] {
+  background: var(--pale);
+}
+.placeResults button:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+.placeResults span {
+  font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
 .preview {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -234,7 +330,10 @@
   overflow-wrap: anywhere;
 }
 .studio :global(.wizard-heading h2) {
-  font-size: clamp(25px, 2.4vw, 32px);
+  font-size: var(--heading-section);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  margin: 0 0 14px;
   line-height: 1.25;
 }
 .studio :global(.wizard-heading p) {
@@ -521,11 +620,13 @@
     margin: auto;
   }
   .header {
-    grid-template-columns: 130px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 16px;
   }
-  .header > button {
-    display: none;
+  .headerActions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
   }
   .progress li {
     flex-direction: column;
@@ -614,4 +715,225 @@
   .studio :global(.wizard-stage) {
     animation: none;
   }
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.headerActions > button {
+  white-space: nowrap;
+  min-height: 48px;
+}
+.headerActions :global(.account-trigger) {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+}
+.headerActions :global(.account-trigger .provider-avatar) {
+  width: 40px;
+  height: 40px;
+}
+.macro {
+  gap: 12px;
+  text-align: center;
+}
+.macro span {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+}
+.stepNumber {
+  transition:
+    background 240ms,
+    color 240ms;
+}
+.stepNumber svg {
+  animation: complete-in 240ms ease-out;
+}
+@keyframes complete-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.studio :global(.wizard-stage) {
+  animation: step-in 220ms ease-out;
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.choiceCheck {
+  opacity: 0;
+  scale: 0.9;
+  transition:
+    opacity 160ms,
+    scale 160ms;
+}
+.studio :global(.selected) .choiceCheck {
+  opacity: 1;
+  scale: 1;
+}
+.fieldLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fieldLabel svg {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--action);
+  flex-shrink: 0;
+}
+.conditionField {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.checklist {
+  font-size: 13px;
+  gap: 0;
+  margin-top: 16px;
+}
+.checklist li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.checklist li[data-complete="true"] {
+  color: var(--deep);
+}
+.nextAction {
+  width: 100%;
+  margin-top: 18px;
+  justify-content: space-between;
+  text-align: left;
+  white-space: normal;
+  background: var(--deep);
+}
+.studio :global(.wizard-stops > li) {
+  transition:
+    border-color 160ms,
+    box-shadow 160ms;
+  scroll-margin-block: 24px;
+}
+.studio :global(.wizard-stops > li[data-active="true"]) {
+  border-color: var(--action);
+  box-shadow: inset 3px 0 var(--action);
+}
+.studio :global(.wizard-stops [data-locate]) {
+  font-size: 13px;
+  min-height: 44px;
+  margin-bottom: 16px;
+  white-space: normal;
+}
+.mapCanvas {
+  position: relative;
+}
+.mapCanvas .stopPin {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 2px 8px #142b2940;
+  background: var(--deep);
+  color: white;
+  font-size: 16px;
+  font-weight: 800;
+  z-index: 1;
+  transition:
+    background 160ms,
+    box-shadow 160ms;
+}
+.mapCanvas .stopPin[data-meeting="true"] {
+  border-radius: 50% 50% 50% 8px;
+}
+.mapCanvas .stopPin[data-active="true"] {
+  background: var(--action);
+  box-shadow:
+    0 0 0 4px #00cbd366,
+    0 3px 12px #142b2940;
+  z-index: 2;
+  border-width: 4px;
+}
+.mapCanvas .stopPin:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.mapFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.mapFooter button {
+  min-height: 44px;
+  font-size: 13px;
+  padding: 8px 12px;
+}
+@media (max-width: 640px) {
+  .headerActions {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: space-between;
+  }
+  .headerActions > button {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .title h1 {
+    font-size: 24px;
+  }
+  .studio :global(.wizard-stops > li) {
+    grid-template-columns: 1fr;
+  }
+  .studio :global(.wizard-stops > li > .stop-node) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stepNumber,
+  .choiceCheck,
+  .studio :global(.wizard-stops > li),
+  .mapCanvas .stopPin {
+    transition: none;
+  }
+  .stepNumber svg,
+  .studio :global(.wizard-stage) {
+    animation: none;
+  }
+}
+
+.previewProgress {
+  padding: 18px 20px;
+}
+.previewProgress .meta {
+  margin: 0 0 12px;
+}
+
+@media (min-width: 641px) and (max-width: 1050px) {
+  .progress li > span:not(.stepNumber) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+.mapCanvas .stopPin[data-active="true"] {
+  scale: 1.06;
 }

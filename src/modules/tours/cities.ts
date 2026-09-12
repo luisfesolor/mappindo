@@ -1,5 +1,12 @@
 import { normalizeSearch } from "./search";
-export function suggestCities(cities: string[], value: string) {
+export const cityOptions = [
+  "Bogotá",
+  "Medellín",
+  "Cartagena",
+  "Cali",
+  "Santa Marta",
+] as const;
+export function suggestCities(cities: readonly string[], value: string) {
   const q = normalizeSearch(value);
   if (q.length < 2) return [];
   return [
@@ -18,7 +25,9 @@ export function suggestCities(cities: string[], value: string) {
     .map((x) => x.city);
 }
 
-export function cityDisplayName(cities: string[], value: string) {
- const canonical=cities.find(city=>normalizeSearch(city)===normalizeSearch(value));
- return canonical ?? (value.charAt(0).toLocaleUpperCase("es") + value.slice(1));
+export function cityDisplayName(cities: readonly string[], value: string) {
+  const canonical = cities.find(
+    (city) => normalizeSearch(city) === normalizeSearch(value),
+  );
+  return canonical ?? value.charAt(0).toLocaleUpperCase("es") + value.slice(1);
 }

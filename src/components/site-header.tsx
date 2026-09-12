@@ -28,7 +28,10 @@ export async function SiteHeader() {
       </Link>
       <HeaderNav />
       <div className="header-actions">
-        <Link className="button secondary" href="/provider/experiences/new">
+        <Link
+          className="button create-plan-cta"
+          href="/provider/experiences/new"
+        >
           <Plus size={18} />
           <span>Crear un plan</span>
         </Link>

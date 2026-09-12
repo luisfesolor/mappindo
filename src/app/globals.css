@@ -1,5 +1,6 @@
 :root {
   --brand: #00cbd3;
+  --heading-section: clamp(24px, 2.4vw, 32px);
   --ink: #142b29;
   --action: #007c79;
   --deep: #004f50;
@@ -2975,7 +2976,7 @@ html {
   border: 0;
   background: repeating-linear-gradient(to bottom, #a9cfc7 0 5px, transparent 5px 12px);
   background-size: 2px 12px;
-  animation: route-advance 3s linear infinite;
+  animation: none;
   top: 38px;
   bottom: 5px;
 }
@@ -3829,3 +3830,40 @@ html {
 .not-found-page > img { width: min(100%, 600px); margin: 0; }
 .not-found-page h1, .not-found-page p { margin: 0; max-width: 560px; }
 .not-found-page .button { margin-top: 8px; }
+
+/* Focused public plan and editorial surfaces. */
+.accent-dot {color:var(--action);}
+.results-heading h2, .provider-invite h2 {font-size:var(--heading-section);font-weight:700;line-height:1.25;letter-spacing:-.035em;}
+.provider-invite .eyebrow {font-size:14px;font-weight:700;letter-spacing:.12em;}
+.hosts-catalog .catalog-count {display:block;font-size:14px;margin:18px 0 0;color:var(--muted);}
+.plan-trust {display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:20px 0;}
+.plan-summary {border:1px solid var(--border);border-top:3px solid var(--action);border-radius:var(--radius-card);background:linear-gradient(155deg,var(--pale),white 45%);box-shadow:0 12px 36px #142b290a;top:100px;}
+.plan-summary .plan-trust {padding-block:4px 12px;}
+.plan-summary .summary-price {font-size:clamp(34px,3.3vw,48px);}
+.plan-summary .summary-facts {margin:24px 0 18px;}
+.plan-summary .summary-note {font-size:13px;}
+.plan-summary .summary-host {display:inline-flex;align-items:center;min-height:44px;}
+.stop-timeline li {grid-template-columns:44px minmax(0,1fr);gap:20px;outline-offset:5px;border-radius:8px;}
+.stop-timeline .stop-node {width:44px;height:44px;font-size:17px;transition:box-shadow 160ms,background 160ms,color 160ms;}
+.stop-timeline li:not(:last-child)::before {left:21px;top:49px;bottom:5px;transform-origin:top;}
+.stop-timeline li:hover .stop-node,.stop-timeline li:focus-visible .stop-node {background:var(--deep);color:white;box-shadow:0 0 0 4px var(--surface);}
+.stop-timeline li:hover h3,.stop-timeline li:focus-visible h3 {color:var(--action);}
+.stop-timeline .stop-address {font-size:13px;margin-top:8px;color:var(--muted);}
+.stop-timeline[data-entered="true"] li:not(:last-child)::before {animation:route-reveal 450ms ease-out both;animation-delay:var(--stop-delay);}
+.stop-timeline[data-entered="true"] .stop-node {animation:node-arrive 400ms ease-out both;animation-delay:var(--stop-delay);}
+@keyframes route-reveal {from{scale:1 0}to{scale:1 1}}
+@keyframes node-arrive {0%{opacity:.4;box-shadow:0 0 0 0 #00cbd340}65%{opacity:1;box-shadow:0 0 0 7px #00cbd320}100%{box-shadow:0 0 0 0 transparent}}
+.create-plan-cta,.save-plan-prominent .save-primary {position:relative;overflow:hidden;background:linear-gradient(115deg,var(--deep),var(--action),var(--deep));background-size:200% 100%;color:white;border-color:var(--action);transition:background-position 200ms;}
+.create-plan-cta::after,.save-plan-prominent .save-primary::after {content:"";pointer-events:none;position:absolute;inset:-20% auto -20% -40%;width:24%;background:linear-gradient(90deg,transparent,#ffffff30,transparent);transform:skewX(-18deg);opacity:0;}
+.create-plan-cta:hover,.create-plan-cta:focus-visible,.save-plan-prominent .save-primary:hover {background-position:100% 0;color:white;}
+.create-plan-cta svg {transition:translate 160ms;}
+.create-plan-cta:hover svg,.create-plan-cta:focus-visible svg {translate:2px 0;}
+.create-plan-cta:hover::after,.create-plan-cta:focus-visible::after,.save-plan-prominent .save-primary:hover::after,.save-plan-prominent .save-primary:focus-visible::after {animation:cta-pass 900ms ease-out;}
+@keyframes cta-pass {0%{left:-40%;opacity:0}20%{opacity:1}100%{left:120%;opacity:0}}
+@keyframes cta-occasional {0%,89%{left:-40%;opacity:0}91%{opacity:1}100%{left:120%;opacity:0}}
+@media(min-width:1051px) and (hover:hover) and (prefers-reduced-motion:no-preference){.site-header .create-plan-cta:not(:hover):not(:focus-visible)::after{animation:cta-occasional 10s ease-in-out infinite;}}
+@media(max-width:1000px){.plan-summary{position:static;top:auto;}}
+@media(prefers-reduced-motion:reduce){
+ .stop-timeline[data-entered] li:not(:last-child)::before,.stop-timeline[data-entered] .stop-node,.create-plan-cta::after,.save-plan-prominent .save-primary::after {animation:none!important;}
+ .stop-timeline .stop-node,.create-plan-cta,.create-plan-cta svg,.save-plan-prominent .save-primary {transition:none;}
+}

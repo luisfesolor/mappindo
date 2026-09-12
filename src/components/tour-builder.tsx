@@ -1,8 +1,16 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import { MeetingPlaceSearch } from "./meeting-place-search";
+import { hasLocation, placePatch } from "@/modules/maps/types";
+import {
+  patchStop,
+  reorderStops,
+  removeStop,
+} from "@/modules/maps/stop-editor";
 import { PlanLivePreview } from "./plan-live-preview";
 import styles from "./plan-studio.module.css";
 import { languageInfo } from "@/modules/providers/languages";
@@ -22,6 +30,10 @@ import {
   Trash2,
   ChevronUp,
   ChevronDown,
+  PackageCheck,
+  CircleX,
+  Backpack,
+  CalendarX,
 } from "lucide-react";
 import { DurationControl, PriceControl, GroupControl } from "./tour-controls";
 import { Upload } from "./upload";
@@ -39,6 +51,10 @@ import {
   canReturnToStep,
 } from "@/modules/tours/wizard";
 import type { TourDraft, StopInput } from "@/modules/tours/schema";
+const MeetingPointMap = dynamic(() => import("./meeting-point-map"), {
+  ssr: false,
+  loading: () => <p role="status">Cargando mapa…</p>,
+});
 const icons = {
   culture: Landmark,
   food: Utensils,
@@ -60,7 +76,7 @@ const stepTitles = [
   "¿Cómo se vive este plan?",
   "Define el tamaño del grupo y el precio",
   "Deja claro qué incluye",
-  "Dale forma al recorrido",
+  "Diseña tu recorrido",
   "Tu plan, como lo verá un viajero",
 ];
 type Provider = {
@@ -76,6 +92,7 @@ export function TourBuilder({
   initialStatus = "DRAFT",
   publicHref,
   provider,
+  account,
 }: {
   initial?: TourDraft;
   id?: string;
@@ -84,6 +101,7 @@ export function TourBuilder({
   initialStatus?: "DRAFT" | "PUBLISHED" | "PAUSED";
   publicHref?: string;
   provider: Provider;
+  account: ReactNode;
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState<TourDraft | undefined>(initial);
@@ -106,6 +124,32 @@ export function TourBuilder({
     [dirty, setDirty] = useState(false),
     [published, setPublished] = useState(initialStatus === "PUBLISHED"),
     [savedStatus, setSavedStatus] = useState(initialStatus);
+  const [stopKeys, setStopKeys] = useState(() =>
+    initialPlanDraft(initial).stops.map((_, i) => `stop-${i}`),
+  );
+  const nextStopKey = useRef(stopKeys.length);
+  const [activeKey, setActiveKey] = useState(stopKeys[0] ?? "");
+  const mapPanel = useRef<HTMLElement>(null);
+  const stopCards = useRef(new Map<string, HTMLLIElement>());
+  function activate(key: string, source: "card" | "pin" | "locate" = "card") {
+    setActiveKey(key);
+    if (source === "pin") {
+      stopCards.current
+        .get(key)
+        ?.scrollIntoView({ block: "nearest", behavior: "auto" });
+      stopCards.current
+        .get(key)
+        ?.querySelector<HTMLButtonElement>("[data-locate]")
+        ?.focus({ preventScroll: true });
+    }
+    if (source === "locate")
+      mapPanel.current?.scrollIntoView({ block: "center", behavior: "auto" });
+  }
+  function reorder(from: number, to: number) {
+    const next = reorderStops(data.stops, stopKeys, from, to);
+    setStopKeys(next.keys);
+    update({ stops: next.stops });
+  }
   const heading = useRef<HTMLHeadingElement>(null),
     lock = useRef(false);
   useEffect(() => {
@@ -217,10 +261,10 @@ export function TourBuilder({
     }
   }
   function stopChange(i: number, patch: Partial<StopInput>) {
-    update({
-      stops: data.stops.map((s, n) => (n === i ? { ...s, ...patch } : s)),
-    });
+    activate(stopKeys[i]);
+    update({ stops: patchStop(data.stops, stopKeys, stopKeys[i], patch) });
   }
+
   const identity = provider.verifications.some(
       (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
     ),
@@ -268,8 +312,22 @@ export function TourBuilder({
     placeholder: string,
     max: number,
   ) => (
-    <label>
-      {label}
+    <label
+      className={key === "description" ? undefined : styles.conditionField}
+    >
+      <span className={styles.fieldLabel}>
+        {key !== "description" &&
+          (() => {
+            const Icon = {
+              includes: PackageCheck,
+              excludes: CircleX,
+              recommendations: Backpack,
+              cancellationPolicy: CalendarX,
+            }[key];
+            return <Icon size={20} aria-hidden="true" />;
+          })()}
+        {label}
+      </span>
       <textarea
         rows={key === "description" ? 6 : 3}
         aria-describedby={`${key}-help${errorField === key ? " builder-error" : ""}`}
@@ -310,13 +368,30 @@ export function TourBuilder({
     <div className={styles.studio} aria-busy={busy}>
       <header className={styles.header}>
         <div className={styles.brand}>
-          <Image
-            src="/brand/mappindo-logo-primary.svg"
-            alt="Mappindo"
-            width={130}
-            height={(130 * 242.61) / 1004.13}
-          />
+          <Link href="/" aria-label="Mappindo, inicio">
+            <Image
+              src="/brand/mappindo-logo-primary.svg"
+              alt="Mappindo"
+              width={130}
+              height={(130 * 242.61) / 1004.13}
+            />
+          </Link>
+
+        </div>
+        <div className={styles.headerActions}>
+          <button
+            className="secondary"
+            disabled={disabled}
+            onClick={() => save(undefined, false, undefined, true)}
+          >
+            Guardar y salir
+          </button>
+          {account}
+        </div>
+      </header>
+      <div className={styles.title}>
           <Link
+            className={styles.backToPlans}
             href="/provider#tours"
             onClick={(e) => {
               if (dirty || pendingPhoto) {
@@ -330,29 +405,16 @@ export function TourBuilder({
           >
             <ArrowLeft size={16} /> Mis planes
           </Link>
-        </div>
-        <div className={styles.title}>
-          <p className={styles.meta}>
-            ESTUDIO DE PLANES ·{" "}
-            {
-              {
-                DRAFT: "Plan en borrador",
-                PUBLISHED: "Plan publicado",
-                PAUSED: "Plan pausado",
-              }[savedStatus]
-            }
-          </p>
-          <h1>{data.name.trim() || "Crea tu próximo plan"}</h1>
-          <p role="status">{saveState}</p>
-        </div>
-        <button
-          className="secondary"
-          disabled={disabled}
-          onClick={() => save(undefined, false, undefined, true)}
-        >
-          Guardar y salir
-        </button>
-      </header>
+        <h1>{data.name.trim() || "Crea tu próximo plan"}</h1>
+        <p role="status">
+          {
+            { DRAFT: "Borrador", PUBLISHED: "Publicado", PAUSED: "Pausado" }[
+              savedStatus
+            ]
+          }{" "}
+          · {saveState}
+        </p>
+      </div>
       {savedStatus === "PUBLISHED" && (
         <div className="toolbar">
           <p>
@@ -600,7 +662,16 @@ export function TourBuilder({
                 <div>
                   <ol className="wizard-stops">
                     {data.stops.map((s, i) => (
-                      <li key={i}>
+                      <li
+                        key={stopKeys[i]}
+                        ref={(node) => {
+                          if (node) stopCards.current.set(stopKeys[i], node);
+                          else stopCards.current.delete(stopKeys[i]);
+                        }}
+                        data-active={activeKey === stopKeys[i]}
+                        onClick={() => activate(stopKeys[i])}
+                        onFocus={() => activate(stopKeys[i])}
+                      >
                         <span className="stop-node" aria-hidden="true">
                           {i + 1}
                         </span>
@@ -609,10 +680,33 @@ export function TourBuilder({
                             {i === 0 ? "Punto de encuentro" : `Parada ${i + 1}`}
                           </legend>
                           <p className={styles.stopState}>
-                            {stopInput.safeParse(s).success
+                            {stopInput.safeParse(s).success && hasLocation(s)
                               ? "Parada completa"
                               : "Parada por completar"}
                           </p>
+                          <button
+                            data-locate
+                            type="button"
+                            className="secondary"
+                            aria-pressed={activeKey === stopKeys[i]}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              activate(stopKeys[i], "locate");
+                            }}
+                          >
+                            <MapPin size={16} />
+                            {activeKey === stopKeys[i]
+                              ? "Editando esta parada · Ver mapa"
+                              : "Ubicar en el mapa"}
+                          </button>
+                          <MeetingPlaceSearch
+                            key={data.city}
+                            city={data.city}
+                            disabled={busy}
+                            onSelect={(place) =>
+                              stopChange(i, placePatch(s.name, place))
+                            }
+                          />
                           <label>
                             {i === 0
                               ? "¿Dónde se encuentran?"
@@ -652,6 +746,37 @@ export function TourBuilder({
                               }
                             />
                           </label>
+                          <>
+                            <label>
+                              Dirección o referencia · opcional
+                              <input
+                                value={s.address}
+                                maxLength={500}
+                                onChange={(e) =>
+                                  stopChange(i, { address: e.target.value })
+                                }
+                              />
+                            </label>
+                            <p role="status">
+                              {hasLocation(s)
+                                ? "Ubicación confirmada"
+                                : "Ubicación por confirmar"}
+                            </p>
+                            {(s.latitude !== null || s.longitude !== null) && (
+                              <button
+                                type="button"
+                                className="secondary"
+                                onClick={() =>
+                                  stopChange(i, {
+                                    latitude: null,
+                                    longitude: null,
+                                  })
+                                }
+                              >
+                                Quitar ubicación
+                              </button>
+                            )}
+                          </>
                           <details>
                             <summary>Ubicación de la parada</summary>
                             <p>
@@ -668,10 +793,13 @@ export function TourBuilder({
                                     step="any"
                                     min={k === "latitude" ? -90 : -180}
                                     max={k === "latitude" ? 90 : 180}
-                                    value={s[k]}
+                                    value={s[k] ?? ""}
                                     onChange={(e) =>
                                       stopChange(i, {
-                                        [k]: Number(e.target.value),
+                                        [k]:
+                                          e.target.value === ""
+                                            ? null
+                                            : Number(e.target.value),
                                       })
                                     }
                                   />
@@ -684,14 +812,7 @@ export function TourBuilder({
                               className="secondary"
                               aria-label={`Subir parada ${i + 1}`}
                               disabled={!i}
-                              onClick={() => {
-                                const stops = [...data.stops];
-                                [stops[i - 1], stops[i]] = [
-                                  stops[i],
-                                  stops[i - 1],
-                                ];
-                                update({ stops });
-                              }}
+                              onClick={() => reorder(i, i - 1)}
                             >
                               <ChevronUp size={16} />
                               Subir
@@ -700,14 +821,7 @@ export function TourBuilder({
                               className="secondary"
                               aria-label={`Bajar parada ${i + 1}`}
                               disabled={i === data.stops.length - 1}
-                              onClick={() => {
-                                const stops = [...data.stops];
-                                [stops[i + 1], stops[i]] = [
-                                  stops[i],
-                                  stops[i + 1],
-                                ];
-                                update({ stops });
-                              }}
+                              onClick={() => reorder(i, i + 1)}
                             >
                               <ChevronDown size={16} />
                               Bajar
@@ -716,11 +830,18 @@ export function TourBuilder({
                               className="secondary"
                               aria-label={`Eliminar parada ${i + 1}`}
                               disabled={data.stops.length === 1}
-                              onClick={() =>
-                                update({
-                                  stops: data.stops.filter((_, n) => n !== i),
-                                })
-                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const next = removeStop(
+                                  data.stops,
+                                  stopKeys,
+                                  stopKeys[i],
+                                  activeKey,
+                                );
+                                setStopKeys(next.keys);
+                                setActiveKey(next.active);
+                                update({ stops: next.stops });
+                              }}
                             >
                               <Trash2 size={16} />
                               Eliminar
@@ -733,11 +854,14 @@ export function TourBuilder({
                   <button
                     className="secondary"
                     disabled={data.stops.length >= 30}
-                    onClick={() =>
+                    onClick={() => {
+                      const key = `stop-${nextStopKey.current++}`;
+                      setStopKeys([...stopKeys, key]);
+                      setActiveKey(key);
                       update({
                         stops: [...data.stops, { ...blankPlan.stops[0] }],
-                      })
-                    }
+                      });
+                    }}
                   >
                     <Plus size={17} />
                     Agregar parada
@@ -907,20 +1031,45 @@ export function TourBuilder({
             )}
           </fieldset>
         </section>
-        <aside className={styles.context} aria-label="Vista viva del plan">
-          <details open>
-            <summary>Así va tu plan</summary>
-            <p className={styles.meta}>
-              Vista viva · refleja lo que estás editando
-            </p>
-            <PlanLivePreview
-              data={data}
-              cover={cover}
-              creator={provider.displayName}
-              showRoute={step >= 4}
-              mode={step === 5 ? "checklist" : "live"}
-            />
-          </details>
+        <aside
+          ref={mapPanel}
+          className={`${styles.context} ${step === 4 ? styles.mapContext : ""}`}
+          aria-label={step === 4 ? "Mapa del recorrido" : "Vista viva del plan"}
+        >
+          {step === 4 ? (
+            data.stops[0] && (
+              <MeetingPointMap
+                city={data.city}
+                stops={data.stops.map((stop, i) => ({
+                  ...stop,
+                  key: stopKeys[i],
+                }))}
+                activeKey={activeKey}
+                onSelect={(key) => activate(key, "pin")}
+                disabled={busy}
+                onChange={(key, point) => {
+                  const i = stopKeys.indexOf(key);
+                  if (i >= 0) stopChange(i, point);
+                }}
+              />
+            )
+          ) : (
+            <details open>
+              <summary>Así va tu plan</summary>
+              <p className={styles.meta}>
+                Vista viva · refleja lo que estás editando
+              </p>
+              <PlanLivePreview
+                data={data}
+                cover={cover}
+                creator={provider.displayName}
+                showRoute={step >= 4}
+                mode={step === 5 ? "checklist" : "live"}
+                reviewed={step === 5}
+                onNext={(n) => move(n)}
+              />
+            </details>
+          )}
         </aside>
       </div>
       <div className={styles.feedback}>

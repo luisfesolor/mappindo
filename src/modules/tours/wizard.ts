@@ -1,4 +1,6 @@
 import { tourInput, type TourDraft } from "./schema";
+import { cityOptions } from "./cities";
+export { cityOptions } from "./cities";
 export const planSteps = [
   "Identidad",
   "Detalles",
@@ -7,13 +9,6 @@ export const planSteps = [
   "Recorrido",
   "Vista previa",
 ] as const;
-export const cityOptions = [
-  "Bogotá",
-  "Medellín",
-  "Cartagena",
-  "Cali",
-  "Santa Marta",
-];
 export const stepFields = [
   ["name", "city", "categoryId", "area"],
   ["durationMinutes", "description", "languages"],
@@ -49,7 +44,13 @@ export function planStepError(data: TourDraft, step: number) {
     ? {
         field: String(issue.path[0]),
         message:
-          labels[String(issue.path[0])] ?? "Revisa los datos de este paso.",
+          issue.path[0] === "stops" &&
+          (issue.path[2] === "latitude" || issue.path[2] === "longitude")
+            ? issue.path[1] === 0
+              ? "Confirma la ubicación del punto de encuentro."
+              : `Confirma la ubicación de la parada ${Number(issue.path[1]) + 1}.`
+            : (labels[String(issue.path[0])] ??
+              "Revisa los datos de este paso."),
       }
     : null;
 }
@@ -100,8 +101,9 @@ export const blankPlan: TourDraft = {
       name: "",
       description: "",
       durationMinutes: 15,
-      latitude: 4.711,
-      longitude: -74.0721,
+      address: "",
+      latitude: null,
+      longitude: null,
     },
   ],
 };

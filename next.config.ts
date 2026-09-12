@@ -25,6 +25,12 @@ if (publicImageOrigin) {
   });
 }
 const config: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/maps/worker/*": [
+      "./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs",
+      "./node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs",
+    ],
+  },
   images: { remotePatterns },
   output: "standalone",
   poweredByHeader: false,

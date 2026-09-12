@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { StopInput } from "@/modules/tours/schema";
+import { hasLocation } from "@/modules/maps/types";
 import "maplibre-gl/dist/maplibre-gl.css";
 export function RouteMap({
   stops,
@@ -21,13 +22,18 @@ export function RouteMap({
     let cancelled = false;
     let cleanup = () => {};
     void import("maplibre-gl")
-      .then(({ Map, Marker }) => {
+      .then(({ Map, Marker, setWorkerUrl }) => {
         if (cancelled || !container.current) return;
+        const points = stops.filter(
+          (s): s is StopInput & { latitude: number; longitude: number } =>
+            hasLocation(s),
+        );
+        setWorkerUrl("/api/maps/worker/maplibre-gl-worker.mjs");
         const map = new Map({
           container: container.current,
           style,
-          center: stops[0]
-            ? [stops[0].longitude, stops[0].latitude]
+          center: points[0]
+            ? [points[0].longitude, points[0].latitude]
             : [-74.0721, 4.711],
           zoom: 12,
         });
@@ -39,7 +45,7 @@ export function RouteMap({
         );
         map.on("click", (e) => callback.current?.(e.lngLat.lat, e.lngLat.lng));
         map.on("load", () => {
-          stops.forEach((s, i) => {
+          points.forEach((s, i) => {
             const label = document.createElement("span");
             label.className = "map-marker";
             label.textContent = String(i + 1);
@@ -47,7 +53,7 @@ export function RouteMap({
               .setLngLat([s.longitude, s.latitude])
               .addTo(map);
           });
-          if (stops.length > 1) {
+          if (points.length > 1) {
             map.addSource("route", {
               type: "geojson",
               data: {
@@ -55,7 +61,7 @@ export function RouteMap({
                 properties: {},
                 geometry: {
                   type: "LineString",
-                  coordinates: stops.map((s) => [s.longitude, s.latitude]),
+                  coordinates: points.map((s) => [s.longitude, s.latitude]),
                 },
               },
             });
@@ -69,8 +75,8 @@ export function RouteMap({
                 "line-dasharray": [2, 2],
               },
             });
-            const xs = stops.map((s) => s.longitude),
-              ys = stops.map((s) => s.latitude);
+            const xs = points.map((s) => s.longitude),
+              ys = points.map((s) => s.latitude);
             map.fitBounds(
               [
                 [Math.min(...xs), Math.min(...ys)],
