@@ -40,7 +40,7 @@ describe("plan studio", () => {
     );
     expect(html).toContain("Precio por definir");
     expect(html).toContain("Portada pendiente");
-    expect(html).toContain("0 de 5 bloques completos");
+    expect(html).toContain("0 de 6 pasos listos");
   });
   it("previews current title, COP, language, creator and ordered stops", () => {
     const data = {
