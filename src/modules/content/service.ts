@@ -1,3 +1,4 @@
+import { tourPhoto } from "@/modules/tours/presentation";
 import "server-only";
 import { db } from "@/lib/db";
 import { admin } from "@/modules/auth/authorization";
@@ -44,7 +45,9 @@ export async function readAdminHome() {
             name: true,
             city: true,
             status: true,
-            provider: { select: { user: { select: { suspendedAt: true } } } },
+            coverPhotoUrl: true,
+            images: { orderBy: { position: "asc" }, take: 1 },
+            provider: { select: { displayName: true, user: { select: { suspendedAt: true } } } },
           },
         },
       },
@@ -62,13 +65,15 @@ export async function readAdminHome() {
       id: tour.id,
       name: tour.name,
       city: tour.city,
+      image: tourPhoto(tour),
+      host: tour.provider.displayName,
       eligible: tour.status === "PUBLISHED" && !tour.provider.user.suspendedAt,
     })),
   };
 }
 export async function searchFeaturedPlans(query: string) {
   await admin();
-  return db().tour.findMany({
+  const plans = await db().tour.findMany({
     where: {
       ...eligibleFeatured,
       ...(query
@@ -80,10 +85,11 @@ export async function searchFeaturedPlans(query: string) {
           }
         : {}),
     },
-    select: { id: true, name: true, city: true },
+    select: { id: true, name: true, city: true, coverPhotoUrl: true, images: { orderBy: { position: "asc" }, take: 1 }, provider: { select: { displayName: true } } },
     orderBy: [{ name: "asc" }, { id: "asc" }],
     take: 20,
   });
+  return plans.map(plan=>({id:plan.id,name:plan.name,city:plan.city,image:tourPhoto(plan),host:plan.provider.displayName}));
 }
 export async function saveHomeContent(input: unknown) {
   const actor = await admin();

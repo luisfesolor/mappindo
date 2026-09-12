@@ -1,3 +1,7 @@
+import { HomeSponsors } from "./home-sponsors";
+import { cityOptions } from "@/modules/tours/wizard";
+import { CitySearchInput } from "./city-search-input";
+import { cityDisplayName, suggestCities } from "@/modules/tours/cities";
 import { readHomeContent } from "@/modules/content/service";
 import { selectHomeFeatured } from "@/modules/content/home";
 import { FeaturedPlans } from "./featured-plans";
@@ -15,7 +19,7 @@ import {
   Coffee,
   Landmark,
 } from "lucide-react";
-import { discover, type DiscoveryParams } from "@/modules/tours/discovery";
+import { availableCities, discover, type DiscoveryParams } from "@/modules/tours/discovery";
 import { categoryIds, categoryLabels } from "@/modules/tours/categories";
 import { tourPhoto } from "@/modules/tours/presentation";
 import { TourCard } from "./tour-card";
@@ -30,7 +34,7 @@ const icons = {
   coffee: Coffee,
 };
 export async function Discovery({ params }: { params: DiscoveryParams }) {
-  const [catalog, home] = await Promise.all([discover(params), readHomeContent()]);
+  const [catalog, home, cities] = await Promise.all([discover(params), readHomeContent(), availableCities()]);
   const { tours, q, destination, category, sort, relatedOnly } = catalog;
   const { copy } = home;
   const featured = selectHomeFeatured(home.manual, tours).map((tour) => ({
@@ -86,12 +90,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
         <label className="city-field">
           <MapPin size={20} />
           <span className="sr-only">Ciudad</span>
-          <input
-            name="destination"
-            defaultValue={destination}
-            placeholder="Ciudad"
-            maxLength={100}
-          />
+          <CitySearchInput key={destination} initialQuery={destination} cities={[...cities, ...cityOptions]} />
         </label>
         <input type="hidden" name="category" value={category} />
         <button>
@@ -122,6 +121,8 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
           );
         })}
       </CategoryStrip>
+      <div className="sponsored-feature">
+      <HomeSponsors />
       <FeaturedPlans
         key={featured.map((plan) => plan.id).join(":") || "create-plan-promo"}
         plans={featured}
@@ -169,7 +170,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
           <div className="empty">
             <h3>
               {q || destination || category
-                ? "No encontramos planes con estos filtros."
+                ? (destination ? `No encontramos planes en ${cityDisplayName([...cities, ...cityOptions], destination)} con estos filtros.` : "No encontramos planes con estos filtros.")
                 : "Aún no hay planes publicados."}
             </h3>
             <p>
@@ -177,6 +178,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
                 ? "Prueba otra ciudad, categoría o palabra."
                 : "Cuando los anfitriones publiquen sus recorridos, los encontrarás aquí."}
             </p>
+            {destination && <div className="city-alternatives">{suggestCities(cities,destination).map(city=><Link key={city} href={"/?"+new URLSearchParams({destination:city}).toString()}>Ver planes en {city}</Link>)}</div>}
             <Link href={q || destination || category ? "/" : "/provider"}>
               {q || destination || category
                 ? "Ver todos los planes"
@@ -186,16 +188,17 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
           </div>
         )}
       </section>
-      <aside className="provider-invite">
+      {copy.creatorVisible && <aside className="provider-invite">
         <div>
-          <p className="eyebrow">¿CONOCES CADA RINCÓN?</p>
-          <h2>Publica recorridos por tu ciudad.</h2>
-          <p>Crea un perfil, verifica tu identidad y prepara tu primer plan.</p>
+          <p className="eyebrow">{copy.creatorEyebrow}</p>
+          <h2>{copy.creatorHeading}</h2>
+          <p>{copy.creatorText}</p>
         </div>
-        <Link className="button" href="/provider/experiences/new">
-          Crear un plan <ArrowUpRight size={18} />
+        <Link className="button" href={copy.creatorHref}>
+          {copy.creatorLabel} <ArrowUpRight size={18} />
         </Link>
-      </aside>
+      </aside>}
+      </div>
     </div>
   );
 }

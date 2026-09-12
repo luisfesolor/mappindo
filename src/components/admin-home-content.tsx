@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Search, X } from "lucide-react";
@@ -11,6 +12,8 @@ type PlanOption = {
   name: string;
   city: string;
   eligible?: boolean;
+  image?: string;
+  host?: string;
 };
 const fields = [
   ["eyebrow", "Microtitular después de la ciudad", 60],
@@ -20,6 +23,10 @@ const fields = [
   ["ctaLabel", "Texto del enlace auxiliar", 40],
   ["plansHeading", "Título del listado de planes", 100],
   ["plansSubtitle", "Texto auxiliar del listado", 120],
+  ["creatorEyebrow", "Microtitular para creadores", 60],
+  ["creatorHeading", "Título para creadores", 100],
+  ["creatorText", "Invitación para creadores", 240],
+  ["creatorLabel", "Texto del botón para creadores", 40],
 ] as const;
 const destinations = [
   "Listado de planes",
@@ -32,12 +39,18 @@ export function AdminHomeContent({
   initialCopy,
   initialSelected,
   options,
+  mode = "home",
 }: {
+  mode?: "home" | "featured";
   initialCopy: HomeCopy;
   initialSelected: PlanOption[];
   options: PlanOption[];
 }) {
   const [copy, setCopy] = useState(initialCopy);
+  const [savedCopy, setSavedCopy] = useState(initialCopy);
+  const [savedIds, setSavedIds] = useState(
+    initialSelected.map((p) => p.id).join(":"),
+  );
   const [selected, setSelected] = useState(initialSelected);
   const [results, setResults] = useState(options);
   const [replacing, setReplacing] = useState<number | null>(null);
@@ -69,6 +82,8 @@ export function AdminHomeContent({
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo guardar.");
+      if (kind === "copy") setSavedCopy(copy);
+      else setSavedIds(selected.map((p) => p.id).join(":"));
       setFeedback({
         kind,
         ok: true,
@@ -95,42 +110,95 @@ export function AdminHomeContent({
   return (
     <div className={styles.cms}>
       <form
+        hidden={mode !== "home"}
         className="panel stack"
         onSubmit={(e) => {
           e.preventDefault();
           void save("copy");
         }}
       >
-        <h2>Home · Copy principal</h2>
+        <h2>Inicio · Contenido editorial</h2>
         <p>
           La ciudad y el contador se calculan automáticamente. Estos campos
           editan únicamente el contenido editorial.
         </p>
         <fieldset disabled={busy !== null} className={styles.cmsFields}>
           {fields.map(([key, label, max]) => (
-            <label key={key}>
-              {label}
-              <input
-                aria-describedby={key === "plansSubtitle" ? "plans-subtitle-help" : undefined}
-                required={key !== "headingAccent"}
-                maxLength={max}
-                value={copy[key]}
-                onChange={(e) => {
-                  setFeedback(null);
-                  setCopy({ ...copy, [key]: e.target.value });
-                }}
-              />
-              {key === "plansSubtitle" && <small id="plans-subtitle-help">Aparece después del número de planes, por ejemplo: ‘4 planes para descubrir · Precios en pesos colombianos’.</small>}
-            </label>
+            <div key={key}>
+              {key === "eyebrow" && (
+                <div className={styles.editorialHeading}>
+                  <h3>Hero principal</h3>
+                  <p>
+                    La bienvenida, arriba del buscador. La ciudad cambia
+                    automáticamente.
+                  </p>
+                </div>
+              )}
+              {key === "plansHeading" && (
+                <div className={styles.editorialHeading}>
+                  <h3>Listado de planes</h3>
+                  <p>
+                    Encabezado sobre las cards. El número de planes se calcula
+                    automáticamente.
+                  </p>
+                </div>
+              )}
+              {key === "creatorEyebrow" && (
+                <div className={styles.editorialHeading}>
+                  <h3>Invitación para creadores</h3>
+                  <p>
+                    El bloque inferior del Home que invita a compartir un
+                    recorrido.
+                  </p>
+                </div>
+              )}
+              <label>
+                {label}
+                <input
+                  aria-describedby={
+                    key === "plansSubtitle" ? "plans-subtitle-help" : undefined
+                  }
+                  required={key !== "headingAccent"}
+                  maxLength={max}
+                  value={copy[key]}
+                  onChange={(e) => {
+                    setFeedback(null);
+                    setCopy({ ...copy, [key]: e.target.value });
+                  }}
+                />
+                {key === "plansSubtitle" && (
+                  <small id="plans-subtitle-help">
+                    Aparece después del número de planes, por ejemplo: ‘4 planes
+                    para descubrir · Precios en pesos colombianos’.
+                  </small>
+                )}
+              </label>
+              {key === "ctaLabel" && (
+                <label>
+                  Destino del enlace auxiliar
+                  <select
+                    value={copy.ctaHref}
+                    onChange={(e) =>
+                      setCopy({ ...copy, ctaHref: e.target.value })
+                    }
+                  >
+                    {homeDestinations.map((href, i) => (
+                      <option key={href} value={href}>
+                        {destinations[i]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
           ))}
           <label>
-            Destino del enlace auxiliar
+            Destino del botón para creadores
             <select
-              value={copy.ctaHref}
-              onChange={(e) => {
-                setFeedback(null);
-                setCopy({ ...copy, ctaHref: e.target.value });
-              }}
+              value={copy.creatorHref}
+              onChange={(e) =>
+                setCopy({ ...copy, creatorHref: e.target.value })
+              }
             >
               {homeDestinations.map((href, i) => (
                 <option key={href} value={href}>
@@ -139,7 +207,24 @@ export function AdminHomeContent({
               ))}
             </select>
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={copy.creatorVisible}
+              onChange={(e) =>
+                setCopy({ ...copy, creatorVisible: e.target.checked })
+              }
+            />{" "}
+            Mostrar invitación para creadores
+          </label>
         </fieldset>
+        <p role="status">
+          {busy === "copy"
+            ? "Guardando…"
+            : JSON.stringify(copy) !== JSON.stringify(savedCopy)
+              ? "Cambios sin guardar"
+              : "Sin cambios pendientes"}
+        </p>
         <div>
           <button disabled={busy !== null}>
             {busy === "copy" ? "Guardando…" : "Guardar textos"}
@@ -148,6 +233,7 @@ export function AdminHomeContent({
         {message("copy")}
       </form>
       <section
+        hidden={mode !== "featured"}
         className="panel stack"
         aria-labelledby="featured-settings-title"
       >
@@ -161,10 +247,23 @@ export function AdminHomeContent({
           {selected.map((plan, index) => (
             <li key={plan.id}>
               <div>
+                {plan.image && (
+                  <Image
+                    className={styles.editorialThumb}
+                    src={plan.image}
+                    alt=""
+                    width={96}
+                    height={60}
+                    unoptimized
+                  />
+                )}
                 <strong>
-                  {index + 1}. {plan.name}
+                  Posición {index + 1} · {plan.name}
                 </strong>
-                <p>{plan.city}</p>
+                <p>
+                  {plan.city}
+                  {plan.host ? ` · ${plan.host}` : ""}
+                </p>
                 {plan.eligible === false && (
                   <AdminAlert tone="warning">
                     Ya no es elegible. No aparece en Home; quítalo o
@@ -233,12 +332,22 @@ export function AdminHomeContent({
             </li>
           ))}
         </ol>
+        {selected.length < 3 && (
+          <p>
+            Posiciones disponibles:{" "}
+            {Array.from(
+              { length: 3 - selected.length },
+              (_, i) => selected.length + i + 1,
+            ).join(", ")}
+          </p>
+        )}
         {!selected.length && (
           <p>
             Sin selección manual: se usarán los planes automáticos del catálogo
             y su estado vacío actual.
           </p>
         )}
+        <h3>Buscar planes para añadir</h3>
         <form
           className={styles.cmsSearch}
           onSubmit={async (e) => {
@@ -339,6 +448,13 @@ export function AdminHomeContent({
             {busy === "featured" ? "Guardando…" : "Guardar destacados"}
           </button>
         </div>
+        <p role="status">
+          {busy === "featured"
+            ? "Guardando…"
+            : selected.map((p) => p.id).join(":") !== savedIds
+              ? "Cambios sin guardar"
+              : "Sin cambios pendientes"}
+        </p>
         {message("featured")}
       </section>
     </div>

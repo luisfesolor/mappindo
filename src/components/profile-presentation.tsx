@@ -77,7 +77,7 @@ export function ProfilePresentation({
         </div>
         <div className="host-about">
           <div>
-            <h2>Sobre {p.displayName.split(" ")[0]}</h2>
+            <h2 className="profile-section-heading">Sobre {p.displayName.split(" ")[0]}</h2>
             <p>
               {p.bio ||
                 "Conoce sus planes y elige el recorrido que más te interese."}

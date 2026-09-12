@@ -1,4 +1,6 @@
 import { AdminHomeContent } from "@/components/admin-home-content";
+import { AdminSponsorships } from "@/components/admin-sponsorships";
+import { adminSponsorships } from "@/modules/sponsorships/service";
 import { readAdminHome, searchFeaturedPlans } from "@/modules/content/service";
 import { AdminPlanModeration } from "@/components/admin-plan-moderation";
 import { AdminDeletePlan } from "@/components/admin-delete-plan";
@@ -188,8 +190,21 @@ export default async function Admin({
       </>
     );
   } else if (section === "content") {
-    const [home, options] = await Promise.all([readAdminHome(), searchFeaturedPlans("")]);
-    content = <AdminHomeContent initialCopy={home.copy} initialSelected={home.selected} options={options} />;
+    const tab = params.tab === "featured" || params.tab === "sponsorships" ? params.tab : "home";
+    const options = await searchFeaturedPlans("");
+    const editor = tab === "sponsorships"
+      ? <AdminSponsorships data={await adminSponsorships()} options={options} />
+      : await (async () => {
+        const home = await readAdminHome();
+        return <AdminHomeContent key={tab} mode={tab} initialCopy={home.copy} initialSelected={home.selected} options={options} />;
+      })();
+    content = <>
+      <nav className={styles.contentNav} aria-label="Contenido del sitio">
+        {[["home", "Inicio"], ["featured", "Destacados"], ["sponsorships", "Patrocinios"]].map(([id, label]) => <Link key={id} href={`/admin?section=content&tab=${id}`} aria-current={tab === id ? "page" : undefined}>{label}</Link>)}
+        <Link href="/" target="_blank" rel="noopener noreferrer">Ver Home ↗</Link>
+      </nav>
+      {editor}
+    </>;
   } else if (section === "summary") {
     // eslint-disable-next-line react-hooks/purity -- Dynamic server report uses one request timestamp, never a client render clock.
     const reportNow = Date.now();

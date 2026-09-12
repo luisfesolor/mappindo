@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { providerPage } from "@/modules/auth/page-access";
 import { db } from "@/lib/db";
@@ -50,22 +49,18 @@ export default async function Edit({
     ),
   });
   return (
-    <section className="wrap">
-      <Link href="/provider">← Mis planes</Link>
-      <h1>{tour.name}</h1>
-      <TourBuilder
-        key={`${tour.id}-${tour.version}`}
-        initial={initial}
-        initialStatus={tour.status}
-        publicHref={`/experiences/${tour.citySlug}/${tour.slug}`}
-        id={id}
-        coverUrl={tourPhoto(tour)}
-        initialStep={Math.max(
-          0,
-          Math.min(5, Math.floor(Number(query.step) || 1) - 1),
-        )}
-        provider={user.provider}
-      />
-    </section>
+    <TourBuilder
+      key={`${tour.id}-${tour.version}`}
+      initial={initial}
+      initialStatus={tour.status}
+      publicHref={`/experiences/${tour.citySlug}/${tour.slug}`}
+      id={id}
+      coverUrl={tourPhoto(tour)}
+      initialStep={Math.max(
+        0,
+        Math.min(5, Math.floor(Number(query.step) || 1) - 1),
+      )}
+      provider={user.provider}
+    />
   );
 }

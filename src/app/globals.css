@@ -3736,15 +3736,17 @@ html {
 }
 
 /* Shared public rhythm and interactive states. */
-.language-flag { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; overflow: hidden; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
-.language-flag img { width: 24px; height: 22px; object-fit: cover; border-radius: 0; box-shadow: none; }
-.language-chip { font-size: var(--text-meta); gap: 7px; }
+.language-flag { display: inline-flex; width: 24px; height: 24px; flex-shrink: 0; }
+.language-flag img { width: 24px; height: 24px; object-fit: contain; border-radius: 0; box-shadow: none; }
+.language-chip { font-size: var(--text-meta); gap: 6px; line-height: 1; vertical-align: middle; }
+.language-code { line-height: 1; }
+.languages { gap: 16px; }
 .host-profile-intro { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-section); }
 .profile-primary-action { flex: 0 0 auto; }
 @media (max-width: 760px) {
   .host-profile-intro { flex-direction: column; align-items: flex-start; gap: 24px; }
 }
-.host-section-heading h2 { font-size: clamp(24px, 2.4vw, 30px); }
+.public-host h2.profile-section-heading { font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -0.5px; }
 .identity-action { text-decoration: none; border-bottom: 1px dashed var(--border); }
 .identity-action:hover { color: var(--action); border-color: currentColor; }
 .account-navigation > .button:hover,
@@ -3756,3 +3758,74 @@ html {
   .stop-timeline li:not(:last-child)::before { animation: none; }
   button, .button { transition: none; }
 }
+
+/* Shared plan thumbnails and focused public touchups. */
+.host-plans-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); max-width: 980px; }
+.host-plans-grid .tour-card { max-width: 340px; }
+.card-visual .photo { overflow: hidden; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+ .card-visual .photo img { transition: transform var(--motion-normal) ease-out; }
+ .tour-card:hover .card-visual .photo img { transform: scale(1.04); }
+}
+.city-alternatives { display:flex; flex-wrap:wrap; gap:16px; margin-block:16px; }
+.not-found-page { text-align:center; }
+.not-found-page > img { width:min(100%,640px); height:auto; display:block; margin:0 auto 24px; }
+.not-found-page h1 { font-size:clamp(26px,3vw,38px); margin-bottom:16px; }
+.not-found-page .button { margin-top:16px; }
+
+.public-host { --profile-divider-space: 28px; }
+.public-host .host-about { padding-top: var(--profile-divider-space); }
+.profile-nav + #tours { margin-top: 0; padding-top: var(--profile-divider-space); }
+@media (max-width: 760px) { .public-host { --profile-divider-space: 24px; } }
+/* Commercial placements remain outside the central content on wide screens. */
+.sponsored-feature {
+  position: relative;
+  /* Desktop header: 84px, plus 16px breathing room. */
+  --sponsor-top: 100px;
+  --sponsor-gap: 12px;
+  --sponsor-width: clamp(120px, calc((100vw - var(--content-max)) / 2 + var(--content-gutter) - var(--sponsor-gap) - 8px), 160px);
+}
+.sponsor-placement { text-decoration: none; color: var(--muted); }
+.sponsor-placement span { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.sponsor-HOME_SPONSOR_STRIP { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 12px; min-height: 40px; }
+.sponsor-HOME_SPONSOR_STRIP img { width: auto; max-width: 140px; height: 40px; object-fit: contain; }
+.sponsor-rail-track { display: none; }
+.sponsor-HOME_MOBILE_BANNER { display: flex; flex-direction: column; gap: 6px; width: min(100%, 320px); margin: 0 auto 16px; }
+.sponsor-HOME_MOBILE_BANNER img { width: 100%; height: auto; aspect-ratio: 3.2; object-fit: contain; }
+/* 1320px central content + 2 × (120px creative + 12px gap + 8px edge).
+   Below this threshold even one 120px rail cannot fit in a centered gutter.
+   At least 600px height keeps the artwork legible after the sticky offset. */
+@media (min-width: 1600px) and (min-height: 600px) {
+  .sponsor-rail-track { display: block; position: absolute; inset-block: 0; width: var(--sponsor-width); }
+  .sponsor-track-HOME_RAIL_LEFT { right: calc(100% + var(--sponsor-gap)); }
+  .sponsor-track-HOME_RAIL_RIGHT { left: calc(100% + var(--sponsor-gap)); }
+  .sponsor-HOME_RAIL_LEFT, .sponsor-HOME_RAIL_RIGHT {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: sticky;
+    top: var(--sponsor-top);
+    width: min(100%, calc((100svh - var(--sponsor-top) - 20px - 20px) * 4 / 15));
+  }
+  .sponsor-HOME_RAIL_LEFT { margin-left: auto; }
+  .sponsor-HOME_RAIL_LEFT span, .sponsor-HOME_RAIL_RIGHT span { line-height: 14px; }
+  .sponsor-HOME_RAIL_LEFT img, .sponsor-HOME_RAIL_RIGHT img { width: 100%; height: auto; aspect-ratio: 4 / 15; object-fit: contain; }
+  .sponsor-HOME_MOBILE_BANNER { display: none; }
+}
+@media (max-width: 1050px) {
+  .site-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; }
+  .site-header > .brand-link { grid-column: 1; grid-row: 1; min-width: 0; }
+  .site-header .brand-link img { max-width: 100%; }
+  .site-header .header-actions { grid-column: 2; grid-row: 1; justify-self: end; }
+  .site-header nav { grid-column: 1 / -1; grid-row: 2; order: initial; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 28px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .site-header nav a { min-height: 40px; justify-content: center; }
+}
+@media (max-width: 380px) {
+  .site-header { gap: 10px; }
+  .site-header .brand-link img { width: 120px; }
+  .site-header .header-actions { gap: 8px; }
+}
+.not-found-page { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-block: 32px 48px; }
+.not-found-page > img { width: min(100%, 600px); margin: 0; }
+.not-found-page h1, .not-found-page p { margin: 0; max-width: 560px; }
+.not-found-page .button { margin-top: 8px; }

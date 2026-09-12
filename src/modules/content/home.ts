@@ -1,6 +1,12 @@
 import { z } from "zod";
 
 export const homeDefaults = {
+ creatorEyebrow: "TU CIUDAD · A TU MANERA",
+ creatorHeading: "Convierte lo que conoces en un plan.",
+ creatorText: "Diseña el recorrido, define los detalles y compártelo con viajeros.",
+ creatorLabel: "Crear un plan",
+ creatorHref: "/provider/experiences/new",
+ creatorVisible: true,
   eyebrow: "CON QUIEN CONOCE",
   heading: "Conoce la ciudad",
   headingAccent: "con alguien que sí la vive.",
@@ -27,6 +33,12 @@ const text = (max: number) =>
     .max(max, `Máximo ${max} caracteres.`);
 export const homeCopyInput = z
   .object({
+    creatorEyebrow: text(60),
+    creatorHeading: text(100),
+    creatorText: text(240),
+    creatorLabel: text(40),
+    creatorHref: z.enum(homeDestinations),
+    creatorVisible: z.boolean(),
     eyebrow: text(60),
     heading: text(100),
     headingAccent: z.string().trim().max(100),

@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import { Check } from "lucide-react";
+import styles from "./plan-studio.module.css";
 import { groupRange } from "@/modules/tours/wizard";
 export function DurationControl({
   value,
@@ -25,6 +27,11 @@ export function DurationControl({
                 onChange(n);
               }}
             />
+            <Check
+              className={styles.choiceCheck}
+              size={16}
+              aria-hidden="true"
+            />
             <strong>{n} min</strong>
             <span>{["Media hora", "1 hora", "2 horas", "3 horas"][i]}</span>
           </label>
@@ -39,6 +46,7 @@ export function DurationControl({
               onChange(240);
             }}
           />
+          <Check className={styles.choiceCheck} size={16} aria-hidden="true" />
           <strong>
             {custom && value <= 180 ? "Otra duración" : "Más de 3 horas"}
           </strong>
@@ -66,9 +74,11 @@ export function DurationControl({
 export function PriceControl({
   value,
   onChange,
+  error = false,
 }: {
   value: number;
   onChange: (n: number) => void;
+  error?: boolean;
 }) {
   return (
     <label>
@@ -77,6 +87,8 @@ export function PriceControl({
         <span>$</span>
         <input
           aria-label="Precio por persona en pesos colombianos"
+          aria-invalid={error || undefined}
+          aria-describedby={error ? "builder-error" : undefined}
           type="text"
           inputMode="numeric"
           value={value ? value.toLocaleString("es-CO") : ""}
@@ -101,62 +113,67 @@ export function GroupControl({
   max: number;
   onChange: (v: { minGuests: number; maxGuests: number }) => void;
 }) {
-  const upper = Math.max(20, min, max);
   return (
     <fieldset className="group-sliders">
-      <legend>¿Cuántas personas te acompañan?</legend>
+      <legend>¿Cuántos viajeros puede recibir este plan?</legend>
       <p className="group-summary" aria-live="polite">
-        De <strong>{min}</strong> a <strong>{max}</strong> personas
+        De <strong>{min}</strong> a <strong>{max}</strong> viajeros
       </p>
-      {(["min", "max"] as const).map((which) => (
-        <label key={which}>
-          {which === "min" ? "Mínimo de personas" : "Máximo de personas"}
+      <div
+        className={styles.capacityRange}
+        style={
+          {
+            "--range-start": ((min - 1) / 49) * 100 + "%",
+            "--range-end": ((max - 1) / 49) * 100 + "%",
+          } as CSSProperties
+        }
+      >
+        <div className={styles.capacityTrack} aria-hidden="true" />
+        {(["min", "max"] as const).map((which) => (
           <input
+            key={which}
+            aria-label={
+              which === "min" ? "Mínimo de viajeros" : "Máximo de viajeros"
+            }
             type="range"
             min={1}
-            max={upper}
+            max={50}
             step={1}
             value={which === "min" ? min : max}
-            aria-valuetext={`${which === "min" ? min : max} personas`}
+            aria-valuetext={(which === "min" ? min : max) + " viajeros"}
             onChange={(e) =>
               onChange(groupRange(min, max, which, Number(e.target.value)))
             }
           />
-          <span className="range-ends">
-            <span>1</span>
-            <span>{upper === 20 ? "20+" : upper}</span>
-          </span>
-        </label>
-      ))}
-      <details>
-        <summary>¿Un grupo de más de 20?</summary>
-        <div className="columns">
-          {(["min", "max"] as const).map((which) => (
-            <label key={which}>
-              {which === "min"
-                ? "Mínimo del grupo grande"
-                : "Máximo del grupo grande"}
-              <input
-                inputMode="numeric"
-                type="text"
-                value={which === "min" ? min : max}
-                maxLength={2}
-                onChange={(e) =>
-                  onChange(
-                    groupRange(
-                      min,
-                      max,
-                      which,
-                      Number(e.target.value.replace(/\D/g, "")) || 1,
-                    ),
-                  )
-                }
-              />
-            </label>
-          ))}
-        </div>
-        <small>Hasta 50 personas.</small>
-      </details>
+        ))}
+      </div>
+      <div className="range-ends">
+        <span>1 viajero</span>
+        <span>50 viajeros</span>
+      </div>
+      <div className="columns">
+        {(["min", "max"] as const).map((which) => (
+          <label key={which}>
+            {which === "min" ? "Mínimo del grupo" : "Máximo del grupo"}
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={50}
+              step={1}
+              value={which === "min" ? min : max}
+              onChange={(e) =>
+                onChange(
+                  groupRange(min, max, which, Number(e.target.value) || 1),
+                )
+              }
+            />
+          </label>
+        ))}
+      </div>
+      <small>
+        El mínimo nunca supera al máximo. También puedes escribir ambos valores.
+      </small>
     </fieldset>
   );
 }
