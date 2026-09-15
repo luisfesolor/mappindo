@@ -1,3 +1,4 @@
+import { AdminBookings } from "@/components/admin-bookings";
 import { AdminReviews } from "@/components/admin-reviews";
 import { AdminPaymentSettings } from "@/components/admin-payment-settings";
 import { getPaymentCollectionState } from "@/modules/payments/settings";
@@ -33,6 +34,7 @@ export const metadata = {
   robots: { index: false, follow: false, noarchive: true },
 };
 const sections = {
+  bookings: "Reservas",
   reviews: "Reseñas",
   settings: "Configuración",
   summary: "Resumen",
@@ -129,7 +131,9 @@ export default async function Admin({
     `/admin?${new URLSearchParams({ section: s, filter: f, page: String(p) })}`;
   let content;
   let hasNext = false;
-  if (section === "reviews") {
+  if (section === "bookings") {
+    content = <AdminBookings params={params} />;
+  } else if (section === "reviews") {
     content = <AdminReviews filter={filter} page={Math.floor(page)} />;
   } else if (section === "settings") {
     content = (
@@ -844,8 +848,12 @@ export default async function Admin({
   return (
     <AdminShell
       section={section}
-      title={q ? "Resultados de búsqueda" : sections[section]}
-      query={q}
+      title={
+        q && section !== "bookings"
+          ? "Resultados de búsqueda"
+          : sections[section]
+      }
+      query={section === "bookings" ? "" : q}
       profile={<Person user={viewer} name={viewer.name} />}
     >
       {content}
@@ -854,6 +862,7 @@ export default async function Admin({
         section !== "content" &&
         section !== "settings" &&
         section !== "reviews" &&
+        section !== "bookings" &&
         !id && (
           <nav className={styles.nav} aria-label="Paginación">
             {page > 1 && (

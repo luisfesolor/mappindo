@@ -1,4 +1,9 @@
 import {
+  adminBookings,
+  adminBooking,
+  bookingFilters,
+} from "@/modules/bookings/admin-query";
+import {
   rankedHostReputations,
   publicHosts,
 } from "@/modules/providers/catalog";
@@ -186,6 +191,167 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
           where: { id: { in: [owner.id, traveler.id, other.id] } },
         });
       await client.$disconnect();
+    });
+    it("admin booking reads reject unauthorized callers", async () => {
+      m.admin.mockRejectedValue(new Error("ADMIN required"));
+      await expect(adminBookings(bookingFilters({}))).rejects.toThrow(
+        "ADMIN required",
+      );
+      await expect(adminBooking("unknown")).rejects.toThrow("ADMIN required");
+    });
+    it("admin searches real bookings by id, traveler, email, plan and creator", async () => {
+      const b = await reserve({ departureId, guests: 2 });
+      const detail = await adminBooking(b.id);
+      expect(detail?.user.id).toBe(traveler.id);
+      expect(detail?.tour.provider.id).toBe(owner.provider.id);
+      for (const q of [
+        b.id,
+        detail!.user.name,
+        detail!.user.email,
+        detail!.tour.name,
+        detail!.tour.provider.displayName,
+      ]) {
+        const result = await adminBookings(
+          bookingFilters({ q: `  ${q.toUpperCase()}  ` }),
+        );
+        expect(result.rows.some((r) => r.id === b.id)).toBe(true);
+      }
+      expect(
+        (await adminBookings(bookingFilters({ q: b.id }))).rows[0].id,
+      ).toBe(b.id);
+      expect(
+        (await adminBookings(bookingFilters({ q: `missing-${b.id}` }))).rows,
+      ).toEqual([]);
+      expect(await adminBooking("missing-booking")).toBeNull();
+      expect(detail).toMatchObject({
+        status: "CONFIRMED",
+        guests: 2,
+        totalCop: 120000,
+        unitPriceCop: 60000,
+        policySnapshot: "Política snapshot",
+        departure: {
+          id: departureId,
+          capacity: 6,
+          reservedSeats: 2,
+          blocked: false,
+        },
+        payments: [],
+      });
+      expect(detail!.user).not.toHaveProperty("accounts");
+      expect(detail!.tour.stops).toHaveLength(1);
+      expect(JSON.stringify(detail)).not.toMatch(
+        /password|idempotencyKey|sessionToken/,
+      );
+    });
+    it("admin pagination and combined period/status/search remain stable", async () => {
+      const original = await reserve({ departureId, guests: 1 });
+      const source = await client.booking.findUniqueOrThrow({
+        where: { id: original.id },
+      });
+      const prefix = `admin-pagination-${original.id}`;
+      const ids = Array.from(
+        { length: 52 },
+        (_, i) => `${prefix}-${String(i).padStart(2, "0")}`,
+      );
+      try {
+        await client.booking.createMany({
+          data: ids.map((id) => ({
+            ...source,
+            id,
+            createdAt: new Date("2020-01-01"),
+            updatedAt: new Date("2020-01-01"),
+          })),
+        });
+        const first = await adminBookings(
+          bookingFilters({
+            q: prefix,
+            status: "CONFIRMED",
+            period: "upcoming",
+          }),
+        );
+        const second = await adminBookings(
+          bookingFilters({
+            q: prefix,
+            status: "CONFIRMED",
+            period: "upcoming",
+            page: "2",
+          }),
+        );
+        expect(first.rows.map((b) => b.id)).toEqual(ids.slice(0, 50));
+        expect(second.rows.map((b) => b.id)).toEqual(ids.slice(50));
+        expect(first.hasNext).toBe(true);
+        expect(second.hasNext).toBe(false);
+        expect(
+          (await adminBookings(bookingFilters({ q: prefix, period: "past" })))
+            .rows,
+        ).toEqual([]);
+        await client.booking.update({
+          where: { id: ids[0] },
+          data: { status: "CANCELLED" },
+        });
+        expect(
+          (
+            await adminBookings(
+              bookingFilters({ q: prefix, status: "CANCELLED" }),
+            )
+          ).rows.map((b) => b.id),
+        ).toEqual([ids[0]]);
+        await client.tourDeparture.update({
+          where: { id: departureId },
+          data: { startsAt: new Date(Date.now() - 60000) },
+        });
+        expect(
+          (
+            await adminBookings(
+              bookingFilters({
+                q: prefix,
+                status: "CANCELLED",
+                period: "past",
+              }),
+            )
+          ).rows.map((b) => b.id),
+        ).toEqual([ids[0]]);
+        expect(
+          (
+            await adminBookings(
+              bookingFilters({
+                q: prefix,
+                status: "CANCELLED",
+                period: "upcoming",
+              }),
+            )
+          ).rows,
+        ).toEqual([]);
+      } finally {
+        await client.booking.deleteMany({ where: { id: { in: ids } } });
+      }
+    });
+    it("admin detail reads review and financial snapshot without changing the booking", async () => {
+      const b = await completedBooking();
+      m.actor.mockResolvedValue(traveler);
+      await createReview(b.id, {
+        rating: 4,
+        body: "Una prueba de reseña para Admin.",
+      });
+      const before = await client.booking.findUniqueOrThrow({
+        where: { id: b.id },
+      });
+      const detail = await adminBooking(b.id);
+      expect(detail).toMatchObject({
+        completedAt: before.completedAt,
+        commissionBps: before.commissionBps,
+        commissionCop: before.commissionCop,
+        providerAmountCop: before.providerAmountCop,
+        review: {
+          rating: 4,
+          status: "VISIBLE",
+          body: "Una prueba de reseña para Admin.",
+        },
+      });
+      await adminBookings(bookingFilters({ q: b.id }));
+      expect(await client.booking.findUnique({ where: { id: b.id } })).toEqual(
+        before,
+      );
     });
     it("creates a future departure in Colombia timezone", async () =>
       expect(
