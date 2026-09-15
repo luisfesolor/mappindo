@@ -6,6 +6,7 @@ import { AdminSearch } from "./admin-search";
 import Link from "next/link";
 import Image from "next/image";
 import {
+  CalendarCheck,
   Settings,
   Star,
   LayoutDashboard,
@@ -23,6 +24,7 @@ const entries = [
   ["users", "Usuarios", UserRound],
   ["content", "Contenido", FilePenLine],
   ["reviews", "Reseñas", Star],
+  ["bookings", "Reservas", CalendarCheck],
   ["settings", "Configuración", Settings],
 ] as const;
 export async function AdminShell({
