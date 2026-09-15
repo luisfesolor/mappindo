@@ -74,7 +74,7 @@ export function money(value: number) {
 export const bookingLabels = {
   PENDING_PAYMENT: "Pendiente de pago",
   CONFIRMED: "Reserva confirmada",
-  COMPLETED: "Completada",
+  COMPLETED: "Realizada",
   CANCELLED: "Cancelada",
   EXPIRED: "Vencida",
 };

@@ -1,34 +1,25 @@
 import { AccentDot } from "@/components/accent-dot";
 import { publicProviderType } from "@/modules/providers/public-type";
-import { avatarSelect } from "@/modules/auth/avatars";
+import { publicHosts } from "@/modules/providers/catalog";
+import { ReviewSummary } from "@/components/review-summary";
+import { planCountLabel } from "@/modules/reviews/ranking";
+import styles from "./catalog.module.css";
 import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
-import { db } from "@/lib/db";
 import { ProviderAvatar } from "@/components/provider-avatar";
 import { providerPhoto, profileCover } from "@/modules/tours/presentation";
 import { Languages } from "@/components/languages";
 import { Photo } from "@/components/photo";
 import { HostType, IdentityStatus } from "@/components/host-status";
 export const metadata = { title: "Guías y anfitriones locales" };
-export default async function Hosts() {
-  const hosts = await db().providerProfile.findMany({
-    where: {
-      user: { suspendedAt: null },
-      tours: { some: { status: "PUBLISHED" } },
-    },
-    include: {
-      user: { select: avatarSelect },
-      verifications: { select: { kind: true, status: true } },
-      tours: {
-        where: { status: "PUBLISHED" },
-        include: { images: { orderBy: { position: "asc" }, take: 1 } },
-        take: 1,
-      },
-      _count: { select: { tours: { where: { status: "PUBLISHED" } } } },
-    },
-    orderBy: { displayName: "asc" },
-    take: 60,
-  });
+export default async function Hosts({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const query = (typeof params.q === "string" ? params.q : "").trim();
+  const hosts = await publicHosts(query);
   return (
     <section className="wrap hosts-catalog">
       <div className="catalog-heading">
@@ -41,6 +32,24 @@ export default async function Hosts() {
           <p>
             Guías profesionales y anfitriones locales con planes para compartir.
           </p>
+          <form
+            action="/hosts"
+            method="get"
+            role="search"
+            className={styles.search}
+          >
+            <input
+              type="search"
+              name="q"
+              defaultValue={query}
+              aria-label="Buscar guía o anfitrión por nombre"
+              placeholder="Buscar por nombre"
+            />
+            <button type="submit" className="button secondary">
+              Buscar
+            </button>
+            {query && <Link href="/hosts">Limpiar</Link>}
+          </form>
           <p className="catalog-count">{hosts.length} perfiles con planes</p>
         </div>
       </div>
@@ -76,12 +85,16 @@ export default async function Hosts() {
                     "Descubre los planes que ha preparado para conocer su ciudad."}
                 </p>
                 <Languages codes={h.languages} />
+                <ReviewSummary
+                  average={h.reputation.average}
+                  count={h.reputation.count}
+                />
                 <div className="host-card-footer">
                   <span>
-                    {h._count.tours}{" "}
-                    {h._count.tours === 1
-                      ? "plan publicado"
-                      : "planes publicados"}
+                    {planCountLabel(h.reputation.publishedPlans)}{" "}
+                    {h.reputation.publishedPlans === 1
+                      ? "publicado"
+                      : "publicados"}
                   </span>
                   <Link href={`/hosts/${h.id}`}>
                     Ver perfil
@@ -94,7 +107,9 @@ export default async function Hosts() {
         </div>
       ) : (
         <p className="empty">
-          Los perfiles aparecerán aquí cuando publiquen su primer plan.
+          {query
+            ? "No encontramos guías o anfitriones con ese nombre."
+            : "Los perfiles aparecerán aquí cuando publiquen su primer plan."}
         </p>
       )}
     </section>

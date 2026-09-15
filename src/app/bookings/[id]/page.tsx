@@ -1,3 +1,6 @@
+import reviewStyles from "@/components/reviews.module.css";
+import { ReviewForm } from "@/components/review-form";
+import { canReview } from "@/modules/reviews/domain";
 import Link from "next/link";
 import { CancelBooking } from "@/components/cancel-booking";
 import { notFound } from "next/navigation";
@@ -37,6 +40,30 @@ export default async function Confirmation({
         booking.departure.startsAt > new Date() && (
           <CancelBooking id={booking.id} name={booking.tour.name} />
         )}
+      {booking.review ? (
+        <section id="review" className={`${styles.card} ${reviewStyles.entry}`}>
+          <h2>Reseña enviada</h2>
+          <p>{booking.review.rating} de 5 estrellas</p>
+          <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            {booking.review.body}
+          </p>
+          <p>
+            {booking.review.status === "HIDDEN"
+              ? "Tu reseña no está publicada tras la revisión de Mappindo."
+              : "Tu reseña está publicada. Gracias por compartir tu opinión."}
+          </p>
+        </section>
+      ) : (
+        canReview(booking) && (
+          <section
+            id="review"
+            className={`${styles.card} ${reviewStyles.entry}`}
+          >
+            <h2>Dejar una reseña</h2>
+            <ReviewForm bookingId={booking.id} />
+          </section>
+        )
+      )}
     </section>
   );
 }

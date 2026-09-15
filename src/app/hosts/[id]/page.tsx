@@ -1,3 +1,6 @@
+import { planCountLabel } from "@/modules/reviews/ranking";
+import { reviewReputation } from "@/modules/reviews/queries";
+import { ReviewSummary } from "@/components/review-summary";
 import { ProfilePresentation } from "@/components/profile-presentation";
 import { publicProviderType } from "@/modules/providers/public-type";
 import { avatarSelect } from "@/modules/auth/avatars";
@@ -29,6 +32,7 @@ export default async function Host({
     },
   });
   if (!p) notFound();
+  const reputation = await reviewReputation({ tour: { providerId: p.id } });
   const cover = profileCover(p.user);
   const verified = p.verifications.some(
     (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
@@ -44,15 +48,20 @@ export default async function Host({
       verified={verified}
       actions={
         <a className="button secondary" href="#host-plans">
-          Ver sus {p.tours.length} planes
+          Ver {p.tours.length === 1 ? "su" : "sus"}{" "}
+          {planCountLabel(p.tours.length)}
         </a>
       }
     >
+      <section className="profile-section" aria-label="Reseñas verificadas">
+        <ReviewSummary {...reputation} verified />
+        {!reputation.count && <p>Aún no hay reseñas verificadas.</p>}
+      </section>
       <section id="host-plans" className="profile-section">
         <div className="host-section-heading">
           <h2 className="profile-section-heading">Sus planes</h2>
           <span>
-            {p.tours.length} planes · {p.city}
+            {planCountLabel(p.tours.length)} · {p.city}
           </span>
         </div>
         <div className="discovery-grid host-plans-grid">

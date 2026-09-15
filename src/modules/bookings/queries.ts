@@ -4,6 +4,7 @@ import { actor, providerActor } from "@/modules/auth/authorization";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const bookingInclude = {
+  review: { select: { rating: true, body: true, status: true } },
   departure: true,
   tour: {
     include: {

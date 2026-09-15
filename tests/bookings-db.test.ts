@@ -1,4 +1,10 @@
 import {
+  rankedHostReputations,
+  publicHosts,
+} from "@/modules/providers/catalog";
+import { createReview, moderateReview } from "@/modules/reviews/service";
+import { publicPlanReviews, reviewReputation } from "@/modules/reviews/queries";
+import {
   getPaymentCollectionState,
   savePaymentSettings,
 } from "@/modules/payments/settings";
@@ -32,6 +38,7 @@ import { PrismaClient, type Prisma } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
   cancelBooking,
+  completeBooking,
   reserve,
   createDeparture,
   changeDeparture,
@@ -161,6 +168,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
     afterAll(async () => {
       if (!client) return;
       if (tourId) {
+        await client.review.deleteMany({ where: { booking: { tourId } } });
         await client.booking.deleteMany({ where: { tourId } });
         await client.tourDeparture.deleteMany({ where: { tourId } });
         await client.tour.delete({ where: { id: tourId } });
@@ -615,6 +623,323 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       expect(
         await client.adminAction.count({ where: { actorId: owner.id } }),
       ).toBe(count);
+    });
+
+    async function elapsedBooking() {
+      const b = await reserve({ departureId, guests: 2 });
+      await client.tourDeparture.update({
+        where: { id: departureId },
+        data: { startsAt: new Date(Date.now() - 3600000) },
+      });
+      return b;
+    }
+    async function completedBooking() {
+      const b = await elapsedBooking();
+      await completeBooking(b.id);
+      return b;
+    }
+    it("owner completes only the selected booking, preserving capacity and completion timestamp on retry", async () => {
+      const a = await reserve({ departureId, guests: 2 });
+      m.actor.mockResolvedValue(other);
+      const b = await reserve({ departureId, guests: 1 });
+      await client.tourDeparture.update({
+        where: { id: departureId },
+        data: { startsAt: new Date(Date.now() - 3600000) },
+      });
+      const [first, second] = await Promise.all([
+        completeBooking(a.id),
+        completeBooking(a.id),
+      ]);
+      expect(first.status).toBe("COMPLETED");
+      expect(first.completedAt).toBeInstanceOf(Date);
+      expect(second.completedAt).toEqual(first.completedAt);
+      expect(
+        (await client.booking.findUniqueOrThrow({ where: { id: b.id } }))
+          .status,
+      ).toBe("CONFIRMED");
+      expect(
+        (
+          await client.tourDeparture.findUniqueOrThrow({
+            where: { id: departureId },
+          })
+        ).reservedSeats,
+      ).toBe(3);
+      m.actor.mockResolvedValue(traveler);
+      expect((await myBooking(a.id))?.status).toBe("COMPLETED");
+      expect(
+        (await bookingsForAccount(true, true, 0)).find((row) => row.id === a.id)
+          ?.status,
+      ).toBe("COMPLETED");
+    });
+    it("does not complete before departure", async () => {
+      const b = await reserve({ departureId, guests: 1 });
+      await expect(completeBooking(b.id)).rejects.toMatchObject({
+        status: 409,
+      });
+    });
+    it("does not complete another provider's booking", async () => {
+      const b = await elapsedBooking();
+      m.providerActor.mockResolvedValue({
+        id: other.id,
+        provider: { id: "other-provider" },
+      });
+      await expect(completeBooking(b.id)).rejects.toMatchObject({
+        status: 404,
+      });
+    });
+    it.each(["CANCELLED", "EXPIRED", "PENDING_PAYMENT"] as const)(
+      "cannot complete %s",
+      async (status) => {
+        const b = await elapsedBooking();
+        await client.booking.update({ where: { id: b.id }, data: { status } });
+        await expect(completeBooking(b.id)).rejects.toMatchObject({
+          status: 409,
+        });
+      },
+    );
+    it("rolls back completion on transaction failure", async () => {
+      const b = await elapsedBooking();
+      abort = true;
+      await expect(completeBooking(b.id)).rejects.toThrow("forced rollback");
+      abort = false;
+      expect(
+        await client.booking.findUnique({ where: { id: b.id } }),
+      ).toMatchObject({ status: "CONFIRMED", completedAt: null });
+    });
+    it("creates exactly one immutable verified review during concurrent submissions", async () => {
+      const b = await completedBooking();
+      const results = await Promise.allSettled([
+        createReview(b.id, {
+          rating: 5,
+          body: "  Excelente plan con nuestro anfitrión.  ",
+        }),
+        createReview(b.id, {
+          rating: 3,
+          body: "Otra opinión que no debe duplicarse.",
+        }),
+      ]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(await client.review.count({ where: { bookingId: b.id } })).toBe(1);
+      const r = await client.review.findUniqueOrThrow({
+        where: { bookingId: b.id },
+      });
+      expect(r.status).toBe("VISIBLE");
+      expect(r.body).toBe(r.body.trim());
+      await expect(
+        createReview(b.id, {
+          rating: 1,
+          body: "Cambiar lo que ya había enviado.",
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(
+        await client.review.findUnique({ where: { bookingId: b.id } }),
+      ).toEqual(r);
+      expect((await myBooking(b.id))?.review).toMatchObject({
+        body: r.body,
+        rating: r.rating,
+      });
+    });
+    it.each(["CONFIRMED", "CANCELLED", "EXPIRED"] as const)(
+      "does not review %s",
+      async (status) => {
+        const b = await completedBooking();
+        await client.booking.update({ where: { id: b.id }, data: { status } });
+        await expect(
+          createReview(b.id, {
+            rating: 5,
+            body: "Un plan con buena compañía.",
+          }),
+        ).rejects.toMatchObject({ status: 409 });
+      },
+    );
+    it("requires completedAt and rejects another traveler or self-review", async () => {
+      const b = await completedBooking();
+      m.actor.mockResolvedValue(other);
+      await expect(
+        createReview(b.id, { rating: 5, body: "Un plan con buena compañía." }),
+      ).rejects.toMatchObject({ status: 404 });
+      m.actor.mockResolvedValue(traveler);
+      await client.booking.update({
+        where: { id: b.id },
+        data: { completedAt: null },
+      });
+      await expect(
+        createReview(b.id, { rating: 5, body: "Un plan con buena compañía." }),
+      ).rejects.toMatchObject({ status: 409 });
+      await client.booking.update({
+        where: { id: b.id },
+        data: { userId: owner.id, completedAt: new Date() },
+      });
+      m.actor.mockResolvedValue(owner);
+      await expect(
+        createReview(b.id, { rating: 5, body: "Un plan con buena compañía." }),
+      ).rejects.toMatchObject({ status: 403 });
+    });
+    it("rejects injected relation IDs and review status", async () => {
+      const b = await completedBooking();
+      await expect(
+        createReview(b.id, {
+          rating: 5,
+          body: "Un plan con buena compañía.",
+          userId: other.id,
+          status: "HIDDEN",
+          tourId,
+        }),
+      ).rejects.toThrow();
+      expect(await client.review.count({ where: { bookingId: b.id } })).toBe(0);
+    });
+    it("host catalog searches only names with trim and case folding and retains unreviewed hosts", async () => {
+      const displayName = `Catálogo ${owner.provider.id}`;
+      await client.providerProfile.update({
+        where: { id: owner.provider.id },
+        data: { displayName },
+      });
+      const found = await rankedHostReputations(
+        `  ${displayName.toUpperCase()}  `,
+      );
+      expect(found.map((h) => h.id)).toEqual([owner.provider.id]);
+      expect(
+        await rankedHostReputations(`missing-${owner.provider.id}`),
+      ).toEqual([]);
+      expect(await rankedHostReputations(`${owner.id}@example.test`)).toEqual(
+        [],
+      );
+      expect((await publicHosts(displayName))[0].id).toBe(owner.provider.id);
+      const reviews = await client.review.findMany({
+        where: { booking: { tourId }, status: "VISIBLE" },
+        select: { id: true },
+      });
+      try {
+        await client.review.updateMany({
+          where: { id: { in: reviews.map((r) => r.id) } },
+          data: { status: "HIDDEN" },
+        });
+        expect((await rankedHostReputations(displayName))[0]).toMatchObject({
+          average: null,
+          count: 0,
+          publishedPlans: 1,
+        });
+      } finally {
+        await client.review.updateMany({
+          where: { id: { in: reviews.map((r) => r.id) } },
+          data: { status: "VISIBLE" },
+        });
+      }
+    });
+    it("host catalog aggregates only visible ratings and uses the global visible prior", async () => {
+      const booking = await completedBooking();
+      m.actor.mockResolvedValue(traveler);
+      const review = await createReview(booking.id, {
+        rating: 2,
+        body: "Opinión de prueba para el catálogo.",
+      });
+      const getHost = async () =>
+        (await rankedHostReputations()).find(
+          (h) => h.id === owner.provider.id,
+        )!;
+      const before = await getHost();
+      expect({ average: before.average, count: before.count }).toEqual(
+        await reviewReputation({ tour: { providerId: owner.provider.id } }),
+      );
+      await moderateReview(review.id, { status: "HIDDEN" });
+      const hidden = await getHost();
+      expect(hidden.count).toBe(before.count - 1);
+      expect(hidden.average).toBeCloseTo(
+        (before.average! * before.count - 2) / hidden.count,
+      );
+      const global = await client.review.aggregate({
+        where: { status: "VISIBLE" },
+        _avg: { rating: true },
+      });
+      expect(hidden.globalAverage).toBe(global._avg.rating);
+    });
+    it("moderation updates plan and host aggregates, retains author review, and audits both transitions", async () => {
+      const a = await reserve({ departureId, guests: 1 });
+      m.actor.mockResolvedValue(other);
+      const b = await reserve({ departureId, guests: 1 });
+      await client.tourDeparture.update({
+        where: { id: departureId },
+        data: { startsAt: new Date(Date.now() - 3600000) },
+      });
+      await completeBooking(a.id);
+      await completeBooking(b.id);
+      m.actor.mockResolvedValue(traveler);
+      const r = await createReview(a.id, {
+        rating: 3,
+        body: "El recorrido estuvo bien organizado.",
+      });
+      m.actor.mockResolvedValue(other);
+      await createReview(b.id, {
+        rating: 5,
+        body: "Muy buen recorrido, lo recomiendo.",
+      });
+      const initial = await publicPlanReviews(tourId);
+      // Prior test reviews belong to the same tour, so compare against the real aggregate.
+      const publicBefore = await client.review.aggregate({
+        where: { status: "VISIBLE", booking: { tourId } },
+        _avg: { rating: true },
+        _count: { id: true },
+      });
+      expect(initial.reputation).toEqual({
+        average: publicBefore._avg.rating,
+        count: publicBefore._count.id,
+      });
+      expect(initial.rows[0].createdAt.getTime()).toBeGreaterThanOrEqual(
+        initial.rows.at(-1)!.createdAt.getTime(),
+      );
+      await moderateReview(r.id, { status: "HIDDEN" });
+      const hidden = await publicPlanReviews(tourId);
+      expect(hidden.rows.some((row) => row.id === r.id)).toBe(false);
+      expect(hidden.reputation.count).toBe(initial.reputation.count - 1);
+      expect(hidden.reputation.average).toBeCloseTo(
+        (initial.reputation.average! * initial.reputation.count - 3) /
+          (initial.reputation.count - 1),
+      );
+      expect(
+        await reviewReputation({ tour: { providerId: owner.provider.id } }),
+      ).toEqual(hidden.reputation);
+      m.actor.mockResolvedValue(traveler);
+      expect((await myBooking(a.id))?.review?.status).toBe("HIDDEN");
+      await moderateReview(r.id, { status: "VISIBLE" });
+      expect((await publicPlanReviews(tourId)).reputation).toEqual(
+        initial.reputation,
+      );
+      expect(
+        (
+          await client.adminAction.findMany({
+            where: { targetId: r.id },
+            orderBy: { createdAt: "asc" },
+          })
+        ).map((row) => row.action),
+      ).toEqual(["REVIEW_HIDDEN", "REVIEW_RESTORED"]);
+    });
+    it("admin-only moderation rolls back with its audit", async () => {
+      const b = await completedBooking();
+      const r = await createReview(b.id, {
+        rating: 4,
+        body: "Una salida muy agradable y completa.",
+      });
+      m.admin.mockRejectedValueOnce(new Error("ADMIN required"));
+      await expect(moderateReview(r.id, { status: "HIDDEN" })).rejects.toThrow(
+        "ADMIN required",
+      );
+      abort = true;
+      await expect(moderateReview(r.id, { status: "HIDDEN" })).rejects.toThrow(
+        "forced rollback",
+      );
+      abort = false;
+      expect(
+        (await client.review.findUniqueOrThrow({ where: { id: r.id } })).status,
+      ).toBe("VISIBLE");
+      expect(
+        await client.adminAction.count({ where: { targetId: r.id } }),
+      ).toBe(0);
+    });
+    it("returns no fabricated rating for an unreviewed plan", async () => {
+      expect(await reviewReputation({ tourId: "missing-plan" })).toEqual({
+        average: null,
+        count: 0,
+      });
     });
   },
 );
