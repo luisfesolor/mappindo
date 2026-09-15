@@ -1,5 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  routeDistance,
+  routeDuration,
+  type WalkingRoute,
+} from "@/modules/maps/route-data";
+import styles from "./public-route.module.css";
 import { Clock } from "lucide-react";
 type Stop = {
   id: string;
@@ -8,7 +14,17 @@ type Stop = {
   durationMinutes: number;
   address: string;
 };
-export function PlanTimeline({ stops }: { stops: Stop[] }) {
+export function PlanTimeline({
+  stops,
+  activeStop,
+  onActiveStop,
+  segments,
+}: {
+  stops: Stop[];
+  activeStop?: number;
+  onActiveStop?: (index: number) => void;
+  segments?: WalkingRoute["segments"];
+}) {
   const root = useRef<HTMLOListElement>(null);
   const [entered, setEntered] = useState(false);
   useEffect(() => {
@@ -26,11 +42,25 @@ export function PlanTimeline({ stops }: { stops: Stop[] }) {
     return () => observer.disconnect();
   }, []);
   return (
-    <ol ref={root} className="stop-timeline" data-entered={entered}>
+    <ol
+      ref={root}
+      className={`stop-timeline ${onActiveStop ? styles.timeline : ""}`}
+      data-entered={entered}
+    >
       {stops.map((stop, i) => (
         <li
           key={stop.id}
           tabIndex={0}
+          data-active={activeStop === i}
+          aria-current={activeStop === i ? "step" : undefined}
+          onFocus={() => onActiveStop?.(i)}
+          onClick={() => onActiveStop?.(i)}
+          onKeyDown={(event) => {
+            if (onActiveStop && (event.key === "Enter" || event.key === " ")) {
+              event.preventDefault();
+              onActiveStop(i);
+            }
+          }}
           className={i === 0 ? "stop-meeting" : undefined}
           style={
             { "--stop-delay": `${Math.min(i * 90, 450)}ms` } as CSSProperties
@@ -50,6 +80,12 @@ export function PlanTimeline({ stops }: { stops: Stop[] }) {
               <Clock size={13} />
               {stop.durationMinutes} min
             </small>
+            {segments?.[i] && (
+              <span className={styles.segment}>
+                ↓ {routeDuration(segments[i].duration)} ·{" "}
+                {routeDistance(segments[i].distance)} hasta la siguiente parada
+              </span>
+            )}
           </div>
         </li>
       ))}

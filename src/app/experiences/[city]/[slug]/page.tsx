@@ -4,7 +4,7 @@ import { PublicReviews } from "@/components/public-reviews";
 import { BookingSelector } from "@/components/booking-selector";
 import { availableDepartures } from "@/modules/bookings/queries";
 import { HostType, IdentityStatus } from "@/components/host-status";
-import { PlanTimeline } from "@/components/plan-timeline";
+import { PublicRoute } from "@/components/public-route";
 import { publicProviderType } from "@/modules/providers/public-type";
 import {
   ArrowLeft,
@@ -27,7 +27,6 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { publicTour } from "@/modules/tours/queries";
 import { publicImage } from "@/modules/storage/s3";
-import { RouteMap } from "@/components/route-map";
 import { Photo } from "@/components/photo";
 import { ProviderAvatar } from "@/components/provider-avatar";
 import { tourPhoto, providerPhoto } from "@/modules/tours/presentation";
@@ -124,8 +123,7 @@ export default async function Detail({ params }: Props) {
               <MapPin size={20} />
               Tu recorrido
             </h2>
-            <RouteMap stops={t.stops} />
-            <PlanTimeline stops={t.stops} />
+            <PublicRoute stops={t.stops} />
           </section>
           {(
             [

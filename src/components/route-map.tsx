@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import type { Map as MapInstance, GeoJSONSource } from "maplibre-gl";
+import type { WalkingRoute } from "@/modules/maps/route-data";
+import styles from "./public-route.module.css";
 import type { StopInput } from "@/modules/tours/schema";
 import { observeMapLoad } from "@/modules/maps/load-state";
 import { hasLocation } from "@/modules/maps/types";
@@ -7,15 +10,63 @@ import "maplibre-gl/dist/maplibre-gl.css";
 export function RouteMap({
   stops,
   onSelect,
+  publicMode = false,
+  route = null,
+  activeStop = -1,
+  onActiveStop,
 }: {
   stops: StopInput[];
+  publicMode?: boolean;
+  route?: WalkingRoute | null;
+  activeStop?: number;
+  onActiveStop?: (index: number) => void;
   onSelect?: (latitude: number, longitude: number) => void;
 }) {
+  const liveMap = useRef<MapInstance | null>(null);
+  const routeRef = useRef(route);
+  const activeRef = useRef(activeStop);
+  const selectStop = useRef(onActiveStop);
+  const markers = useRef<HTMLElement[]>([]);
+  useEffect(() => {
+    selectStop.current = onActiveStop;
+  }, [onActiveStop]);
+  useEffect(() => {
+    routeRef.current = route;
+    const map = liveMap.current;
+    if (!publicMode || !map?.getSource("route")) return;
+    const coordinates = stops
+      .filter(hasLocation)
+      .map((s) => [s.longitude, s.latitude]);
+    (map.getSource("route") as GeoJSONSource).setData({
+      type: "Feature",
+      properties: {},
+      geometry: route?.geometry ?? { type: "LineString", coordinates },
+    });
+    map.setPaintProperty("route", "line-dasharray", route ? [1, 0] : [2, 2]);
+    map.setPaintProperty("route-casing", "line-opacity", route ? 1 : 0);
+  }, [route, publicMode, stops]);
+  useEffect(() => {
+    activeRef.current = activeStop;
+    markers.current.forEach((el) => {
+      const selected = Number(el.dataset.index) === activeStop;
+      el.dataset.active = String(selected);
+      el.setAttribute("aria-pressed", String(selected));
+    });
+    const stop = stops[activeStop];
+    if (publicMode && stop && hasLocation(stop))
+      liveMap.current?.easeTo({
+        center: [stop.longitude, stop.latitude],
+        duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0
+          : 350,
+      });
+  }, [activeStop, publicMode, stops]);
   const container = useRef<HTMLDivElement>(null);
   const callback = useRef(onSelect);
   useEffect(() => {
     callback.current = onSelect;
   }, [onSelect]);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [visible, setVisible] = useState(false);
   const located = stops.some(hasLocation);
@@ -60,8 +111,21 @@ export function RouteMap({
             ? [points[0].longitude, points[0].latitude]
             : [-74.0721, 4.711],
           zoom: 12,
+          ...(publicMode
+            ? {
+                dragRotate: false,
+                pitchWithRotate: false,
+                cooperativeGestures: true,
+              }
+            : {}),
         });
+        liveMap.current = map;
+        if (publicMode) {
+          map.touchZoomRotate.disableRotation();
+          map.scrollZoom.disable();
+        }
         const stopObserving = observeMapLoad(map, (state) => {
+          setReady(state === "ready");
           setError(
             state === "fatal"
               ? "No pudimos cargar el mapa. Consulta las paradas y el punto de encuentro en el recorrido de abajo."
@@ -70,13 +134,32 @@ export function RouteMap({
         });
         cleanup = () => {
           stopObserving();
+          liveMap.current = null;
+          markers.current = [];
           map.remove();
         };
         map.on("click", (e) => callback.current?.(e.lngLat.lat, e.lngLat.lng));
         map.on("load", () => {
           points.forEach((s) => {
-            const label = document.createElement("span");
-            label.className = "map-marker";
+            const label = document.createElement(
+              publicMode ? "button" : "span",
+            );
+            label.className = publicMode ? styles.pin : "map-marker";
+            if (publicMode) {
+              label.setAttribute("type", "button");
+              label.dataset.index = String(s.number - 1);
+              label.dataset.meeting = String(s.number === 1);
+              label.dataset.active = String(activeRef.current === s.number - 1);
+              label.setAttribute(
+                "aria-pressed",
+                String(activeRef.current === s.number - 1),
+              );
+              label.addEventListener("click", (event) => {
+                event.stopPropagation();
+                selectStop.current?.(s.number - 1);
+              });
+              markers.current.push(label);
+            }
             label.textContent = String(s.number);
             label.setAttribute(
               "aria-label",
@@ -92,20 +175,34 @@ export function RouteMap({
               data: {
                 type: "Feature",
                 properties: {},
-                geometry: {
+                geometry: (publicMode && routeRef.current?.geometry) || {
                   type: "LineString",
                   coordinates: points.map((s) => [s.longitude, s.latitude]),
                 },
               },
             });
+            if (publicMode)
+              map.addLayer({
+                id: "route-casing",
+                type: "line",
+                source: "route",
+                layout: { "line-cap": "round", "line-join": "round" },
+                paint: {
+                  "line-color": "#123D38",
+                  "line-width": 8,
+                  "line-opacity": routeRef.current ? 1 : 0,
+                },
+              });
             map.addLayer({
               id: "route",
               type: "line",
               source: "route",
+              layout: { "line-cap": "round", "line-join": "round" },
               paint: {
-                "line-color": "#007C79",
-                "line-width": 3,
-                "line-dasharray": [2, 2],
+                "line-color": publicMode ? "#00BDCA" : "#007C79",
+                "line-width": publicMode ? 5 : 3,
+                "line-dasharray":
+                  publicMode && routeRef.current ? [1, 0] : [2, 2],
               },
             });
             const xs = points.map((s) => s.longitude),
@@ -115,7 +212,13 @@ export function RouteMap({
                 [Math.min(...xs), Math.min(...ys)],
                 [Math.max(...xs), Math.max(...ys)],
               ],
-              { padding: 48, maxZoom: 15, duration: 0 },
+              {
+                padding: publicMode
+                  ? { top: 40, bottom: 80, left: 40, right: 40 }
+                  : 48,
+                maxZoom: 15,
+                duration: 0,
+              },
             );
           }
         });
@@ -127,7 +230,7 @@ export function RouteMap({
       cancelled = true;
       cleanup();
     };
-  }, [stops, visible, located]);
+  }, [stops, visible, located, publicMode]);
   if (!located || !process.env.NEXT_PUBLIC_MAP_STYLE_URL)
     return (
       <p>
@@ -138,13 +241,17 @@ export function RouteMap({
   return (
     <div>
       <div
-        className="map"
+        className={publicMode ? `map ${styles.map}` : "map"}
         ref={container}
         aria-label="Mapa del recorrido"
       ></div>
-      <small>
+      <small role="status">
         {error ||
-          "La línea une las paradas; no representa una ruta peatonal calculada."}
+          (publicMode
+            ? !ready
+              ? "Cargando mapa…"
+              : ""
+            : "La línea une las paradas; no representa una ruta peatonal calculada.")}
       </small>
     </div>
   );
