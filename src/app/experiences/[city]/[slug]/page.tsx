@@ -1,3 +1,5 @@
+import { BookingSelector } from "@/components/booking-selector";
+import { availableDepartures } from "@/modules/bookings/queries";
 import { HostType, IdentityStatus } from "@/components/host-status";
 import { PlanTimeline } from "@/components/plan-timeline";
 import { publicProviderType } from "@/modules/providers/public-type";
@@ -49,7 +51,10 @@ export default async function Detail({ params }: Props) {
   const { city, slug } = await params;
   const t = await publicTour(city, slug);
   if (!t) notFound();
-  const saved = await savedPlans();
+  const [saved, departures] = await Promise.all([
+    savedPlans(),
+    availableDepartures(t.id, t.minGuests),
+  ]);
   return (
     <section className="wrap plan-detail">
       <Link className="plan-back" href="/experiences">
@@ -114,9 +119,7 @@ export default async function Detail({ params }: Props) {
               <MapPin size={20} />
               Tu recorrido
             </h2>
-            {process.env.NEXT_PUBLIC_MAP_STYLE_URL && (
-              <RouteMap stops={t.stops} />
-            )}
+            <RouteMap stops={t.stops} />
             <PlanTimeline stops={t.stops} />
           </section>
           {(
@@ -141,6 +144,17 @@ export default async function Detail({ params }: Props) {
         <aside className="plan-summary" aria-label="Precio y datos del plan">
           <p className="summary-price">${t.priceCop.toLocaleString("es-CO")}</p>
           <p className="summary-currency">COP por persona</p>
+          <BookingSelector
+            departures={departures.map((d) => ({
+              ...d,
+              startsAt: d.startsAt.toISOString(),
+            }))}
+            minGuests={t.minGuests}
+            maxGuests={t.maxGuests}
+            priceCop={t.priceCop}
+            authenticated={saved.authenticated}
+            planPath={`/experiences/${city}/${slug}`}
+          />
           <dl className="summary-facts">
             <div>
               <dt>
@@ -177,15 +191,14 @@ export default async function Detail({ params }: Props) {
             />
           </div>
           <SavePlan
+            inline
             id={t.id}
             name={t.name}
             initialSaved={saved.ids.has(t.id)}
             authenticated={saved.authenticated}
-            prominent
           />
           <p className="summary-note">
-            Guárdalo para volver a verlo. Las reservas en línea aún no están
-            disponibles.
+            Guarda este plan para volver a consultarlo.
           </p>
           <Link className="summary-host" href={`/hosts/${t.provider.id}`}>
             Conoce a tu anfitrión →

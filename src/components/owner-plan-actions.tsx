@@ -52,6 +52,14 @@ export function OwnerPlanActions({
       <Link className="button secondary" href={`/provider/experiences/${id}`}>
         Editar plan
       </Link>
+      {status !== "DRAFT" && (
+        <Link
+          className="button secondary"
+          href={`/provider/experiences/${id}/departures`}
+        >
+          Fechas y cupos
+        </Link>
+      )}
       <details
         ref={menu}
         className="owner-plan-menu"

@@ -112,6 +112,9 @@ export function AccountPanel({
               <UserRound size={18} aria-hidden="true" />
               Mi perfil
             </Link>
+            <Link className="button secondary" href="/bookings" onClick={close}>
+              Mis reservas
+            </Link>
             <div className="account-exit">
               <Logout onSuccess={close} showIcon />
             </div>

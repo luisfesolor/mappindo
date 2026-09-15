@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { StopInput } from "@/modules/tours/schema";
+import { observeMapLoad } from "@/modules/maps/load-state";
 import { hasLocation } from "@/modules/maps/types";
 import "maplibre-gl/dist/maplibre-gl.css";
 export function RouteMap({
@@ -16,18 +17,41 @@ export function RouteMap({
     callback.current = onSelect;
   }, [onSelect]);
   const [error, setError] = useState("");
+  const [visible, setVisible] = useState(false);
+  const located = stops.some(hasLocation);
+  useEffect(() => {
+    if (!container.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(container.current);
+    return () => observer.disconnect();
+  }, [located]);
   useEffect(() => {
     const style = process.env.NEXT_PUBLIC_MAP_STYLE_URL;
-    if (!style || !container.current) return;
+    if (!style || !container.current || !visible || !located) return;
     let cancelled = false;
     let cleanup = () => {};
     void import("maplibre-gl")
       .then(({ Map, Marker, setWorkerUrl }) => {
         if (cancelled || !container.current) return;
-        const points = stops.filter(
-          (s): s is StopInput & { latitude: number; longitude: number } =>
-            hasLocation(s),
-        );
+        const points = stops
+          .map((stop, index) => ({ ...stop, number: index + 1 }))
+          .filter(
+            (
+              s,
+            ): s is StopInput & {
+              latitude: number;
+              longitude: number;
+              number: number;
+            } => hasLocation(s),
+          );
         setWorkerUrl("/api/maps/worker/maplibre-gl-worker.mjs");
         const map = new Map({
           container: container.current,
@@ -37,18 +61,27 @@ export function RouteMap({
             : [-74.0721, 4.711],
           zoom: 12,
         });
-        cleanup = () => map.remove();
-        map.on("error", () =>
+        const stopObserving = observeMapLoad(map, (state) => {
           setError(
-            "El mapa no está disponible. Puedes consultar o introducir las coordenadas.",
-          ),
-        );
+            state === "fatal"
+              ? "No pudimos cargar el mapa. Consulta las paradas y el punto de encuentro en el recorrido de abajo."
+              : "",
+          );
+        });
+        cleanup = () => {
+          stopObserving();
+          map.remove();
+        };
         map.on("click", (e) => callback.current?.(e.lngLat.lat, e.lngLat.lng));
         map.on("load", () => {
-          points.forEach((s, i) => {
+          points.forEach((s) => {
             const label = document.createElement("span");
             label.className = "map-marker";
-            label.textContent = String(i + 1);
+            label.textContent = String(s.number);
+            label.setAttribute(
+              "aria-label",
+              `${s.number === 1 ? "Punto de encuentro" : `Parada ${s.number}`}: ${s.name}`,
+            );
             new Marker({ element: label })
               .setLngLat([s.longitude, s.latitude])
               .addTo(map);
@@ -82,27 +115,33 @@ export function RouteMap({
                 [Math.min(...xs), Math.min(...ys)],
                 [Math.max(...xs), Math.max(...ys)],
               ],
-              { padding: 48, maxZoom: 15 },
+              { padding: 48, maxZoom: 15, duration: 0 },
             );
           }
         });
       })
-      .catch(() => setError("No pudimos cargar el mapa."));
+      .catch(() =>
+        setError("No pudimos cargar el mapa. Consulta el recorrido de abajo."),
+      );
     return () => {
       cancelled = true;
       cleanup();
     };
-  }, [stops]);
+  }, [stops, visible, located]);
+  if (!located || !process.env.NEXT_PUBLIC_MAP_STYLE_URL)
+    return (
+      <p>
+        Consulta las paradas y el punto de encuentro en el recorrido de abajo.
+        El mapa no está disponible para este plan.
+      </p>
+    );
   return (
     <div>
-      <div className="map" ref={container} aria-label="Mapa del recorrido">
-        {!process.env.NEXT_PUBLIC_MAP_STYLE_URL && (
-          <p>
-            La vista de mapa estará disponible al configurar el servicio
-            cartográfico. Las paradas se guardan con sus coordenadas.
-          </p>
-        )}
-      </div>
+      <div
+        className="map"
+        ref={container}
+        aria-label="Mapa del recorrido"
+      ></div>
       <small>
         {error ||
           "La línea une las paradas; no representa una ruta peatonal calculada."}

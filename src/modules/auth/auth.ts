@@ -1,30 +1,18 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import nodemailer from "nodemailer";
+import { sendMail } from "@/lib/mail";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 let instance: ReturnType<typeof createAuth> | undefined;
 function createAuth() {
   const config = env();
-  const transport = nodemailer.createTransport({
-    host: config.SMTP_HOST,
-    port: config.SMTP_PORT,
-    secure: process.env.SMTP_SECURE === "true",
-    requireTLS: process.env.NODE_ENV === "production",
-    auth: process.env.SMTP_USER
-      ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD }
-      : undefined,
-    connectionTimeout: 10000,
-    socketTimeout: 10000,
-  });
   async function mail(to: string, subject: string, url: string) {
-    await transport.sendMail({
-      from: config.EMAIL_FROM,
+    await sendMail(
       to,
       subject,
-      text: `${subject}\n\n${url}\n\nSi no solicitaste este mensaje, puedes ignorarlo.`,
-    });
+      `${subject}\n\n${url}\n\nSi no solicitaste este mensaje, puedes ignorarlo.`,
+    );
   }
   return betterAuth({
     appName: "Mappindo",
