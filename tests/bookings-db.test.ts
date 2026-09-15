@@ -1,3 +1,7 @@
+import {
+  getPaymentCollectionState,
+  savePaymentSettings,
+} from "@/modules/payments/settings";
 import "dotenv/config";
 import {
   afterAll,
@@ -10,12 +14,14 @@ import {
 } from "vitest";
 vi.mock("server-only", () => ({}));
 const m = vi.hoisted(() => ({
+  admin: vi.fn(),
   actor: vi.fn(),
   providerActor: vi.fn(),
   sendMail: vi.fn(),
   db: vi.fn(),
 }));
 vi.mock("@/modules/auth/authorization", () => ({
+  admin: m.admin,
   actor: m.actor,
   providerActor: m.providerActor,
 }));
@@ -25,6 +31,7 @@ vi.mock("@/lib/db", () => ({ db: m.db }));
 import { PrismaClient, type Prisma } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
+  cancelBooking,
   reserve,
   createDeparture,
   changeDeparture,
@@ -139,6 +146,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
     });
     beforeEach(async () => {
       abort = false;
+      m.admin.mockReset().mockResolvedValue(owner);
       m.actor.mockReset().mockResolvedValue(traveler);
       m.providerActor.mockReset().mockResolvedValue(owner);
       m.sendMail.mockReset().mockResolvedValue(undefined);
@@ -157,6 +165,8 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         await client.tourDeparture.deleteMany({ where: { tourId } });
         await client.tour.delete({ where: { id: tourId } });
       }
+      if (owner)
+        await client.adminAction.deleteMany({ where: { actorId: owner.id } });
       if (owner)
         await client.providerProfile.delete({
           where: { id: owner.provider.id },
@@ -421,6 +431,190 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         provider: { id: "another-provider" },
       });
       expect(await bookingsForAccount(true, false, 0)).toHaveLength(0);
+    });
+
+    it("cancels own reservation and emails only after commit", async () => {
+      const b = await reserve({ departureId, guests: 2 });
+      m.sendMail.mockReset().mockImplementation(async () => {
+        expect(
+          (await client.booking.findUniqueOrThrow({ where: { id: b.id } }))
+            .status,
+        ).toBe("CANCELLED");
+        expect(
+          (
+            await client.tourDeparture.findUniqueOrThrow({
+              where: { id: departureId },
+            })
+          ).reservedSeats,
+        ).toBe(0);
+      });
+      await cancelBooking(b.id);
+      expect((await myBooking(b.id))?.status).toBe("CANCELLED");
+      expect(
+        (await bookingsForAccount(true, false, 0)).find(
+          (row) => row.id === b.id,
+        )?.status,
+      ).toBe("CANCELLED");
+      expect(m.sendMail).toHaveBeenCalledTimes(2);
+      expect(m.sendMail.mock.calls[0][1]).toContain("cancelada");
+      expect(m.sendMail.mock.calls[1][2]).not.toContain("Reserva confirmada");
+    });
+    it("rejects another traveler's cancellation", async () => {
+      const b = await reserve({ departureId, guests: 2 });
+      m.actor.mockResolvedValue(other);
+      await expect(cancelBooking(b.id)).rejects.toThrow(
+        "Reserva no encontrada",
+      );
+      expect(
+        (
+          await client.tourDeparture.findUniqueOrThrow({
+            where: { id: departureId },
+          })
+        ).reservedSeats,
+      ).toBe(2);
+    });
+    it.each(["COMPLETED", "EXPIRED", "PENDING_PAYMENT"] as const)(
+      "rejects cancelling %s",
+      async (status) => {
+        const b = await reserve({ departureId, guests: 2 });
+        await client.booking.update({ where: { id: b.id }, data: { status } });
+        await expect(cancelBooking(b.id)).rejects.toThrow(
+          "no se puede cancelar",
+        );
+        expect(
+          (
+            await client.tourDeparture.findUniqueOrThrow({
+              where: { id: departureId },
+            })
+          ).reservedSeats,
+        ).toBe(2);
+      },
+    );
+    it("rejects cancelling a departure that has started", async () => {
+      const b = await reserve({ departureId, guests: 2 });
+      await client.tourDeparture.update({
+        where: { id: departureId },
+        data: { startsAt: new Date(Date.now() - 1000) },
+      });
+      await expect(cancelBooking(b.id)).rejects.toThrow("ya comenzó");
+    });
+    it("repeated and concurrent cancellation releases seats and emails exactly once", async () => {
+      const b = await reserve({ departureId, guests: 2 });
+      m.sendMail.mockClear();
+      await Promise.all([cancelBooking(b.id), cancelBooking(b.id)]);
+      await cancelBooking(b.id);
+      expect(
+        (
+          await client.tourDeparture.findUniqueOrThrow({
+            where: { id: departureId },
+          })
+        ).reservedSeats,
+      ).toBe(0);
+      expect(m.sendMail).toHaveBeenCalledTimes(2);
+      const replacement = await reserve({ departureId, guests: 6 });
+      expect(replacement.status).toBe("CONFIRMED");
+    });
+    it("rolls back cancelled status and released seats on failure", async () => {
+      const b = await reserve({ departureId, guests: 2 });
+      m.sendMail.mockClear();
+      abort = true;
+      await expect(cancelBooking(b.id)).rejects.toThrow("forced rollback");
+      abort = false;
+      expect(
+        (await client.booking.findUniqueOrThrow({ where: { id: b.id } }))
+          .status,
+      ).toBe("CONFIRMED");
+      expect(
+        (
+          await client.tourDeparture.findUniqueOrThrow({
+            where: { id: departureId },
+          })
+        ).reservedSeats,
+      ).toBe(2);
+      expect(m.sendMail).not.toHaveBeenCalled();
+    });
+    it("never makes reserved seats negative", async () => {
+      const b = await reserve({ departureId, guests: 2 });
+      await client.tourDeparture.update({
+        where: { id: departureId },
+        data: { reservedSeats: 1 },
+      });
+      await expect(cancelBooking(b.id)).rejects.toThrow("liberar los cupos");
+      expect(
+        (await client.booking.findUniqueOrThrow({ where: { id: b.id } }))
+          .status,
+      ).toBe("CONFIRMED");
+    });
+    it("SMTP failure cannot undo cancellation", async () => {
+      const b = await reserve({ departureId, guests: 2 });
+      m.sendMail.mockRejectedValue(new Error("SMTP offline"));
+      await expect(cancelBooking(b.id)).resolves.toMatchObject({
+        status: "CANCELLED",
+      });
+      expect(
+        (
+          await client.tourDeparture.findUniqueOrThrow({
+            where: { id: departureId },
+          })
+        ).reservedSeats,
+      ).toBe(0);
+    });
+    it("only admin can change payment settings", async () => {
+      m.admin.mockRejectedValue(new Error("ADMIN required"));
+      await expect(
+        savePaymentSettings({ onlinePaymentsEnabled: true }),
+      ).rejects.toThrow("ADMIN required");
+    });
+    it("persists payment intention with audit while bookings stay payment-free", async () => {
+      const original = await getPaymentCollectionState();
+      try {
+        await savePaymentSettings({ onlinePaymentsEnabled: false });
+        expect(await getPaymentCollectionState()).toMatchObject({
+          onlinePaymentsEnabled: false,
+          onlinePaymentsActive: false,
+        });
+        await savePaymentSettings({ onlinePaymentsEnabled: true });
+        expect(await getPaymentCollectionState()).toEqual({
+          onlinePaymentsEnabled: true,
+          paymentIntegrationReady: false,
+          onlinePaymentsActive: false,
+        });
+        expect(
+          await client.adminAction.findFirst({
+            where: {
+              actorId: owner.id,
+              action: "PAYMENT_SETTINGS_UPDATED",
+              note: { contains: "false → true" },
+            },
+          }),
+        ).not.toBeNull();
+        const b = await reserve({ departureId, guests: 2 });
+        expect(b.status).toBe("CONFIRMED");
+        expect(await client.payment.count({ where: { bookingId: b.id } })).toBe(
+          0,
+        );
+      } finally {
+        await savePaymentSettings({
+          onlinePaymentsEnabled: original.onlinePaymentsEnabled,
+        });
+      }
+    });
+    it("rolls back settings and audit together", async () => {
+      const original = await getPaymentCollectionState();
+      const count = await client.adminAction.count({
+        where: { actorId: owner.id },
+      });
+      abort = true;
+      await expect(
+        savePaymentSettings({
+          onlinePaymentsEnabled: !original.onlinePaymentsEnabled,
+        }),
+      ).rejects.toThrow("forced rollback");
+      abort = false;
+      expect(await getPaymentCollectionState()).toEqual(original);
+      expect(
+        await client.adminAction.count({ where: { actorId: owner.id } }),
+      ).toBe(count);
     });
   },
 );

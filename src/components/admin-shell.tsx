@@ -1,8 +1,12 @@
+import { cookies } from "next/headers";
+import { AdminTheme, AdminThemeToggle } from "./admin-theme";
+import { adminTheme } from "@/modules/admin/theme";
 import { FilePenLine } from "lucide-react";
 import { AdminSearch } from "./admin-search";
 import Link from "next/link";
 import Image from "next/image";
 import {
+  Settings,
   LayoutDashboard,
   ShieldCheck,
   Users,
@@ -17,8 +21,9 @@ const entries = [
   ["plans", "Planes", Map],
   ["users", "Usuarios", UserRound],
   ["content", "Contenido", FilePenLine],
+  ["settings", "Configuración", Settings],
 ] as const;
-export function AdminShell({
+export async function AdminShell({
   section,
   title,
   profile,
@@ -31,8 +36,11 @@ export function AdminShell({
   profile: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const theme = adminTheme(
+    (await cookies()).get("mappindo-admin-theme")?.value,
+  );
   return (
-    <div className={styles.shell}>
+    <AdminTheme initial={theme}>
       <aside className={styles.sidebar}>
         <Link
           className={styles.logo}
@@ -67,12 +75,13 @@ export function AdminShell({
             <h1>{title}</h1>
           </div>
           <AdminSearch initialQuery={query} key={query} />
+          <AdminThemeToggle />
           <Link href="/profile" aria-label="Mi perfil de administrador">
             {profile}
           </Link>
         </div>
         <div className={styles.content}>{children}</div>
       </div>
-    </div>
+    </AdminTheme>
   );
 }

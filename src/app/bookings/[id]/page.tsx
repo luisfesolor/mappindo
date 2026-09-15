@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CancelBooking } from "@/components/cancel-booking";
 import { notFound } from "next/navigation";
 import { signedInPage } from "@/modules/auth/page-access";
 import { myBooking } from "@/modules/bookings/queries";
@@ -29,6 +30,13 @@ export default async function Confirmation({
         </p>
       </header>
       <BookingDetails booking={booking} confirmation />
+      {booking.status === "CANCELLED" && (
+        <p role="status">Reserva cancelada. Tus cupos se han liberado.</p>
+      )}
+      {booking.status === "CONFIRMED" &&
+        booking.departure.startsAt > new Date() && (
+          <CancelBooking id={booking.id} name={booking.tour.name} />
+        )}
     </section>
   );
 }
