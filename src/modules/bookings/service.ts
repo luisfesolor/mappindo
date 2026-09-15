@@ -188,3 +188,48 @@ export async function reserve(input: unknown) {
   await notifyBooking(booking.id);
   return booking;
 }
+
+export async function cancelBooking(id: string) {
+  const user = await actor();
+  await limitActor(user.id, "cancel-booking", 12);
+  const result = await db().$transaction(async (tx) => {
+    const ref = await tx.booking.findFirst({
+      where: { id, userId: user.id },
+      select: { tourId: true, departureId: true },
+    });
+    if (!ref) throw new DomainError("Reserva no encontrada.", 404);
+    await lockTour(tx, ref.tourId);
+    await tx.$queryRaw`SELECT id FROM "TourDeparture" WHERE id = ${ref.departureId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${id} FOR UPDATE`;
+    const booking = await tx.booking.findFirst({
+      where: { id, userId: user.id },
+      include: { departure: true },
+    });
+    if (!booking) throw new DomainError("Reserva no encontrada.", 404);
+    // Retries acknowledge the existing result, without releasing seats or emailing twice.
+    if (booking.status === "CANCELLED") return { changed: false, id };
+    if (booking.status !== "CONFIRMED")
+      throw new DomainError("Esta reserva no se puede cancelar.", 409);
+    if (booking.departure.startsAt <= new Date())
+      throw new DomainError(
+        "La salida ya comenzó y no se puede cancelar.",
+        409,
+      );
+    const released = await tx.tourDeparture.updateMany({
+      where: {
+        id: booking.departureId,
+        reservedSeats: { gte: booking.guests },
+      },
+      data: { reservedSeats: { decrement: booking.guests } },
+    });
+    if (released.count !== 1)
+      throw new DomainError(
+        "No pudimos liberar los cupos. Contacta con Mappindo.",
+        409,
+      );
+    await tx.booking.update({ where: { id }, data: { status: "CANCELLED" } });
+    return { changed: true, id };
+  });
+  if (result.changed) await notifyBooking(id, "CANCELLED");
+  return { id, status: "CANCELLED" as const };
+}

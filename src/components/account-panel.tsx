@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { X, UserRound } from "lucide-react";
+import { X, UserRound, CalendarDays } from "lucide-react";
 import { ProviderAvatar } from "./provider-avatar";
 import { Logout } from "./logout";
 export function AccountPanel({
@@ -113,6 +113,7 @@ export function AccountPanel({
               Mi perfil
             </Link>
             <Link className="button secondary" href="/bookings" onClick={close}>
+              <CalendarDays size={18} aria-hidden="true" />
               Mis reservas
             </Link>
             <div className="account-exit">
