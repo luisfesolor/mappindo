@@ -84,6 +84,7 @@ export default async function Provider({
     <section id="tours" className="profile-section">
       <div className="section-title">
         <h2 className="profile-section-heading">Tus planes</h2>
+        <Link href="/provider/bookings">Reservas recibidas →</Link>
         <p>
           Guardar cambios devuelve el plan a borrador. Publícalo cuando esté
           listo.
@@ -155,7 +156,6 @@ export default async function Provider({
           >
             {editing ? "Ver mi perfil" : "Editar perfil"}
           </Link>
-
         </div>
       }
     >

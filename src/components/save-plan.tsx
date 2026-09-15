@@ -9,21 +9,29 @@ export function SavePlan({
   initialSaved,
   authenticated,
   prominent = false,
+  inline = false,
 }: {
   id: string;
   name: string;
   initialSaved: boolean;
   authenticated: boolean;
   prominent?: boolean;
+  inline?: boolean;
 }) {
   const [saved, setSaved] = useState(initialSaved),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const router = useRouter();
   return (
-    <div className={prominent ? "save-plan save-plan-prominent" : "save-plan"}>
+    <div
+      className={
+        prominent || inline ? "save-plan save-plan-prominent" : "save-plan"
+      }
+    >
       <button
-        className={prominent ? "save-primary" : "save-placeholder"}
+        className={
+          inline ? "secondary" : prominent ? "save-primary" : "save-placeholder"
+        }
         aria-label={`${saved ? "Quitar de guardados" : "Guardar plan"}: ${name}`}
         aria-pressed={saved}
         disabled={busy}
@@ -52,7 +60,8 @@ export function SavePlan({
         }}
       >
         <Heart size={20} fill={saved ? "currentColor" : "none"} />
-        {prominent && (saved ? "Quitar de guardados" : "Guardar este plan")}
+        {(prominent || inline) &&
+          (saved ? "Quitar de guardados" : "Guardar este plan")}
       </button>
       {message && (
         <div className="save-feedback" role="status">
