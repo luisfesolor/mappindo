@@ -1,3 +1,6 @@
+import { publicPlanReviews } from "@/modules/reviews/queries";
+import { ReviewSummary } from "@/components/review-summary";
+import { PublicReviews } from "@/components/public-reviews";
 import { BookingSelector } from "@/components/booking-selector";
 import { availableDepartures } from "@/modules/bookings/queries";
 import { HostType, IdentityStatus } from "@/components/host-status";
@@ -51,9 +54,10 @@ export default async function Detail({ params }: Props) {
   const { city, slug } = await params;
   const t = await publicTour(city, slug);
   if (!t) notFound();
-  const [saved, departures] = await Promise.all([
+  const [saved, departures, reviews] = await Promise.all([
     savedPlans(),
     availableDepartures(t.id, t.minGuests),
+    publicPlanReviews(t.id),
   ]);
   return (
     <section className="wrap plan-detail">
@@ -65,6 +69,7 @@ export default async function Detail({ params }: Props) {
         {t.area || t.city} · {t.city} · {approximateDuration(t.durationMinutes)}
       </p>
       <h1>{t.name}</h1>
+      <ReviewSummary {...reviews.reputation} />
       <p>
         <ProviderAvatar
           name={t.provider.displayName}
@@ -140,6 +145,7 @@ export default async function Detail({ params }: Props) {
                 <p style={{ whiteSpace: "pre-line" }}>{text}</p>
               </section>
             ))}
+          <PublicReviews rows={reviews.rows} />
         </div>
         <aside className="plan-summary" aria-label="Precio y datos del plan">
           <p className="summary-price">${t.priceCop.toLocaleString("es-CO")}</p>

@@ -1,3 +1,5 @@
+import { CompleteBooking } from "./complete-booking";
+import { canReview } from "@/modules/reviews/domain";
 import Link from "next/link";
 import { Photo } from "./photo";
 import { tourPhoto } from "@/modules/tours/presentation";
@@ -97,13 +99,26 @@ export function BookingDetails({
           Ver plan
         </Link>
         {!traveler && !confirmation && (
-          <Link href={`/bookings/${b.id}`}>Ver reserva</Link>
+          <Link
+            href={`/bookings/${b.id}${canReview(b) || b.review ? "#review" : ""}`}
+          >
+            {b.review
+              ? "Reseña enviada"
+              : canReview(b)
+                ? "Dejar una reseña"
+                : "Ver reserva"}
+          </Link>
         )}
         {traveler && (
           <Link href={`/provider/experiences/${b.tourId}/departures`}>
             Fechas y cupos
           </Link>
         )}
+        {traveler &&
+          b.status === "CONFIRMED" &&
+          b.departure.startsAt <= new Date() && (
+            <CompleteBooking id={b.id} name={b.tour.name} />
+          )}
       </div>
     </article>
   );

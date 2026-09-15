@@ -1,3 +1,4 @@
+import { AdminReviews } from "@/components/admin-reviews";
 import { AdminPaymentSettings } from "@/components/admin-payment-settings";
 import { getPaymentCollectionState } from "@/modules/payments/settings";
 import { AdminHomeContent } from "@/components/admin-home-content";
@@ -32,6 +33,7 @@ export const metadata = {
   robots: { index: false, follow: false, noarchive: true },
 };
 const sections = {
+  reviews: "Reseñas",
   settings: "Configuración",
   summary: "Resumen",
   content: "Contenido",
@@ -127,7 +129,9 @@ export default async function Admin({
     `/admin?${new URLSearchParams({ section: s, filter: f, page: String(p) })}`;
   let content;
   let hasNext = false;
-  if (section === "settings") {
+  if (section === "reviews") {
+    content = <AdminReviews filter={filter} page={Math.floor(page)} />;
+  } else if (section === "settings") {
     content = (
       <>
         <nav className={styles.nav} aria-label="Configuración">
@@ -849,6 +853,7 @@ export default async function Admin({
         section !== "summary" &&
         section !== "content" &&
         section !== "settings" &&
+        section !== "reviews" &&
         !id && (
           <nav className={styles.nav} aria-label="Paginación">
             {page > 1 && (

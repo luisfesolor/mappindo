@@ -233,3 +233,36 @@ export async function cancelBooking(id: string) {
   if (result.changed) await notifyBooking(id, "CANCELLED");
   return { id, status: "CANCELLED" as const };
 }
+export async function completeBooking(id: string) {
+  const user = await providerActor();
+  await limitActor(user.id, "complete-booking", 30);
+  return db().$transaction(async (tx) => {
+    const ref = await tx.booking.findFirst({
+      where: { id, tour: { providerId: user.provider!.id } },
+      select: { tourId: true, departureId: true },
+    });
+    if (!ref) throw new DomainError("Reserva no encontrada.", 404);
+    await lockTour(tx, ref.tourId);
+    await tx.$queryRaw`SELECT id FROM "TourDeparture" WHERE id = ${ref.departureId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${id} FOR UPDATE`;
+    const b = await tx.booking.findFirst({
+      where: { id, tour: { providerId: user.provider!.id } },
+      include: { departure: true },
+    });
+    if (!b) throw new DomainError("Reserva no encontrada.", 404);
+    if (b.status === "COMPLETED" && b.completedAt)
+      return { id, status: b.status, completedAt: b.completedAt };
+    if (b.status !== "CONFIRMED")
+      throw new DomainError(
+        "Esta reserva no se puede marcar como realizada.",
+        409,
+      );
+    if (b.departure.startsAt > new Date())
+      throw new DomainError("La salida todavía no ha comenzado.", 409);
+    return tx.booking.update({
+      where: { id },
+      data: { status: "COMPLETED", completedAt: new Date() },
+      select: { id: true, status: true, completedAt: true },
+    });
+  });
+}

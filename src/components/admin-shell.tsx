@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Settings,
+  Star,
   LayoutDashboard,
   ShieldCheck,
   Users,
@@ -21,6 +22,7 @@ const entries = [
   ["plans", "Planes", Map],
   ["users", "Usuarios", UserRound],
   ["content", "Contenido", FilePenLine],
+  ["reviews", "Reseñas", Star],
   ["settings", "Configuración", Settings],
 ] as const;
 export async function AdminShell({
