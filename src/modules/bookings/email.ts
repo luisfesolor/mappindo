@@ -31,6 +31,7 @@ export async function notifyBooking(
           ? "Reserva cancelada · Mappindo"
           : "Reserva confirmada · Mappindo",
         `${details}\n${cancelled ? "Reserva cancelada. Tus cupos se han liberado." : "Reserva confirmada."} No se ha realizado ningún cobro online.\n\n${process.env.APP_ORIGIN}/bookings/${b.id}`,
+        { label: "Ver mi reserva", url: `${process.env.APP_ORIGIN}/bookings/${b.id}` },
       ),
       sendMail(
         b.tour.provider.user.email,
@@ -38,6 +39,7 @@ export async function notifyBooking(
           ? "Cancelación de reserva · Mappindo"
           : "Nueva reserva · Mappindo",
         `${details}\n${cancelled ? "Reserva cancelada. Los cupos vuelven a estar disponibles." : "Reserva confirmada."} No se ha realizado ningún cobro online.\n\n${process.env.APP_ORIGIN}/provider/bookings`,
+        { label: "Ver reservas de mis planes", url: `${process.env.APP_ORIGIN}/provider/bookings` },
       ),
     ]);
     if (results.some((r) => r.status === "rejected"))

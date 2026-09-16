@@ -26,6 +26,7 @@ if (publicImageOrigin) {
 }
 const config: NextConfig = {
   outputFileTracingIncludes: {
+    "/*": ["./public/brand/logo-email.png"],
     "/api/maps/worker/*": [
       "./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs",
       "./node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs",

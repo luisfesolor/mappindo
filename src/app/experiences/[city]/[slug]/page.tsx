@@ -5,9 +5,11 @@ import { BookingSelector } from "@/components/booking-selector";
 import { availableDepartures } from "@/modules/bookings/queries";
 import { HostType, IdentityStatus } from "@/components/host-status";
 import { PublicRoute } from "@/components/public-route";
+import { AccentEnding } from "@/components/accent-dot";
 import { publicProviderType } from "@/modules/providers/public-type";
 import {
   ArrowLeft,
+  ArrowRight,
   Compass,
   MapPin,
   Clock,
@@ -67,7 +69,7 @@ export default async function Detail({ params }: Props) {
       <p className="eyebrow">
         {t.area || t.city} · {t.city} · {approximateDuration(t.durationMinutes)}
       </p>
-      <h1>{t.name}</h1>
+      <h1><AccentEnding text={t.name} /></h1>
       <ReviewSummary {...reviews.reputation} />
       <p>
         <ProviderAvatar
@@ -205,7 +207,7 @@ export default async function Detail({ params }: Props) {
             Guarda este plan para volver a consultarlo.
           </p>
           <Link className="summary-host" href={`/hosts/${t.provider.id}`}>
-            Conoce a tu anfitrión →
+            Conoce a tu anfitrión <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </aside>
       </div>

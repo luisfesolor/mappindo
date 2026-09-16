@@ -6,10 +6,11 @@ import { Language } from "@/components/languages";
 it.each(["es", "en", "de", "fr", "it", "pt"])(
   "uses supplied %s asset",
   (code) => {
-    expect(existsSync("public/languages/lang-" + code + ".png")).toBe(true);
-    expect(renderToStaticMarkup(createElement(Language, { code }))).toContain(
-      "lang-" + code + ".png",
-    );
+    expect(existsSync("public/languages/" + code + ".svg")).toBe(true);
+    const markup = renderToStaticMarkup(createElement(Language, { code }));
+    expect(markup).toContain("/languages/" + code + ".svg");
+    expect(markup).toContain(`<span class="language-code">${code.toUpperCase()}</span>`);
+    expect(markup).not.toContain(".png");
   },
 );
 it("unknown language uses text without a wrong flag", () =>

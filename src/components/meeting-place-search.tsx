@@ -3,14 +3,17 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { MapPlace } from "@/modules/maps/types";
 import { fetchPlaces } from "@/modules/maps/client-search";
 import styles from "./plan-studio.module.css";
+import { CheckCircle2 } from "lucide-react";
 export function MeetingPlaceSearch({
   city,
   disabled,
   onSelect,
+  confirmed = "",
 }: {
   city: string;
   disabled: boolean;
   onSelect: (place: MapPlace) => void;
+  confirmed?: string;
 }) {
   const id = useId();
   const [query, setQuery] = useState("");
@@ -65,7 +68,20 @@ export function MeetingPlaceSearch({
         if (!e.currentTarget.contains(e.relatedTarget)) close();
       }}
     >
-      <label htmlFor={id}>Buscar un lugar · {city}</label>
+      {confirmed && (
+        <div className={styles.confirmedPlace} role="status">
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <span>
+            <strong>{confirmed}</strong>
+            <small>
+              Ubicación fijada en el mapa. Guarda el plan para conservarla.
+            </small>
+          </span>
+        </div>
+      )}
+      <label htmlFor={id}>
+        {confirmed ? "Cambiar lugar" : "Buscar un lugar"} · {city}
+      </label>
       <div className={styles.placeAnchor}>
         <input
           id={id}
@@ -78,9 +94,9 @@ export function MeetingPlaceSearch({
             open && active >= 0 ? `${id}-${active}` : undefined
           }
           aria-describedby={`${id}-help`}
-          placeholder="Ej. Plaza, museo o dirección"
+          placeholder={confirmed || "Ej. Plaza, museo o dirección"}
           maxLength={120}
-          value={query}
+          value={open ? query : confirmed || query}
           disabled={disabled}
           onChange={(e) => {
             controller.current?.abort();
@@ -91,8 +107,12 @@ export function MeetingPlaceSearch({
             setState(e.target.value.trim().length >= 3 ? "loading" : "idle");
           }}
           onFocus={() => {
-            setOpen(true);
-            if (!open && query.trim().length >= 3) setState("loading");
+            // Retain the confirmed value until the user actually starts replacing it.
+            // Focusing alone must not clear the place or issue another geocoder call.
+            if (!confirmed) {
+              setOpen(true);
+              if (!open && query.trim().length >= 3) setState("loading");
+            }
           }}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
@@ -132,6 +152,7 @@ export function MeetingPlaceSearch({
             <li key={`${place.id}-${i}`} role="presentation">
               <button
                 type="button"
+                className={styles.placeResult}
                 role="option"
                 id={`${id}-${i}`}
                 tabIndex={-1}

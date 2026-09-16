@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { signedInPage } from "@/modules/auth/page-access";
 import { db } from "@/lib/db";
 import { avatarSelect } from "@/modules/auth/avatars";
@@ -25,19 +26,29 @@ export default async function Saved() {
           <h1>Tus planes guardados</h1>
         </div>
       </div>
-      {plans.length ? (
-        <div className="discovery-grid">
-          {plans.map((t) => (
-            <TourCard key={t.id} tour={t} />
-          ))}
-        </div>
-      ) : (
-        <div className="empty">
-          <p>Aún no tienes planes guardados disponibles.</p>
-          <Link href="/">Descubrir planes</Link>
-        </div>
-      )}
-      <aside className="saved-continuation"><h2>Todavía queda ciudad.</h2><Link href="/">Sigue explorando planes →</Link></aside>
+      <div className={plans.length === 1 ? "saved-single" : undefined}>
+        {plans.length ? (
+          <div className="discovery-grid">
+            {plans.map((t) => (
+              <TourCard key={t.id} tour={t} />
+            ))}
+          </div>
+        ) : (
+          <div className="empty">
+            <p>Aún no tienes planes guardados disponibles.</p>
+            <Link href="/">
+              Descubrir planes <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+        <aside className="saved-continuation">
+          <h2>Todavía queda ciudad.</h2>
+          <p>Descubre más planes creados por quienes conocen la ciudad.</p>
+          <Link href="/">
+            Seguir explorando planes <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </aside>
+      </div>
     </section>
   );
 }

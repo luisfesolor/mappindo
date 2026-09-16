@@ -17,12 +17,12 @@ import {
 } from "lucide-react";
 import styles from "@/app/admin/admin.module.css";
 const entries = [
-  ["summary", "Resumen", LayoutDashboard],
+  ["summary", "Dashboard", LayoutDashboard],
   ["verifications", "Verificaciones", ShieldCheck],
   ["providers", "Guías y anfitriones", Users],
   ["plans", "Planes", Map],
   ["users", "Usuarios", UserRound],
-  ["content", "Contenido", FilePenLine],
+  ["content", "CMS & Ads", FilePenLine],
   ["reviews", "Reseñas", Star],
   ["bookings", "Reservas", CalendarCheck],
   ["settings", "Configuración", Settings],
@@ -52,7 +52,15 @@ export async function AdminShell({
           aria-label="Mappindo · volver al sitio"
         >
           <Image
+            className={styles.logoDark}
             src="/brand/logo-admin.svg"
+            width={160}
+            height={48}
+            alt="Mappindo"
+          />
+          <Image
+            className={styles.logoLight}
+            src="/brand/mappindo-logo-primary.svg"
             width={160}
             height={48}
             alt="Mappindo"

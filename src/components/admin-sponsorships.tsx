@@ -268,10 +268,15 @@ export function AdminSponsorships({
                 </p>
               </div>
               <div className={styles.cmsActions}>
-                <button disabled={disabled} onClick={() => edit(c)}>
+                <button
+                  className="secondary"
+                  disabled={disabled}
+                  onClick={() => edit(c)}
+                >
                   Editar
                 </button>
                 <button
+                  className="secondary"
                   disabled={
                     disabled || c.status === "PAUSED" || c.status === "ENDED"
                   }

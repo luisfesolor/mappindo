@@ -1,8 +1,9 @@
+import { CreatePlanCTA } from "@/components/create-plan-cta";
 import { hasUploadedProfilePhoto } from "@/modules/auth/profile-photo";
 import { CoverPicker } from "@/components/cover-picker";
 import { profileCover } from "@/modules/tours/presentation";
 import { OwnerPlanActions } from "@/components/owner-plan-actions";
-import { ImageIcon, Pencil, ShieldCheck, Route } from "lucide-react";
+import { ArrowRight, ImageIcon, Pencil, ShieldCheck, Route } from "lucide-react";
 import { categoryLabels } from "@/modules/tours/categories";
 import Link from "next/link";
 import { providerPage } from "@/modules/auth/page-access";
@@ -84,7 +85,7 @@ export default async function Provider({
     <section id="tours" className="profile-section">
       <div className="section-title">
         <h2 className="profile-section-heading">Tus planes</h2>
-        <Link href="/provider/bookings">Reservas recibidas →</Link>
+        <Link className="text-action" href="/provider/bookings">Reservas recibidas <ArrowRight size={18} aria-hidden="true" /></Link>
         <p>
           Guardar cambios devuelve el plan a borrador. Publícalo cuando esté
           listo.
@@ -131,9 +132,7 @@ export default async function Provider({
             Aún no has creado planes. Define el recorrido, precio y capacidad;
             puedes guardarlo antes de publicar.
           </p>
-          <Link className="button" href="/provider/experiences/new">
-            Crear mi primer plan
-          </Link>
+          <CreatePlanCTA />
         </div>
       )}
     </section>
@@ -210,7 +209,7 @@ export default async function Provider({
                 {pending.label}
               </Link>
             ) : (
-              <Link href={`/hosts/${p.id}`}>Ver perfil público →</Link>
+              <Link className="text-action" href={`/hosts/${p.id}`}>Ver perfil público <ArrowRight size={18} aria-hidden="true" /></Link>
             )}
           </aside>
           <div className="profile-sections">

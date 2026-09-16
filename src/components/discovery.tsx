@@ -1,3 +1,4 @@
+import { CreatePlanCTA } from "./create-plan-cta";
 import { AccentEnding } from "./accent-dot";
 import { HomeSponsors } from "./home-sponsors";
 import { cityOptions } from "@/modules/tours/wizard";
@@ -9,7 +10,8 @@ import { FeaturedPlans } from "./featured-plans";
 import { CategoryStrip } from "./category-strip";
 import Link from "next/link";
 import {
-  ArrowUpRight,
+  Plus,
+  ArrowDown,
   MapPin,
   Search,
   Compass,
@@ -55,7 +57,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
     return "/?" + s.toString();
   }
   return (
-    <div className="discovery">
+    <div className="discovery sponsored-feature">
       <section className="discovery-intro">
         <p className="eyebrow">
           <MapPin size={15} />
@@ -71,7 +73,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
             </p>
           </div>
           <a className="intro-note" href={copy.ctaHref}>
-            {copy.ctaLabel} <ArrowUpRight size={20} />
+            {copy.ctaLabel} <ArrowDown size={18} aria-hidden="true" />
           </a>
         </div>
       </section>
@@ -94,8 +96,9 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
           <CitySearchInput key={destination} initialQuery={destination} cities={[...cities, ...cityOptions]} />
         </label>
         <input type="hidden" name="category" value={category} />
+        <input type="hidden" name="sort" value={sort} />
         <button>
-          Buscar planes <ArrowUpRight size={18} />
+          Buscar planes
         </button>
       </form>
       <CategoryStrip>
@@ -122,7 +125,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
           );
         })}
       </CategoryStrip>
-      <div className="sponsored-feature">
+      <div className="sponsored-content">
       <HomeSponsors />
       <FeaturedPlans
         key={featured.map((plan) => plan.id).join(":") || "create-plan-promo"}
@@ -150,6 +153,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
               <select name="sort" defaultValue={sort}>
                 {q && <option value="relevance">Más relevantes</option>}
                 <option value="recent">Más recientes</option>
+                <option value="rated">Mejores rankeados</option>
                 <option value="price">Menor precio</option>
               </select>
             </label>
@@ -184,7 +188,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
               {q || destination || category
                 ? "Ver todos los planes"
                 : "Comparte tu primer recorrido"}{" "}
-              →
+              {q || destination || category ? <Compass size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
             </Link>
           </div>
         )}
@@ -195,9 +199,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
           <h2><AccentEnding text={copy.creatorHeading}/></h2>
           <p>{copy.creatorText}</p>
         </div>
-        <Link className="button create-plan-cta" href={copy.creatorHref}>
-          {copy.creatorLabel} <ArrowUpRight size={18} />
-        </Link>
+        <CreatePlanCTA href={copy.creatorHref} />
       </aside>}
       </div>
     </div>

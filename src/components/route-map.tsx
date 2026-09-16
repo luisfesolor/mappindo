@@ -92,6 +92,9 @@ export function RouteMap({
     void import("maplibre-gl")
       .then(({ Map, Marker, setWorkerUrl }) => {
         if (cancelled || !container.current) return;
+        const palette = getComputedStyle(container.current);
+        const routeColor = palette.getPropertyValue("--brand-cyan").trim();
+        const routeCasing = palette.getPropertyValue("--brand-ink").trim();
         const points = stops
           .map((stop, index) => ({ ...stop, number: index + 1 }))
           .filter(
@@ -188,7 +191,7 @@ export function RouteMap({
                 source: "route",
                 layout: { "line-cap": "round", "line-join": "round" },
                 paint: {
-                  "line-color": "#123D38",
+                  "line-color": routeCasing,
                   "line-width": 8,
                   "line-opacity": routeRef.current ? 1 : 0,
                 },
@@ -199,7 +202,7 @@ export function RouteMap({
               source: "route",
               layout: { "line-cap": "round", "line-join": "round" },
               paint: {
-                "line-color": publicMode ? "#00BDCA" : "#007C79",
+                "line-color": routeColor,
                 "line-width": publicMode ? 5 : 3,
                 "line-dasharray":
                   publicMode && routeRef.current ? [1, 0] : [2, 2],

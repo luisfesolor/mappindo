@@ -129,7 +129,7 @@ export function BookingSelector({
           {error}
         </p>
       )}
-      <button disabled={busy || guests < minGuests || guests > limit}>
+      <button className="primary-action" disabled={busy || guests < minGuests || guests > limit}>
         {busy
           ? "Confirmando…"
           : authenticated

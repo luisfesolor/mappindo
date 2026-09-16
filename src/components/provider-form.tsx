@@ -23,7 +23,7 @@ export function ProviderForm({
   const [busy, setBusy] = useState(false);
   return (
     <form
-      className="stack panel"
+      className="stack panel provider-details-form"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -54,51 +54,58 @@ export function ProviderForm({
         }
       }}
     >
-      <label>
-        Nombre público
-        <input
-          name="displayName"
-          required
-          defaultValue={initial?.displayName}
-          minLength={2}
-          maxLength={80}
-        />
-      </label>
+      <fieldset className="profile-form-group">
+        <legend>Tu identidad local</legend>
+        <p>Así te conocerán los viajeros.</p>
+        <label>
+          Nombre público
+          <input
+            name="displayName"
+            required
+            defaultValue={initial?.displayName}
+            minLength={2}
+            maxLength={80}
+          />
+        </label>
 
-      <label>
-        Ciudad
-        <input
-          name="city"
-          required
-          defaultValue={initial?.city}
-          maxLength={100}
-        />
-      </label>
-      <label>
-        Tipo de perfil
-        <select
-          name="type"
-          defaultValue={initial?.type ?? "LOCAL_HOST"}
-          disabled={Boolean(initial)}
-        >
-          <option value="LOCAL_HOST">Anfitrión local</option>
-          <option value="PROFESSIONAL_GUIDE">Guía profesional</option>
-        </select>
-        {initial && (
-          <>
-            <input type="hidden" name="type" value={initial.type} />
-            <small>
-              Para cambiar tu tipo de perfil, solicita una revisión al equipo de
-              Mappindo.
-            </small>
-          </>
-        )}
-      </label>
-      <label>
-        Cuéntanos sobre ti · opcional
-        <textarea name="bio" maxLength={2000} defaultValue={initial?.bio} />
-      </label>
-      <fieldset>
+        <label>
+          Ciudad
+          <input
+            name="city"
+            required
+            defaultValue={initial?.city}
+            maxLength={100}
+          />
+        </label>
+        <label>
+          Tipo de perfil
+          <select
+            name="type"
+            defaultValue={initial?.type ?? "LOCAL_HOST"}
+            disabled={Boolean(initial)}
+          >
+            <option value="LOCAL_HOST">Anfitrión local</option>
+            <option value="PROFESSIONAL_GUIDE">Guía profesional</option>
+          </select>
+          {initial && (
+            <>
+              <input type="hidden" name="type" value={initial.type} />
+              <small>
+                Para cambiar tu tipo de perfil, solicita una revisión al equipo
+                de Mappindo.
+              </small>
+            </>
+          )}
+        </label>
+      </fieldset>
+      <fieldset className="profile-form-group">
+        <legend>Lo que te hace único</legend>
+        <label>
+          Cuéntanos sobre ti · opcional
+          <textarea name="bio" maxLength={2000} defaultValue={initial?.bio} />
+        </label>
+      </fieldset>
+      <fieldset className="profile-form-group">
         <legend>Idiomas que manejas</legend>
         {languages.map((l) => (
           <label className="inline" key={l}>

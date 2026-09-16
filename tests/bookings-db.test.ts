@@ -5,6 +5,7 @@ import {
 } from "@/modules/bookings/admin-query";
 import {
   rankedHostReputations,
+  hostSuggestions,
   publicHosts,
 } from "@/modules/providers/catalog";
 import { createReview, moderateReview } from "@/modules/reviews/service";
@@ -953,6 +954,49 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         }),
       ).rejects.toThrow();
       expect(await client.review.count({ where: { bookingId: b.id } })).toBe(0);
+    });
+    it("catalog and autocomplete fold accents, decomposed marks and common equivalents identically", async () => {
+      const previous = await client.providerProfile.findUniqueOrThrow({
+        where: { id: owner.provider.id },
+      });
+      try {
+        for (const [source, query] of [
+          ["Martín", "Martin"],
+          ["José", "JOSE"],
+          ["Muñoz", "Munoz"],
+          ["Díaz", "Diaz"],
+          ["Jose\u0301", "José"],
+          ["Søren", "Soren"],
+          ["Straße", "Strasse"],
+          ["O’Neil", "O'Neil"],
+          ["Jean–Luc", "Jean-Luc"],
+          ["Œdipe", "Oedipe"],
+        ]) {
+          const displayName = source + " " + owner.provider.id;
+          await client.providerProfile.update({
+            where: { id: owner.provider.id },
+            data: { displayName },
+          });
+          const input = "  " + query + " " + owner.provider.id + "  ";
+          expect((await rankedHostReputations(input)).map((h) => h.id)).toEqual(
+            [owner.provider.id],
+          );
+          expect((await hostSuggestions(input)).map((h) => h.id)).toEqual([
+            owner.provider.id,
+          ]);
+          expect((await hostSuggestions(input))[0].displayName).toBe(
+            displayName,
+          );
+        }
+        expect(await hostSuggestions("missing-" + owner.provider.id)).toEqual(
+          [],
+        );
+      } finally {
+        await client.providerProfile.update({
+          where: { id: owner.provider.id },
+          data: { displayName: previous.displayName },
+        });
+      }
     });
     it("host catalog searches only names with trim and case folding and retains unreviewed hosts", async () => {
       const displayName = `Catálogo ${owner.provider.id}`;

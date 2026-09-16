@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { CreatePlanCTA } from "./create-plan-cta";
+import { ArrowRight } from "lucide-react";
 import { Photo } from "./photo";
 
 type FeaturedPlan = {
@@ -158,9 +159,7 @@ export function FeaturedPlans({ plans }: { plans: FeaturedPlan[] }) {
                   <span className="featured-title-dot">.</span>
                 </h2>
                 <p>{isPromo ? "Define las paradas, el precio y el tamaño del grupo." : `Un recorrido con ${plan.host}.`}</p>
-                <Link className="button secondary" href={plan.href}>
-                  {isPromo ? "Crear mi primer plan" : "Conoce este plan"} <ArrowUpRight size={18} />
-                </Link>
+                {isPromo ? <CreatePlanCTA /> : <Link className="button secondary" href={plan.href}>Conoce este plan <ArrowRight size={18} aria-hidden="true" /></Link>}
               </div>
             </article>
           ))}

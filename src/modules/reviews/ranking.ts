@@ -7,7 +7,10 @@ export type HostReputation = {
   count: number;
   publishedPlans: number;
 };
-export function weightedRating(host: HostReputation, globalAverage: number) {
+export function weightedRating(
+  host: Pick<HostReputation, "count" | "average">,
+  globalAverage: number,
+) {
   return host.count && host.average !== null
     ? (host.count * host.average + REPUTATION_PRIOR * globalAverage) /
         (host.count + REPUTATION_PRIOR)

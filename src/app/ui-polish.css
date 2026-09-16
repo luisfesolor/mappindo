@@ -1,0 +1,482 @@
+/* Public MVP system: shared controls, editorial rhythm and trust cards. */
+.button.secondary,
+button.secondary {
+  border-color: var(--border);
+  color: var(--action);
+}
+.button.secondary:hover,
+button.secondary:hover {
+  background: var(--pale);
+  border-color: var(--action);
+}
+.button.ghost,
+button.ghost {
+  background: transparent;
+  color: var(--action);
+  border-color: transparent;
+}
+.button.ghost:hover,
+button.ghost:hover {
+  background: var(--pale);
+}
+button:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+}
+button:active:not(:disabled),
+.button:active {
+  filter: brightness(0.96);
+}
+button > svg,
+.button > svg {
+  flex-shrink: 0;
+}
+.icon-button {
+  width: var(--control-height);
+  padding: 10px;
+}
+.button.destructive,
+button.destructive {
+  background: var(--danger-pale);
+  color: var(--danger);
+  border-color: currentColor;
+}
+
+.discovery-search {
+  box-shadow: var(--shadow-card);
+  border-color: var(--border);
+}
+.discovery-search:focus-within {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px var(--cyan-halo-soft);
+}
+.category-chips a.selected {
+  box-shadow: none;
+}
+.results-heading {
+  align-items: center;
+  gap: 20px;
+}
+.sort-form select,
+.sort-form .secondary {
+  min-height: 44px;
+  font-size: 13px;
+}
+.tour-card {
+  padding: 12px;
+  border: 1px solid var(--neutral-border);
+  border-radius: var(--radius-card);
+  background: white;
+  transition:
+    border-color var(--motion-normal),
+    box-shadow var(--motion-normal);
+}
+.tour-card .card-visual .photo {
+  border-radius: calc(var(--radius-card) - 4px);
+  overflow: hidden;
+}
+.tour-card:hover {
+  border-color: var(--cyan-border);
+  box-shadow: 0 0 18px #00cbd30d, 0 3px 10px #142b2906;
+}
+.host-card {
+  box-shadow: var(--shadow-card);
+}
+.host-card-footer {
+  border-top: var(--narrative-divider);
+}
+.host-about,
+.public-host .host-section-heading {
+  border-top: var(--narrative-divider);
+}
+.host-language-block {
+  border-left: var(--narrative-divider);
+}
+.plan-story > section {
+  border-bottom: var(--narrative-divider);
+}
+.host-search-input {
+  flex: 1 1 300px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+  color: var(--action);
+}
+.host-search-input input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.host-search-input input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.host-search-input .search-suggestions {
+  top: calc(100% + 12px);
+}
+
+/* Reuse the plan summary's quiet premium surface for personal profile cards. */
+.profile-summary.next-steps,
+.verification-card,
+.provider-details-form {
+  background: var(--card-wash);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.profile-summary.next-steps {
+  border-top: 3px solid var(--action);
+  padding: 24px;
+}
+.profile-summary.next-steps progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--action);
+}
+.profile-summary.next-steps li {
+  padding-block: 12px;
+  line-height: 1.6;
+  border-bottom: 1px solid var(--border);
+}
+.profile-summary.next-steps li > span {
+  color: var(--action);
+}
+.profile-section > .section-title {
+  margin-bottom: 24px;
+}
+.verification-card {
+  padding: 24px;
+}
+.verification-card h3 {
+  font-size: 18px;
+}
+.verification-card ul {
+  padding-left: 20px;
+  font-size: 14px;
+}
+.provider-details-form {
+  gap: 24px;
+}
+.profile-form-group {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 24px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.profile-form-group:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.profile-form-group legend {
+  font-size: 18px;
+  font-weight: 700;
+  padding: 0 0 10px;
+}
+.profile-form-group p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0;
+}
+.provider-details-form > button {
+  align-self: start;
+  justify-self: start;
+}
+.account-navigation > .button,
+.account-navigation .account-exit > button {
+  min-height: 56px;
+  gap: 14px;
+  font-size: 15px;
+  line-height: 1.4;
+  padding-block: 16px;
+}
+.account-navigation > .button[aria-current="page"] {
+  background: var(--cyan-soft);
+  color: var(--cyan-strong);
+  box-shadow: none;
+}
+.account-navigation > .button:focus-visible,
+.account-navigation .account-exit > button:focus-visible {
+  outline: 2px solid var(--cyan-focus);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.account-navigation svg {
+  width: 19px;
+  height: 19px;
+  color: var(--action);
+  stroke-width: 1.8;
+}
+.account-panel-top button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .create-plan-cta::after {
+    animation: none !important;
+  }
+  .tour-card {
+    transition: none;
+  }
+}
+
+/* One focus boundary per search; native controls keep their separate focus. */
+.discovery-search input:focus,
+.discovery-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-color: transparent;
+}
+.account-navigation > .button + .button {
+  border-top: 1px solid var(--border);
+}
+.public-host .host-section-heading {
+  padding-top: var(--profile-divider-space);
+  margin-bottom: 24px;
+}
+.public-host .host-about {
+  padding-block: var(--profile-divider-space);
+  border-bottom: var(--narrative-divider);
+}
+.public-host .profile-nav {
+  margin-block: 0;
+  padding-block: 8px;
+  height: auto;
+  min-height: 64px;
+}
+.saved-continuation {
+  padding-block: 28px;
+  margin-top: 40px;
+}
+.saved-continuation h2 {
+  margin-top: 0;
+}
+.provider-details-form {
+  background: white;
+  box-shadow: none;
+}
+.verification-card {
+  background: var(--surface);
+  box-shadow: none;
+}
+
+@media (min-width: 1600px) and (min-height: 600px) {
+  .discovery .sponsor-rail-track {
+    top: 16px;
+    bottom: 28px;
+  }
+}
+
+.provider-details-form input[type="checkbox"] {
+  accent-color: var(--action);
+}
+@media (max-width: 760px) {
+  .host-language-block {
+    border-left: 0;
+  }
+}
+
+/* One filled action family; local outline/icon controls retain their own surface. */
+:is(button, a).primary-action,
+button:not([class]):not([data-tone]),
+a.button:not(.secondary):not(.ghost):not(.destructive),
+.save-plan-prominent .save-primary {
+  background: var(--button-fill);
+  color: var(--button-ink);
+  border-color: var(--button-border);
+  box-shadow: var(--button-shadow);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
+  transition:
+    background-position 550ms var(--ease-standard),
+    box-shadow 350ms var(--ease-standard),
+    filter 200ms var(--ease-standard);
+}
+:is(button, a).primary-action:hover:not(:disabled),
+button:not([class]):not([data-tone]):hover:not(:disabled),
+a.button:not(.secondary):not(.ghost):not(.destructive):hover:not(:disabled),
+.save-plan-prominent .save-primary:hover:not(:disabled) {
+  background: var(--button-fill-hover);
+  color: var(--button-ink);
+  box-shadow: var(--button-shadow-hover);
+  background-size: 160% 100%;
+  background-position: 100% 50%;
+}
+:is(button, a).primary-action:active:not(:disabled),
+button:not([class]):not([data-tone]):active:not(:disabled),
+a.button:not(.secondary):not(.ghost):not(.destructive):active:not(:disabled),
+.save-plan-prominent .save-primary:active:not(:disabled) {
+  background: var(--button-fill-pressed);
+  background-size: 160% 100%;
+  background-position: 70% 50%;
+  box-shadow: none;
+  filter: brightness(0.97);
+}
+:is(button, a).primary-action:focus-visible,
+button:not([class]):not([data-tone]):focus-visible,
+a.button:not(.secondary):not(.ghost):not(.destructive):focus-visible,
+.save-plan-prominent .save-primary:focus-visible {
+  outline: 2px solid var(--cyan-focus);
+  outline-offset: 3px;
+}
+:is(button, a).primary-action:disabled,
+button:not([class]):disabled {
+  background: var(--neutral-surface);
+  color: var(--neutral-text);
+  border-color: var(--neutral-border);
+  box-shadow: none;
+  opacity: 1;
+  transform: none;
+  cursor: not-allowed;
+}
+.category-chips a.selected {
+  background: var(--selected-wash);
+  border-color: var(--focus-brand);
+  color: var(--primary-ink);
+}
+.discovery-search:focus-within {
+  border-color: var(--focus-brand);
+  box-shadow: 0 0 0 3px var(--cyan-halo-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(button, a).primary-action,
+  .create-plan-cta,
+  .discovery-search > button,
+  button:not([class]),
+  a.button:not(.secondary),
+  .save-plan-prominent .save-primary {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* Shared editorial details after the Home / Studio / plan palette check. */
+
+:focus-visible {
+  outline-color: var(--focus-brand);
+}
+.host-search-input .search-suggestions li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.host-search-input .provider-avatar {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.public-host .profile-nav {
+  border-bottom: var(--narrative-divider);
+}
+.owner-plan-menu summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.owner-plan-menu summary:hover {
+  color: var(--action);
+  background: var(--pale);
+}
+@media (min-width: 1000px) {
+  .saved-single {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 400px);
+    align-items: center;
+    gap: clamp(40px, 6vw, 88px);
+    max-width: 960px;
+  }
+  .saved-single .saved-continuation {
+    margin: 0;
+    padding: 0;
+  }
+}
+.saved-single .discovery-grid {
+  grid-template-columns: minmax(0, 420px);
+}
+.saved-continuation {
+  max-width: 680px;
+  margin-top: var(--space-section);
+  padding-top: 0;
+  border: 0;
+}
+.saved-continuation h2 {
+  margin: 0 0 12px;
+}
+.saved-continuation p {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+.saved-continuation a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+@media (min-width: 761px) {
+  .public-host .host-plans-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 56px;
+  }
+  .public-host .host-plans-grid > :nth-child(2n + 1):not(:last-child) {
+    position: relative;
+  }
+  .public-host .host-plans-grid > :nth-child(2n + 1):not(:last-child)::after {
+    content: "";
+    position: absolute;
+    right: -28px;
+    top: 0;
+    bottom: 0;
+    border-right: var(--narrative-divider);
+    pointer-events: none;
+  }
+  .public-host .host-plans-grid .tour-card {
+    max-width: none;
+  }
+}
+
+/* Replace the native blue search cancel decoration with an accessible control. */
+.host-search-input input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.host-search-input .host-search-clear {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
+}
+.host-search-input .host-search-clear:hover {
+  color: var(--cyan-strong);
+  background: var(--cyan-soft);
+}
+.host-search-input .host-search-clear:focus-visible {
+  outline: 2px solid var(--cyan-focus);
+  outline-offset: 2px;
+}
+
+.text-action { display: inline-flex; align-items: center; gap: 10px; }
