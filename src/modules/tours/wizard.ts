@@ -114,3 +114,17 @@ export function initialPlanDraft(initial?: TourDraft): TourDraft {
     city: initial?.city.trim() || cityOptions[0],
   };
 }
+
+/** Navigation reuses the same field rules as Continue; it never publishes or saves. */
+export function canNavigatePlanStep(
+  target: number,
+  current: number,
+  data: TourDraft,
+) {
+  if (!Number.isInteger(target) || target < 0 || target >= planSteps.length)
+    return false;
+  return (
+    target <= current ||
+    planSteps.slice(0, target).every((_, i) => !planStepError(data, i))
+  );
+}

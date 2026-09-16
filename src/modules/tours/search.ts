@@ -1,4 +1,5 @@
 import { categoryLabels } from "./categories";
+import { weightedRating } from "@/modules/reviews/ranking";
 type Category = keyof typeof categoryLabels;
 export function normalizeSearch(value: string) {
   return value
@@ -138,6 +139,7 @@ export type SearchPlan = {
   categoryId: string;
   priceCop: number;
   publishedAt: Date | null;
+  reputation?: { average: number | null; count: number; globalAverage: number };
 };
 export type SearchMatch = { score: number; related: boolean };
 const containsWords = (haystack: string[], needles: string[]) =>
@@ -191,7 +193,7 @@ export function rankPlan(plan: SearchPlan, query: string): SearchMatch {
 export function rankPlans<T extends SearchPlan>(
   plans: T[],
   query: string,
-  sort: "relevance" | "price" | "recent" = "relevance",
+  sort: "relevance" | "price" | "recent" | "rated" = "relevance",
 ) {
   return plans
     .map((plan) => ({ plan, ...rankPlan(plan, query) }))
@@ -199,10 +201,23 @@ export function rankPlans<T extends SearchPlan>(
     .sort(
       (a, b) =>
         (sort === "relevance" ? b.score - a.score : 0) ||
+        (sort === "rated"
+          ? planReputationScore(b.plan) - planReputationScore(a.plan)
+          : 0) ||
         (sort === "price"
           ? a.plan.priceCop - b.plan.priceCop
           : (b.plan.publishedAt?.getTime() ?? 0) -
             (a.plan.publishedAt?.getTime() ?? 0)) ||
         a.plan.id.localeCompare(b.plan.id),
     );
+}
+
+// MVP: at least 3 visible reviews per plan; shrink the average toward the
+// global visible average with a 3-review prior. Insufficient signal gets no
+// score, so those plans fall back to publishedAt DESC (then stable ID).
+export function planReputationScore(plan: SearchPlan) {
+  const reputation = plan.reputation;
+  return reputation && reputation.count >= 3
+    ? (weightedRating(reputation, reputation.globalAverage) ?? 0)
+    : 0;
 }

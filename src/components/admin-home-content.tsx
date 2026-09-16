@@ -18,7 +18,7 @@ type PlanOption = {
 const fields = [
   ["eyebrow", "Microtitular después de la ciudad", 60],
   ["heading", "Título principal", 100],
-  ["headingAccent", "Continuación del título en verde (opcional)", 100],
+  ["headingAccent", "Continuación del título con acento (opcional)", 100],
   ["subtitle", "Subtexto principal", 240],
   ["ctaLabel", "Texto del enlace auxiliar", 40],
   ["plansHeading", "Título del listado de planes", 100],
@@ -112,6 +112,10 @@ export function AdminHomeContent({
       <form
         hidden={mode !== "home"}
         className="panel stack"
+        onInvalidCapture={(e) => {
+          const details = (e.target as HTMLElement).closest("details");
+          if (details) details.open = true;
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           void save("copy");
@@ -123,100 +127,138 @@ export function AdminHomeContent({
           editan únicamente el contenido editorial.
         </p>
         <fieldset disabled={busy !== null} className={styles.cmsFields}>
-          {fields.map(([key, label, max]) => (
-            <div key={key}>
-              {key === "eyebrow" && (
-                <div className={styles.editorialHeading}>
-                  <h3>Hero principal</h3>
-                  <p>
-                    La bienvenida, arriba del buscador. La ciudad cambia
-                    automáticamente.
-                  </p>
-                </div>
-              )}
-              {key === "plansHeading" && (
-                <div className={styles.editorialHeading}>
-                  <h3>Listado de planes</h3>
-                  <p>
-                    Encabezado sobre las cards. El número de planes se calcula
-                    automáticamente.
-                  </p>
-                </div>
-              )}
-              {key === "creatorEyebrow" && (
-                <div className={styles.editorialHeading}>
-                  <h3>Invitación para creadores</h3>
-                  <p>
-                    El bloque inferior del Home que invita a compartir un
-                    recorrido.
-                  </p>
-                </div>
-              )}
-              <label>
-                {label}
-                <input
-                  aria-describedby={
-                    key === "plansSubtitle" ? "plans-subtitle-help" : undefined
-                  }
-                  required={key !== "headingAccent"}
-                  maxLength={max}
-                  value={copy[key]}
-                  onChange={(e) => {
-                    setFeedback(null);
-                    setCopy({ ...copy, [key]: e.target.value });
-                  }}
-                />
-                {key === "plansSubtitle" && (
-                  <small id="plans-subtitle-help">
-                    Aparece después del número de planes, por ejemplo: ‘4 planes
-                    para descubrir · Precios en pesos colombianos’.
-                  </small>
-                )}
-              </label>
-              {key === "ctaLabel" && (
-                <label>
-                  Destino del enlace auxiliar
-                  <select
-                    value={copy.ctaHref}
-                    onChange={(e) =>
-                      setCopy({ ...copy, ctaHref: e.target.value })
-                    }
-                  >
-                    {homeDestinations.map((href, i) => (
-                      <option key={href} value={href}>
-                        {destinations[i]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-          ))}
-          <label>
-            Destino del botón para creadores
-            <select
-              value={copy.creatorHref}
-              onChange={(e) =>
-                setCopy({ ...copy, creatorHref: e.target.value })
-              }
+          {[
+            {
+              title: "Hero principal",
+              description:
+                "La bienvenida, arriba del buscador. La ciudad se actualiza automáticamente.",
+              keys: [
+                "eyebrow",
+                "heading",
+                "headingAccent",
+                "subtitle",
+                "ctaLabel",
+              ],
+            },
+            {
+              title: "Listado de planes",
+              description:
+                "El encabezado del catálogo. El contador de planes es automático.",
+              keys: ["plansHeading", "plansSubtitle"],
+            },
+            {
+              title: "Invitación para creadores",
+              description:
+                "La invitación para compartir un recorrido, al final del Home.",
+              keys: [
+                "creatorEyebrow",
+                "creatorHeading",
+                "creatorText",
+                "creatorLabel",
+              ],
+            },
+          ].map((group) => (
+            <details
+              key={group.title}
+              name="home-editorial"
+              className={styles.cmsBlock}
             >
-              {homeDestinations.map((href, i) => (
-                <option key={href} value={href}>
-                  {destinations[i]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={copy.creatorVisible}
-              onChange={(e) =>
-                setCopy({ ...copy, creatorVisible: e.target.checked })
-              }
-            />{" "}
-            Mostrar invitación para creadores
-          </label>
+              <summary className={styles.cmsSummary}>
+                <span>
+                  <strong>{group.title}</strong>
+                  <span className={styles.cmsExcerpt}>
+                    {group.keys.includes("heading")
+                      ? [copy.heading, copy.headingAccent]
+                          .filter(Boolean)
+                          .join(" ")
+                      : group.keys.includes("plansHeading")
+                        ? copy.plansHeading
+                        : `${copy.creatorVisible ? "Visible" : "Oculta"} · ${copy.creatorHeading}`}
+                  </span>
+                </span>
+                <span className={styles.cmsEdit}>Editar</span>
+              </summary>
+              <div className={styles.cmsSectionFields}>
+                <p>{group.description}</p>
+                {fields
+                  .filter(([key]) => group.keys.includes(key))
+                  .map(([key, label, max]) => (
+                    <div key={key}>
+                      <label>
+                        {label}
+                        <input
+                          aria-describedby={
+                            key === "plansSubtitle"
+                              ? "plans-subtitle-help"
+                              : undefined
+                          }
+                          required={key !== "headingAccent"}
+                          maxLength={max}
+                          value={copy[key]}
+                          onChange={(e) => {
+                            setFeedback(null);
+                            setCopy({ ...copy, [key]: e.target.value });
+                          }}
+                        />
+                        {key === "plansSubtitle" && (
+                          <small id="plans-subtitle-help">
+                            Aparece después del número de planes, por ejemplo:
+                            ‘4 planes para descubrir · Precios en pesos
+                            colombianos’.
+                          </small>
+                        )}
+                      </label>
+                      {key === "ctaLabel" && (
+                        <label>
+                          Destino del enlace auxiliar
+                          <select
+                            value={copy.ctaHref}
+                            onChange={(e) =>
+                              setCopy({ ...copy, ctaHref: e.target.value })
+                            }
+                          >
+                            {homeDestinations.map((href, i) => (
+                              <option key={href} value={href}>
+                                {destinations[i]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                  ))}
+                {group.keys.includes("creatorLabel") && (
+                  <>
+                    <label>
+                      Destino del botón para creadores
+                      <select
+                        value={copy.creatorHref}
+                        onChange={(e) =>
+                          setCopy({ ...copy, creatorHref: e.target.value })
+                        }
+                      >
+                        {homeDestinations.map((href, i) => (
+                          <option key={href} value={href}>
+                            {destinations[i]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={copy.creatorVisible}
+                        onChange={(e) =>
+                          setCopy({ ...copy, creatorVisible: e.target.checked })
+                        }
+                      />{" "}
+                      Mostrar invitación para creadores
+                    </label>
+                  </>
+                )}
+              </div>
+            </details>
+          ))}
         </fieldset>
         <p role="status">
           {busy === "copy"

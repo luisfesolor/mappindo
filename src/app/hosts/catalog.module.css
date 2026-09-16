@@ -3,8 +3,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  max-width: 520px;
+  max-width: 640px;
   margin-top: 20px;
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
 }
 .search input {
   flex: 1 1 180px;
@@ -13,4 +17,9 @@
 }
 .search button {
   flex-shrink: 0;
+}
+
+.search:focus-within {
+  border-color: var(--focus-brand);
+  box-shadow: 0 0 0 3px var(--cyan-halo-soft);
 }

@@ -58,6 +58,12 @@
   border-color: var(--action);
 }
 .summary {
+  width:fit-content;
+  padding:7px 11px;
+  border-radius:8px;
+  background:var(--surface);
+  color:var(--deep);
+  font-size:14px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -69,7 +75,7 @@
 }
 .review {
   padding-block: 20px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--narrative-divider);
   min-width: 0;
 }
 .author {

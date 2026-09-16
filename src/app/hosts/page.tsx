@@ -1,11 +1,12 @@
 import { AccentDot } from "@/components/accent-dot";
+import { HostSearchInput } from "@/components/host-search-input";
 import { publicProviderType } from "@/modules/providers/public-type";
 import { publicHosts } from "@/modules/providers/catalog";
 import { ReviewSummary } from "@/components/review-summary";
 import { planCountLabel } from "@/modules/reviews/ranking";
 import styles from "./catalog.module.css";
 import Link from "next/link";
-import { ArrowUpRight, MapPin } from "lucide-react";
+import { UserRound, MapPin } from "lucide-react";
 import { ProviderAvatar } from "@/components/provider-avatar";
 import { providerPhoto, profileCover } from "@/modules/tours/presentation";
 import { Languages } from "@/components/languages";
@@ -38,14 +39,8 @@ export default async function Hosts({
             role="search"
             className={styles.search}
           >
-            <input
-              type="search"
-              name="q"
-              defaultValue={query}
-              aria-label="Buscar guía o anfitrión por nombre"
-              placeholder="Buscar por nombre"
-            />
-            <button type="submit" className="button secondary">
+            <HostSearchInput key={query} initialQuery={query} />
+            <button className="primary-action" type="submit">
               Buscar
             </button>
             {query && <Link href="/hosts">Limpiar</Link>}
@@ -98,7 +93,7 @@ export default async function Hosts({
                   </span>
                   <Link href={`/hosts/${h.id}`}>
                     Ver perfil
-                    <ArrowUpRight size={16} />
+                    <UserRound size={18} aria-hidden="true" />
                   </Link>
                 </div>
               </div>

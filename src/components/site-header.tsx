@@ -1,7 +1,8 @@
+import { publicProviderType } from "@/modules/providers/public-type";
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { Plus } from "lucide-react";
+import { CreatePlanCTA } from "./create-plan-cta";
 import { HeaderNav } from "./header-nav";
 import { auth } from "@/modules/auth/auth";
 import { db } from "@/lib/db";
@@ -12,7 +13,13 @@ export async function SiteHeader() {
   const user = session
     ? await db().user.findUnique({
         where: { id: session.user.id },
-        include: { provider: true },
+        include: {
+          provider: {
+            include: {
+              verifications: { select: { kind: true, status: true } },
+            },
+          },
+        },
       })
     : null;
   return (
@@ -28,13 +35,7 @@ export async function SiteHeader() {
       </Link>
       <HeaderNav />
       <div className="header-actions">
-        <Link
-          className="button create-plan-cta"
-          href="/provider/experiences/new"
-        >
-          <Plus size={18} />
-          <span>Crear un plan</span>
-        </Link>
+        <CreatePlanCTA />
         {user && !user.suspendedAt ? (
           <AccountPanel
             name={user.provider?.displayName ?? user.name}
@@ -42,7 +43,7 @@ export async function SiteHeader() {
             presetId={user.avatarPresetId}
             profileType={
               user.provider
-                ? user.provider.type === "LOCAL_HOST"
+                ? publicProviderType(user.provider) === "LOCAL_HOST"
                   ? "Anfitrión local"
                   : "Guía profesional"
                 : undefined

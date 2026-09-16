@@ -7,6 +7,7 @@ import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import "@fontsource/plus-jakarta-sans/800.css";
 import "./globals.css";
+import "./ui-polish.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: {

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { MeetingPlaceSearch } from "./meeting-place-search";
+import { AccentEnding } from "./accent-dot";
 import { hasLocation, placePatch } from "@/modules/maps/types";
 import {
   patchStop,
@@ -48,7 +49,7 @@ import {
   planSteps,
   planStepError,
   savedPlanSteps,
-  canReturnToStep,
+  canNavigatePlanStep,
 } from "@/modules/tours/wizard";
 import type { TourDraft, StopInput } from "@/modules/tours/schema";
 const MeetingPointMap = dynamic(() => import("./meeting-point-map"), {
@@ -365,31 +366,33 @@ export function TourBuilder({
     />
   );
   return (
-    <div className={styles.studio} aria-busy={busy}>
-      <header className={styles.header}>
-        <div className={styles.brand}>
-          <Link href="/" aria-label="Mappindo, inicio">
-            <Image
-              src="/brand/mappindo-logo-primary.svg"
-              alt="Mappindo"
-              width={130}
-              height={(130 * 242.61) / 1004.13}
-            />
-          </Link>
-
-        </div>
-        <div className={styles.headerActions}>
-          <button
-            className="secondary"
-            disabled={disabled}
-            onClick={() => save(undefined, false, undefined, true)}
-          >
-            Guardar y salir
-          </button>
-          {account}
-        </div>
-      </header>
-      <div className={styles.title}>
+    <div className={styles.shell} aria-busy={busy}>
+      <div className={styles.headerChrome}>
+        <header className={styles.header}>
+          <div className={styles.brand}>
+            <Link href="/" aria-label="Mappindo, inicio">
+              <Image
+                src="/brand/mappindo-logo-primary.svg"
+                alt="Mappindo"
+                width={130}
+                height={(130 * 242.61) / 1004.13}
+              />
+            </Link>
+          </div>
+          <div className={styles.headerActions}>
+            <button
+              className="secondary"
+              disabled={disabled}
+              onClick={() => save(undefined, false, undefined, true)}
+            >
+              Guardar y salir
+            </button>
+            {account}
+          </div>
+        </header>
+      </div>
+      <div className={styles.studio}>
+        <div className={styles.title}>
           <Link
             className={styles.backToPlans}
             href="/provider#tours"
@@ -405,756 +408,804 @@ export function TourBuilder({
           >
             <ArrowLeft size={16} /> Mis planes
           </Link>
-        <h1>{data.name.trim() || "Crea tu próximo plan"}</h1>
-        <p role="status">
-          {
-            { DRAFT: "Borrador", PUBLISHED: "Publicado", PAUSED: "Pausado" }[
-              savedStatus
-            ]
-          }{" "}
-          · {saveState}
-        </p>
-      </div>
-      {savedStatus === "PUBLISHED" && (
-        <div className="toolbar">
-          <p>
-            Guardar avances devuelve este plan a borrador. Podrás publicarlo
-            desde la revisión final.
+          <h1>
+            <AccentEnding text={data.name.trim() || "Crea tu próximo plan"} />
+          </h1>
+          <p role="status">
+            {
+              { DRAFT: "Borrador", PUBLISHED: "Publicado", PAUSED: "Pausado" }[
+                savedStatus
+              ]
+            }{" "}
+            · {saveState}
           </p>
-          {tourId && <StatusButton id={tourId} status="PAUSED" />}
-          {publicHref && <Link href={publicHref}>Ver página pública →</Link>}
         </div>
-      )}
-      <nav className={styles.progress} aria-label="Progreso del creador">
-        <div className={styles.macro}>
-          <span>IMAGINA</span>
-          <span>ORGANIZA</span>
-          <span>TRAZA Y PUBLICA</span>
-        </div>
-        <ol>
-          {planSteps.map((label, i) => (
-            <li
-              key={label}
-              aria-current={i === step ? "step" : undefined}
-              data-complete={completed[i]}
-            >
-              <span className={styles.stepNumber}>
-                {completed[i] && i !== step ? <Check size={16} /> : i + 1}
-              </span>
-              {canReturnToStep(i, step, completed, dirty || pendingPhoto) ? (
+        {savedStatus === "PUBLISHED" && (
+          <div className="toolbar">
+            <p>
+              Guardar avances devuelve este plan a borrador. Podrás publicarlo
+              desde la revisión final.
+            </p>
+            {tourId && <StatusButton id={tourId} status="PAUSED" />}
+            {publicHref && <Link href={publicHref}>Ver página pública <ArrowRight size={18} aria-hidden="true" /></Link>}
+          </div>
+        )}
+        <nav className={styles.progress} aria-label="Progreso del creador">
+          <div className={styles.macro}>
+            {["IMAGINA", "ORGANIZA", "TRAZA Y PUBLICA"].map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                data-active={Math.floor(step / 2) === i}
+                disabled={disabled || !canNavigatePlanStep(i * 2, step, data)}
+                onClick={() => move(i * 2)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <ol>
+            {planSteps.map((label, i) => (
+              <li
+                key={label}
+                aria-current={i === step ? "step" : undefined}
+                data-complete={completed[i]}
+              >
+                <span className={styles.stepNumber}>
+                  {completed[i] && i !== step ? <Check size={16} /> : i + 1}
+                </span>
                 <button
+                  type="button"
                   className="secondary"
-                  disabled={disabled}
+                  disabled={disabled || !canNavigatePlanStep(i, step, data)}
+                  aria-current={i === step ? "step" : undefined}
                   onClick={() => move(i)}
                 >
                   {label}
-                  <span className="sr-only"> · guardado</span>
                 </button>
-              ) : (
-                <span>{label}</span>
-              )}
-            </li>
-          ))}
-        </ol>
-        <p className={styles.mobileProgress}>
-          Paso {step + 1} de 6 · {planSteps[step]}
-        </p>
-        <div
-          className={styles.progressTrack}
-          role="progressbar"
-          aria-label="Paso actual"
-          aria-valuemin={1}
-          aria-valuemax={6}
-          aria-valuenow={step + 1}
-        >
-          <span style={{ width: ((step + 1) / 6) * 100 + "%" }} />
-        </div>
-      </nav>
-      <div className={styles.grid}>
-        <section className={styles.editor} aria-labelledby="studio-step-title">
-          <div className="wizard-heading">
-            <h2 id="studio-step-title" ref={heading} tabIndex={-1}>
-              {stepTitles[step]}
-            </h2>
-            <p>{intros[step]}</p>
-          </div>
-          <fieldset
-            className="wizard-editing"
-            disabled={busy}
-            aria-describedby={error ? "builder-error" : undefined}
+              </li>
+            ))}
+          </ol>
+          <p className={styles.mobileProgress}>
+            Paso {step + 1} de 6 · {planSteps[step]}
+          </p>
+          <div
+            className={styles.progressTrack}
+            role="progressbar"
+            aria-label="Paso actual"
+            aria-valuemin={1}
+            aria-valuemax={6}
+            aria-valuenow={step + 1}
           >
-            <div className="wizard-stage" key={step}>
-              {step === 0 && (
-                <div className="wizard-fields">
-                  <label>
-                    ¿Cómo se llama tu plan?
-                    <input
-                      value={data.name}
-                      maxLength={120}
-                      aria-describedby={`plan-name-help${errorField === "name" ? " builder-error" : ""}`}
-                      aria-invalid={errorField === "name" || undefined}
-                      placeholder="Ej. Café y sabores por La Candelaria"
-                      onChange={(e) => update({ name: e.target.value })}
-                    />
-                    <small id="plan-name-help">
-                      {data.name.length}/120 · Entre 8 y 120 caracteres. Un
-                      nombre breve ayuda a recordarlo.
-                    </small>
-                  </label>
-                  <div className="columns">
+            <span style={{ width: ((step + 1) / 6) * 100 + "%" }} />
+          </div>
+        </nav>
+        <div className={styles.grid}>
+          <section
+            className={styles.editor}
+            aria-labelledby="studio-step-title"
+          >
+            <div className="wizard-heading">
+              <h2 id="studio-step-title" ref={heading} tabIndex={-1}>
+                {stepTitles[step]}
+              </h2>
+              <p>{intros[step]}</p>
+            </div>
+            <fieldset
+              className="wizard-editing"
+              disabled={busy}
+              aria-describedby={error ? "builder-error" : undefined}
+            >
+              <div className="wizard-stage" key={step}>
+                {step === 0 && (
+                  <div className="wizard-fields">
                     <label>
-                      Ciudad
+                      ¿Cómo se llama tu plan?
                       <input
-                        list="builder-cities"
-                        aria-invalid={errorField === "city" || undefined}
-                        aria-describedby={
-                          errorField === "city" ? "builder-error" : undefined
-                        }
-                        value={data.city}
-                        maxLength={100}
-                        onChange={(e) => update({ city: e.target.value })}
+                        value={data.name}
+                        maxLength={120}
+                        aria-describedby={`plan-name-help${errorField === "name" ? " builder-error" : ""}`}
+                        aria-invalid={errorField === "name" || undefined}
+                        placeholder="Ej. Café y sabores por La Candelaria"
+                        onChange={(e) => update({ name: e.target.value })}
                       />
-                      <datalist id="builder-cities">
-                        {[...new Set([...cityOptions, data.city])]
-                          .filter(Boolean)
-                          .map((c) => (
-                            <option key={c} value={c} />
-                          ))}
-                      </datalist>
+                      <small id="plan-name-help">
+                        {data.name.length}/120 · Entre 8 y 120 caracteres. Un
+                        nombre breve ayuda a recordarlo.
+                      </small>
                     </label>
-                    <label>
-                      ¿En qué zona ocurre?
-                      <input
-                        value={data.area}
-                        maxLength={100}
-                        placeholder="Ej. La Candelaria"
-                        onChange={(e) => update({ area: e.target.value })}
-                      />
-                    </label>
+                    <div className="columns">
+                      <label>
+                        Ciudad
+                        <input
+                          list="builder-cities"
+                          aria-invalid={errorField === "city" || undefined}
+                          aria-describedby={
+                            errorField === "city" ? "builder-error" : undefined
+                          }
+                          value={data.city}
+                          maxLength={100}
+                          onChange={(e) => update({ city: e.target.value })}
+                        />
+                        <datalist id="builder-cities">
+                          {[...new Set([...cityOptions, data.city])]
+                            .filter(Boolean)
+                            .map((c) => (
+                              <option key={c} value={c} />
+                            ))}
+                        </datalist>
+                      </label>
+                      <label>
+                        ¿En qué zona ocurre?
+                        <input
+                          value={data.area}
+                          maxLength={100}
+                          placeholder="Ej. La Candelaria"
+                          onChange={(e) => update({ area: e.target.value })}
+                        />
+                      </label>
+                    </div>
+                    <fieldset>
+                      <legend>¿Qué tipo de plan es?</legend>
+                      <div className="category-choices">
+                        {categoryIds.map((c) => {
+                          const Icon = icons[c];
+                          return (
+                            <label
+                              key={c}
+                              className={
+                                data.categoryId === c ? "selected" : ""
+                              }
+                            >
+                              <input
+                                type="radio"
+                                name="plan-category"
+                                checked={data.categoryId === c}
+                                onChange={() => update({ categoryId: c })}
+                              />
+                              <Icon size={22} />
+                              <span>{categoryLabels[c]}</span>
+                              <Check
+                                className={styles.choiceCheck}
+                                size={16}
+                                aria-hidden="true"
+                              />
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
                   </div>
-                  <fieldset>
-                    <legend>¿Qué tipo de plan es?</legend>
-                    <div className="category-choices">
-                      {categoryIds.map((c) => {
-                        const Icon = icons[c];
-                        return (
+                )}
+                {step === 1 && (
+                  <div className="wizard-fields">
+                    <DurationControl
+                      value={data.durationMinutes}
+                      onChange={(n) => update({ durationMinutes: n })}
+                    />
+                    {textArea(
+                      "description",
+                      "Cuéntales qué van a hacer",
+                      "Describe el plan como se lo contarías a alguien que acaba de preguntarte qué van a hacer.",
+                      10000,
+                    )}
+                    <fieldset>
+                      <legend>¿En qué idiomas compartirán?</legend>
+                      <div className="language-options">
+                        {languages.map((l) => (
                           <label
-                            key={c}
-                            className={data.categoryId === c ? "selected" : ""}
+                            key={l}
+                            className={
+                              data.languages.includes(l) ? "selected" : ""
+                            }
                           >
                             <input
-                              type="radio"
-                              name="plan-category"
-                              checked={data.categoryId === c}
-                              onChange={() => update({ categoryId: c })}
+                              type="checkbox"
+                              checked={data.languages.includes(l)}
+                              onChange={(e) =>
+                                update({
+                                  languages: e.target.checked
+                                    ? [...data.languages, l]
+                                    : data.languages.filter(
+                                        (code) => code !== l,
+                                      ),
+                                })
+                              }
                             />
-                            <Icon size={22} />
-                            <span>{categoryLabels[c]}</span>
+                            <span aria-hidden="true">
+                              <Language code={l} />
+                            </span>
+                            <span>{languageInfo[l]?.label}</span>
                             <Check
                               className={styles.choiceCheck}
                               size={16}
                               aria-hidden="true"
                             />
                           </label>
-                        );
-                      })}
+                        ))}
+                      </div>
+                    </fieldset>
+                  </div>
+                )}
+                {step === 2 && (
+                  <div className="wizard-fields">
+                    <GroupControl
+                      min={data.minGuests}
+                      max={data.maxGuests}
+                      onChange={update}
+                    />
+                    <PriceControl
+                      error={errorField === "priceCop"}
+                      value={data.priceCop}
+                      onChange={(n) => update({ priceCop: n })}
+                    />
+                  </div>
+                )}
+                {step === 3 && (
+                  <div className="wizard-fields">
+                    {textArea(
+                      "includes",
+                      "Incluye",
+                      "Ej. Cata de 4 cervezas artesanales, guía durante el recorrido y entrada al lugar.",
+                      2000,
+                    )}
+                    <div>
+                      <h3>Lo que deben tener en cuenta</h3>
+                      {textArea(
+                        "excludes",
+                        "No está incluido",
+                        "Ej. Comidas adicionales, transporte hasta el punto de encuentro o compras personales.",
+                        2000,
+                      )}
                     </div>
-                  </fieldset>
-                </div>
-              )}
-              {step === 1 && (
-                <div className="wizard-fields">
-                  <DurationControl
-                    value={data.durationMinutes}
-                    onChange={(n) => update({ durationMinutes: n })}
-                  />
-                  {textArea(
-                    "description",
-                    "Cuéntales qué van a hacer",
-                    "Describe el plan como se lo contarías a alguien que acaba de preguntarte qué van a hacer.",
-                    10000,
-                  )}
-                  <fieldset>
-                    <legend>¿En qué idiomas compartirán?</legend>
-                    <div className="language-options">
-                      {languages.map((l) => (
-                        <label
-                          key={l}
-                          className={
-                            data.languages.includes(l) ? "selected" : ""
-                          }
+                    <div>
+                      <h3>Antes de salir</h3>
+                      {textArea(
+                        "recommendations",
+                        "Recomendaciones · opcional",
+                        "Ej. Lleva zapatos cómodos, chaqueta ligera y llega 10 minutos antes.",
+                        2000,
+                      )}
+                    </div>
+                    {textArea(
+                      "cancellationPolicy",
+                      "Si necesitan cancelar",
+                      "Explica con cuánto tiempo pueden avisar y qué condiciones aplican.",
+                      3000,
+                    )}
+                  </div>
+                )}
+                {step === 4 && (
+                  <div>
+                    <ol className="wizard-stops">
+                      {data.stops.map((s, i) => (
+                        <li
+                          key={stopKeys[i]}
+                          ref={(node) => {
+                            if (node) stopCards.current.set(stopKeys[i], node);
+                            else stopCards.current.delete(stopKeys[i]);
+                          }}
+                          data-active={activeKey === stopKeys[i]}
+                          onClick={() => activate(stopKeys[i])}
+                          onFocus={() => activate(stopKeys[i])}
                         >
-                          <input
-                            type="checkbox"
-                            checked={data.languages.includes(l)}
-                            onChange={(e) =>
-                              update({
-                                languages: e.target.checked
-                                  ? [...data.languages, l]
-                                  : data.languages.filter((code) => code !== l),
-                              })
-                            }
-                          />
-                          <span aria-hidden="true">
-                            <Language code={l} />
+                          <span className="stop-node" aria-hidden="true">
+                            {i + 1}
                           </span>
-                          <span>{languageInfo[l]?.label}</span>
-                          <Check
-                            className={styles.choiceCheck}
-                            size={16}
-                            aria-hidden="true"
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                </div>
-              )}
-              {step === 2 && (
-                <div className="wizard-fields">
-                  <GroupControl
-                    min={data.minGuests}
-                    max={data.maxGuests}
-                    onChange={update}
-                  />
-                  <PriceControl
-                    error={errorField === "priceCop"}
-                    value={data.priceCop}
-                    onChange={(n) => update({ priceCop: n })}
-                  />
-                </div>
-              )}
-              {step === 3 && (
-                <div className="wizard-fields">
-                  {textArea(
-                    "includes",
-                    "Incluye",
-                    "Ej. Cata de 4 cervezas artesanales, guía durante el recorrido y entrada al lugar.",
-                    2000,
-                  )}
-                  <div>
-                    <h3>Lo que deben tener en cuenta</h3>
-                    {textArea(
-                      "excludes",
-                      "No está incluido",
-                      "Ej. Comidas adicionales, transporte hasta el punto de encuentro o compras personales.",
-                      2000,
-                    )}
-                  </div>
-                  <div>
-                    <h3>Antes de salir</h3>
-                    {textArea(
-                      "recommendations",
-                      "Recomendaciones · opcional",
-                      "Ej. Lleva zapatos cómodos, chaqueta ligera y llega 10 minutos antes.",
-                      2000,
-                    )}
-                  </div>
-                  {textArea(
-                    "cancellationPolicy",
-                    "Si necesitan cancelar",
-                    "Explica con cuánto tiempo pueden avisar y qué condiciones aplican.",
-                    3000,
-                  )}
-                </div>
-              )}
-              {step === 4 && (
-                <div>
-                  <ol className="wizard-stops">
-                    {data.stops.map((s, i) => (
-                      <li
-                        key={stopKeys[i]}
-                        ref={(node) => {
-                          if (node) stopCards.current.set(stopKeys[i], node);
-                          else stopCards.current.delete(stopKeys[i]);
-                        }}
-                        data-active={activeKey === stopKeys[i]}
-                        onClick={() => activate(stopKeys[i])}
-                        onFocus={() => activate(stopKeys[i])}
-                      >
-                        <span className="stop-node" aria-hidden="true">
-                          {i + 1}
-                        </span>
-                        <fieldset>
-                          <legend>
-                            {i === 0 ? "Punto de encuentro" : `Parada ${i + 1}`}
-                          </legend>
-                          <p className={styles.stopState}>
-                            {stopInput.safeParse(s).success && hasLocation(s)
-                              ? "Parada completa"
-                              : "Parada por completar"}
-                          </p>
-                          <button
-                            data-locate
-                            type="button"
-                            className="secondary"
-                            aria-pressed={activeKey === stopKeys[i]}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              activate(stopKeys[i], "locate");
-                            }}
-                          >
-                            <MapPin size={16} />
-                            {activeKey === stopKeys[i]
-                              ? "Editando esta parada · Ver mapa"
-                              : "Ubicar en el mapa"}
-                          </button>
-                          <MeetingPlaceSearch
-                            key={data.city}
-                            city={data.city}
-                            disabled={busy}
-                            onSelect={(place) =>
-                              stopChange(i, placePatch(s.name, place))
-                            }
-                          />
-                          <label>
-                            {i === 0
-                              ? "¿Dónde se encuentran?"
-                              : "Nombre de la parada"}
-                            <input
-                              value={s.name}
-                              maxLength={100}
-                              placeholder="Ej. Entrada principal de la Plaza de Bolívar"
-                              onChange={(e) =>
-                                stopChange(i, { name: e.target.value })
+                          <fieldset>
+                            <legend>
+                              {i === 0
+                                ? "Punto de encuentro"
+                                : `Parada ${i + 1}`}
+                            </legend>
+                            <p className={styles.stopState}>
+                              {stopInput.safeParse(s).success && hasLocation(s)
+                                ? "Parada completa"
+                                : "Parada por completar"}
+                            </p>
+                            <button
+                              data-locate
+                              type="button"
+                              className="secondary"
+                              aria-pressed={activeKey === stopKeys[i]}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                activate(stopKeys[i], "locate");
+                              }}
+                            >
+                              <MapPin size={16} />
+                              {activeKey === stopKeys[i]
+                                ? "Editando esta parada · Ver mapa"
+                                : "Ubicar en el mapa"}
+                            </button>
+                            <MeetingPlaceSearch
+                              key={data.city}
+                              city={data.city}
+                              confirmed={
+                                hasLocation(s) ? s.address || s.name : ""
+                              }
+                              disabled={busy}
+                              onSelect={(place) =>
+                                stopChange(i, placePatch(s.name, place))
                               }
                             />
-                          </label>
-                          <label>
-                            ¿Qué harán aquí? · opcional
-                            <textarea
-                              value={s.description}
-                              maxLength={1000}
-                              onChange={(e) =>
-                                stopChange(i, { description: e.target.value })
-                              }
-                            />
-                          </label>
-                          <label>
-                            Tiempo en esta parada · minutos
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={s.durationMinutes}
-                              maxLength={4}
-                              onChange={(e) =>
-                                stopChange(i, {
-                                  durationMinutes: Number(
-                                    e.target.value.replace(/\D/g, ""),
-                                  ),
-                                })
-                              }
-                            />
-                          </label>
-                          <>
                             <label>
-                              Dirección o referencia · opcional
+                              {i === 0
+                                ? "¿Dónde se encuentran?"
+                                : "Nombre de la parada"}
                               <input
-                                value={s.address}
-                                maxLength={500}
+                                value={s.name}
+                                maxLength={100}
+                                placeholder="Ej. Entrada principal de la Plaza de Bolívar"
                                 onChange={(e) =>
-                                  stopChange(i, { address: e.target.value })
+                                  stopChange(i, { name: e.target.value })
                                 }
                               />
                             </label>
-                            <p role="status">
-                              {hasLocation(s)
-                                ? "Ubicación confirmada"
-                                : "Ubicación por confirmar"}
-                            </p>
-                            {(s.latitude !== null || s.longitude !== null) && (
-                              <button
-                                type="button"
-                                className="secondary"
-                                onClick={() =>
-                                  stopChange(i, {
-                                    latitude: null,
-                                    longitude: null,
-                                  })
-                                }
-                              >
-                                Quitar ubicación
-                              </button>
-                            )}
-                          </>
-                          <details>
-                            <summary>Ubicación de la parada</summary>
-                            <p>
-                              Si conoces su ubicación exacta, puedes ajustarla
-                              aquí. Estos datos no se muestran en la página
-                              pública.
-                            </p>
-                            <div className="columns">
-                              {(["latitude", "longitude"] as const).map((k) => (
-                                <label key={k}>
-                                  {k === "latitude" ? "Latitud" : "Longitud"}
+                            <div className={styles.stopDetails}>
+                              <label>
+                                ¿Qué harán aquí? · opcional
+                                <textarea
+                                  value={s.description}
+                                  maxLength={1000}
+                                  onChange={(e) =>
+                                    stopChange(i, {
+                                      description: e.target.value,
+                                    })
+                                  }
+                                />
+                              </label>
+                              <label>
+                                Tiempo en esta parada · minutos
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  value={s.durationMinutes}
+                                  maxLength={4}
+                                  onChange={(e) =>
+                                    stopChange(i, {
+                                      durationMinutes: Number(
+                                        e.target.value.replace(/\D/g, ""),
+                                      ),
+                                    })
+                                  }
+                                />
+                              </label>
+                              <>
+                                <label>
+                                  Dirección o referencia · opcional
                                   <input
-                                    type="number"
-                                    step="any"
-                                    min={k === "latitude" ? -90 : -180}
-                                    max={k === "latitude" ? 90 : 180}
-                                    value={s[k] ?? ""}
+                                    value={s.address}
+                                    maxLength={500}
                                     onChange={(e) =>
-                                      stopChange(i, {
-                                        [k]:
-                                          e.target.value === ""
-                                            ? null
-                                            : Number(e.target.value),
-                                      })
+                                      stopChange(i, { address: e.target.value })
                                     }
                                   />
                                 </label>
-                              ))}
+                                <p
+                                  role="status"
+                                  className={styles.locationState}
+                                  data-confirmed={hasLocation(s)}
+                                >
+                                  {hasLocation(s)
+                                    ? "Ubicación confirmada"
+                                    : "Ubicación por confirmar"}
+                                </p>
+                                {(s.latitude !== null ||
+                                  s.longitude !== null) && (
+                                  <button
+                                    type="button"
+                                    className="secondary"
+                                    onClick={() =>
+                                      stopChange(i, {
+                                        latitude: null,
+                                        longitude: null,
+                                      })
+                                    }
+                                  >
+                                    Quitar ubicación
+                                  </button>
+                                )}
+                              </>
                             </div>
-                          </details>
-                          <div className="stop-actions">
-                            <button
-                              className="secondary"
-                              aria-label={`Subir parada ${i + 1}`}
-                              disabled={!i}
-                              onClick={() => reorder(i, i - 1)}
-                            >
-                              <ChevronUp size={16} />
-                              Subir
-                            </button>
-                            <button
-                              className="secondary"
-                              aria-label={`Bajar parada ${i + 1}`}
-                              disabled={i === data.stops.length - 1}
-                              onClick={() => reorder(i, i + 1)}
-                            >
-                              <ChevronDown size={16} />
-                              Bajar
-                            </button>
-                            <button
-                              className="secondary"
-                              aria-label={`Eliminar parada ${i + 1}`}
-                              disabled={data.stops.length === 1}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const next = removeStop(
-                                  data.stops,
-                                  stopKeys,
-                                  stopKeys[i],
-                                  activeKey,
-                                );
-                                setStopKeys(next.keys);
-                                setActiveKey(next.active);
-                                update({ stops: next.stops });
-                              }}
-                            >
-                              <Trash2 size={16} />
-                              Eliminar
-                            </button>
-                          </div>
-                        </fieldset>
-                      </li>
-                    ))}
-                  </ol>
-                  <button
-                    className="secondary"
-                    disabled={data.stops.length >= 30}
-                    onClick={() => {
-                      const key = `stop-${nextStopKey.current++}`;
-                      setStopKeys([...stopKeys, key]);
-                      setActiveKey(key);
-                      update({
-                        stops: [...data.stops, { ...blankPlan.stops[0] }],
-                      });
-                    }}
-                  >
-                    <Plus size={17} />
-                    Agregar parada
-                  </button>
-                </div>
-              )}
-              {step === 5 && (
-                <div className="wizard-review">
-                  <PlanLivePreview
-                    mode="traveler"
-                    data={data}
-                    cover={cover}
-                    creator={provider.displayName}
-                  />
-                  <section className="review-cover">
-                    {!cover && <h3>Tu plan todavía no tiene portada</h3>}
-                    {coverUploader}
-                  </section>
-                  {[
-                    [
-                      0,
-                      "Lo básico",
-                      <>
-                        <h3>{data.name}</h3>
-                        <p>
-                          <MapPin size={15} />
-                          {data.city}
-                          {data.area ? ` · ${data.area}` : ""}
-                        </p>
-                        <p>{categoryLabels[data.categoryId]}</p>
-                      </>,
-                    ],
-                    [
-                      1,
-                      "Detalles",
-                      <>
-                        <p>{data.durationMinutes} minutos</p>
-                        <p>{data.description}</p>
-                        <Languages codes={data.languages} />
-                      </>,
-                    ],
-                    [
-                      2,
-                      "Tu grupo y el precio",
-                      <p key="group">
-                        De {data.minGuests} a {data.maxGuests} personas ·{" "}
-                        <strong>
-                          ${data.priceCop.toLocaleString("es-CO")} COP por
-                          persona
-                        </strong>
-                      </p>,
-                    ],
-                    [
-                      3,
-                      "Lo que hace parte del plan",
-                      <>
-                        <p>
-                          <strong>Incluye:</strong> {data.includes}
-                        </p>
-                        <p>
-                          <strong>No está incluido:</strong> {data.excludes}
-                        </p>
-                        {data.recommendations && (
-                          <p>
-                            <strong>Antes de salir:</strong>{" "}
-                            {data.recommendations}
-                          </p>
-                        )}
-                        <p>
-                          <strong>Cancelaciones:</strong>{" "}
-                          {data.cancellationPolicy}
-                        </p>
-                      </>,
-                    ],
-                    [
-                      4,
-                      "Tu recorrido",
-                      <ol key="route">
-                        {data.stops.map((s, i) => (
-                          <li key={i}>
-                            <strong>{s.name || "Parada por completar"}</strong>
-                            {i === 0 ? " · Punto de encuentro" : ""}
-                            <p>{s.description}</p>
-                            <small>{s.durationMinutes} min</small>
-                          </li>
-                        ))}
-                      </ol>,
-                    ],
-                  ].map(([n, title, content]) => (
-                    <section key={String(title)}>
-                      <div className="review-heading">
-                        <h3>{title}</h3>
-                        <button
-                          className="secondary"
-                          disabled={disabled}
-                          aria-label={`Editar ${title}`}
-                          onClick={() => move(Number(n))}
-                        >
-                          Editar
-                        </button>
-                      </div>
-                      {content}
+                            <details>
+                              <summary>Ubicación de la parada</summary>
+                              <p>
+                                Si conoces su ubicación exacta, puedes ajustarla
+                                aquí. Estos datos no se muestran en la página
+                                pública.
+                              </p>
+                              <div className="columns">
+                                {(["latitude", "longitude"] as const).map(
+                                  (k) => (
+                                    <label key={k}>
+                                      {k === "latitude"
+                                        ? "Latitud"
+                                        : "Longitud"}
+                                      <input
+                                        type="number"
+                                        step="any"
+                                        min={k === "latitude" ? -90 : -180}
+                                        max={k === "latitude" ? 90 : 180}
+                                        value={s[k] ?? ""}
+                                        onChange={(e) =>
+                                          stopChange(i, {
+                                            [k]:
+                                              e.target.value === ""
+                                                ? null
+                                                : Number(e.target.value),
+                                          })
+                                        }
+                                      />
+                                    </label>
+                                  ),
+                                )}
+                              </div>
+                            </details>
+                            <div className="stop-actions">
+                              <button
+                                className="secondary"
+                                aria-label={`Subir parada ${i + 1}`}
+                                disabled={!i}
+                                onClick={() => reorder(i, i - 1)}
+                              >
+                                <ChevronUp size={16} />
+                                Subir
+                              </button>
+                              <button
+                                className="secondary"
+                                aria-label={`Bajar parada ${i + 1}`}
+                                disabled={i === data.stops.length - 1}
+                                onClick={() => reorder(i, i + 1)}
+                              >
+                                <ChevronDown size={16} />
+                                Bajar
+                              </button>
+                              <button
+                                className="secondary"
+                                aria-label={`Eliminar parada ${i + 1}`}
+                                disabled={data.stops.length === 1}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const next = removeStop(
+                                    data.stops,
+                                    stopKeys,
+                                    stopKeys[i],
+                                    activeKey,
+                                  );
+                                  setStopKeys(next.keys);
+                                  setActiveKey(next.active);
+                                  update({ stops: next.stops });
+                                }}
+                              >
+                                <Trash2 size={16} />
+                                Eliminar
+                              </button>
+                            </div>
+                          </fieldset>
+                        </li>
+                      ))}
+                    </ol>
+                    <button
+                      className="secondary"
+                      disabled={data.stops.length >= 30}
+                      onClick={() => {
+                        const key = `stop-${nextStopKey.current++}`;
+                        setStopKeys([...stopKeys, key]);
+                        setActiveKey(key);
+                        update({
+                          stops: [...data.stops, { ...blankPlan.stops[0] }],
+                        });
+                      }}
+                    >
+                      <Plus size={17} />
+                      Agregar parada
+                    </button>
+                  </div>
+                )}
+                {step === 5 && (
+                  <div className="wizard-review">
+                    <PlanLivePreview
+                      mode="traveler"
+                      data={data}
+                      cover={cover}
+                      creator={provider.displayName}
+                    />
+                    <section className="review-cover">
+                      {!cover && <h3>Tu plan todavía no tiene portada</h3>}
+                      {coverUploader}
                     </section>
-                  ))}
-                  <section className="publish-readiness">
-                    <h3>
-                      {!identity || !professional
-                        ? "Tu borrador está listo para guardar"
-                        : "Antes de publicar"}
-                    </h3>
-                    {(!identity || !professional) && (
-                      <>
-                        <p>
-                          Completa tu perfil para generar más confianza cuando
-                          publiques tu plan. Puedes crear y guardar ahora.
-                        </p>
-                        <Link
-                          className="button secondary"
-                          href="/provider#verification"
-                        >
-                          Completar perfil
-                        </Link>
-                      </>
-                    )}
-                    <p>
-                      Identidad:{" "}
-                      {identity ? "aprobada" : "pendiente de aprobación"}.
-                    </p>
-                    {provider.type === "PROFESSIONAL_GUIDE" && (
-                      <p>
-                        Acreditación profesional:{" "}
-                        {professional ? "aprobada" : "pendiente de aprobación"}.
-                      </p>
-                    )}
-                    {missing.length ? (
-                      <>
-                        <p>Para publicar este plan:</p>
-                        <ul>
-                          {missing.map((m) => (
-                            <li key={m}>{m}</li>
+                    {[
+                      [
+                        0,
+                        "Lo básico",
+                        <>
+                          <h3>{data.name}</h3>
+                          <p>
+                            <MapPin size={15} />
+                            {data.city}
+                            {data.area ? ` · ${data.area}` : ""}
+                          </p>
+                          <p>{categoryLabels[data.categoryId]}</p>
+                        </>,
+                      ],
+                      [
+                        1,
+                        "Detalles",
+                        <>
+                          <p>{data.durationMinutes} minutos</p>
+                          <p>{data.description}</p>
+                          <Languages codes={data.languages} />
+                        </>,
+                      ],
+                      [
+                        2,
+                        "Tu grupo y el precio",
+                        <p key="group">
+                          De {data.minGuests} a {data.maxGuests} personas ·{" "}
+                          <strong>
+                            ${data.priceCop.toLocaleString("es-CO")} COP por
+                            persona
+                          </strong>
+                        </p>,
+                      ],
+                      [
+                        3,
+                        "Lo que hace parte del plan",
+                        <>
+                          <p>
+                            <strong>Incluye:</strong> {data.includes}
+                          </p>
+                          <p>
+                            <strong>No está incluido:</strong> {data.excludes}
+                          </p>
+                          {data.recommendations && (
+                            <p>
+                              <strong>Antes de salir:</strong>{" "}
+                              {data.recommendations}
+                            </p>
+                          )}
+                          <p>
+                            <strong>Cancelaciones:</strong>{" "}
+                            {data.cancellationPolicy}
+                          </p>
+                        </>,
+                      ],
+                      [
+                        4,
+                        "Tu recorrido",
+                        <ol key="route">
+                          {data.stops.map((s, i) => (
+                            <li key={i}>
+                              <strong>
+                                {s.name || "Parada por completar"}
+                              </strong>
+                              {i === 0 ? " · Punto de encuentro" : ""}
+                              <p>{s.description}</p>
+                              <small>{s.durationMinutes} min</small>
+                            </li>
                           ))}
-                        </ul>
-                        <p>
-                          Puedes guardar el borrador mientras completas estos
-                          pasos.
-                        </p>
-                      </>
-                    ) : (
+                        </ol>,
+                      ],
+                    ].map(([n, title, content]) => (
+                      <section key={String(title)}>
+                        <div className="review-heading">
+                          <h3>{title}</h3>
+                          <button
+                            className="secondary"
+                            disabled={disabled}
+                            aria-label={`Editar ${title}`}
+                            onClick={() => move(Number(n))}
+                          >
+                            Editar
+                          </button>
+                        </div>
+                        {content}
+                      </section>
+                    ))}
+                    <section className="publish-readiness">
+                      <h3>
+                        {!identity || !professional
+                          ? "Tu borrador está listo para guardar"
+                          : "Antes de publicar"}
+                      </h3>
+                      {(!identity || !professional) && (
+                        <>
+                          <p>
+                            Completa tu perfil para generar más confianza cuando
+                            publiques tu plan. Puedes crear y guardar ahora.
+                          </p>
+                          <Link
+                            className="button secondary"
+                            href="/provider#verification"
+                          >
+                            Completar perfil
+                          </Link>
+                        </>
+                      )}
                       <p>
-                        Tu identidad y los requisitos de publicación están
-                        aprobados.
+                        Identidad:{" "}
+                        {identity ? "aprobada" : "pendiente de aprobación"}.
                       </p>
-                    )}
-                  </section>
-                </div>
+                      {provider.type === "PROFESSIONAL_GUIDE" && (
+                        <p>
+                          Acreditación profesional:{" "}
+                          {professional
+                            ? "aprobada"
+                            : "pendiente de aprobación"}
+                          .
+                        </p>
+                      )}
+                      {missing.length ? (
+                        <>
+                          <p>Para publicar este plan:</p>
+                          <ul>
+                            {missing.map((m) => (
+                              <li key={m}>{m}</li>
+                            ))}
+                          </ul>
+                          <p>
+                            Puedes guardar el borrador mientras completas estos
+                            pasos.
+                          </p>
+                        </>
+                      ) : (
+                        <p>
+                          Tu identidad y los requisitos de publicación están
+                          aprobados.
+                        </p>
+                      )}
+                    </section>
+                  </div>
+                )}
+              </div>
+              {step === 0 && (
+                <section className="wizard-cover">
+                  <h3>La primera mirada a tu plan</h3>
+                  <p>
+                    Elige una portada horizontal. Podrás recortarla antes de
+                    subirla.
+                  </p>
+                  {coverUploader}
+                </section>
               )}
-            </div>
-            {step === 0 && (
-              <section className="wizard-cover">
-                <h3>La primera mirada a tu plan</h3>
-                <p>
-                  Elige una portada horizontal. Podrás recortarla antes de
-                  subirla.
-                </p>
-                {coverUploader}
-              </section>
-            )}
-          </fieldset>
-        </section>
-        <aside
-          ref={mapPanel}
-          className={`${styles.context} ${step === 4 ? styles.mapContext : ""}`}
-          aria-label={step === 4 ? "Mapa del recorrido" : "Vista viva del plan"}
-        >
-          {step === 4 ? (
-            data.stops[0] && (
-              <MeetingPointMap
-                city={data.city}
-                stops={data.stops.map((stop, i) => ({
-                  ...stop,
-                  key: stopKeys[i],
-                }))}
-                activeKey={activeKey}
-                onSelect={(key) => activate(key, "pin")}
-                disabled={busy}
-                onChange={(key, point) => {
-                  const i = stopKeys.indexOf(key);
-                  if (i >= 0) stopChange(i, point);
-                }}
-              />
-            )
-          ) : (
-            <details open>
-              <summary>Así va tu plan</summary>
-              <p className={styles.meta}>
-                Vista viva · refleja lo que estás editando
-              </p>
-              <PlanLivePreview
-                data={data}
-                cover={cover}
-                creator={provider.displayName}
-                showRoute={step >= 4}
-                mode={step === 5 ? "checklist" : "live"}
-                reviewed={step === 5}
-                onNext={(n) => move(n)}
-              />
-            </details>
-          )}
-        </aside>
-      </div>
-      <div className={styles.feedback}>
-        {error && (
-          <p
-            id="builder-error"
-            ref={errorBox}
-            tabIndex={-1}
-            role="alert"
-            className="wizard-error"
+            </fieldset>
+          </section>
+          <aside
+            ref={mapPanel}
+            className={`${styles.context} ${step === 4 ? styles.mapContext : ""}`}
+            aria-label={
+              step === 4 ? "Mapa del recorrido" : "Vista viva del plan"
+            }
           >
-            {error}
-            {saveFailed && (
-              <button
-                className="secondary"
-                onClick={() =>
-                  save(
-                    retry.current.next,
-                    retry.current.publish,
-                    undefined,
-                    retry.current.exit,
-                  )
-                }
-                disabled={disabled}
-              >
-                Reintentar
-              </button>
+            {step === 4 ? (
+              data.stops[0] && (
+                <MeetingPointMap
+                  city={data.city}
+                  stops={data.stops.map((stop, i) => ({
+                    ...stop,
+                    key: stopKeys[i],
+                  }))}
+                  activeKey={activeKey}
+                  onSelect={(key) => activate(key, "pin")}
+                  disabled={busy}
+                  onChange={(key, point) => {
+                    const i = stopKeys.indexOf(key);
+                    if (i >= 0) stopChange(i, point);
+                  }}
+                />
+              )
+            ) : (
+              <details open>
+                <summary>Así va tu plan</summary>
+                <p className={styles.meta}>
+                  Vista viva · refleja lo que estás editando
+                </p>
+                <PlanLivePreview
+                  data={data}
+                  cover={cover}
+                  creator={provider.displayName}
+                  showRoute={step >= 4}
+                  mode={step === 5 ? "checklist" : "live"}
+                  reviewed={step === 5}
+                  onNext={(n) => move(n)}
+                  disabled={disabled}
+                />
+              </details>
             )}
+          </aside>
+        </div>
+        <div className={styles.feedback}>
+          {error && (
+            <p
+              id="builder-error"
+              ref={errorBox}
+              tabIndex={-1}
+              role="alert"
+              className="wizard-error"
+            >
+              {error}
+              {saveFailed && (
+                <button
+                  className="secondary"
+                  onClick={() =>
+                    save(
+                      retry.current.next,
+                      retry.current.publish,
+                      undefined,
+                      retry.current.exit,
+                    )
+                  }
+                  disabled={disabled}
+                >
+                  Reintentar
+                </button>
+              )}
+            </p>
+          )}
+          <p role="status">
+            {message && !dirty
+              ? message
+              : "Los cambios se guardan al continuar o al pulsar Guardar y salir."}
+            {pendingPhoto
+              ? " Sube o descarta la foto seleccionada antes de continuar."
+              : ""}
           </p>
-        )}
-        <p role="status">
-          {message && !dirty
-            ? message
-            : "Los cambios se guardan al continuar o al pulsar Guardar y salir."}
-          {pendingPhoto
-            ? " Sube o descarta la foto seleccionada antes de continuar."
-            : ""}
-        </p>
+        </div>
       </div>
-      <div className={styles.actions} data-first={step === 0}>
-        {step > 0 && (
+      <div className={styles.footerChrome}>
+        <div className={styles.actions} data-first={step === 0}>
+          {step > 0 && (
+            <button
+              className="secondary"
+              disabled={disabled}
+              onClick={() => move(step === 5 ? 0 : step - 1)}
+            >
+              <ArrowLeft size={18} aria-hidden="true" />
+              {step === 5 ? "Volver a editar" : "Atrás"}
+            </button>
+          )}
+          <span className={styles.actionState}>{saveState}</span>
           <button
             className="secondary"
             disabled={disabled}
-            onClick={() => move(step === 5 ? 0 : step - 1)}
+            onClick={() => save(undefined, false, undefined, true)}
           >
-            <ArrowLeft size={17} />
-            {step === 5 ? "Volver a editar" : "Atrás"}
+            Guardar y salir
           </button>
-        )}
-        <span className={styles.actionState}>{saveState}</span>
-        <button
-          className="secondary"
-          disabled={disabled}
-          onClick={() => save(undefined, false, undefined, true)}
-        >
-          Guardar y salir
-        </button>
-        {step < 5 ? (
-          <button disabled={disabled} onClick={() => save(step + 1)}>
-            {busy ? "Guardando…" : "Continuar"}
-            <ArrowRight size={17} />
-          </button>
-        ) : (
-          <>
-            {savedStatus === "PUBLISHED" && publicHref && !dirty && (
-              <Link
-                className="button secondary"
-                href={publicHref}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Ver como viajero
-              </Link>
-            )}
+          {step < 5 ? (
             <button
-              disabled={disabled || missing.length > 0 || published}
-              onClick={() => save(undefined, true)}
+              className="primary-action"
+              disabled={disabled}
+              onClick={() => save(step + 1)}
             >
-              {published ? "Plan publicado" : "Publicar plan"}
+              {busy ? "Guardando…" : "Continuar"}
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
-          </>
-        )}
+          ) : (
+            <>
+              {savedStatus === "PUBLISHED" && publicHref && !dirty && (
+                <Link
+                  className="button secondary"
+                  href={publicHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Ver como viajero
+                </Link>
+              )}
+              <button
+                className="primary-action"
+                disabled={disabled || missing.length > 0 || published}
+                onClick={() => save(undefined, true)}
+              >
+                {published ? "Plan publicado" : "Publicar plan"}
+              </button>
+            </>
+          )}
+        </div>
+        {published && <Link href="/provider#tours">Ver mis planes</Link>}
       </div>
-      {published && <Link href="/provider#tours">Ver mis planes</Link>}
     </div>
   );
 }

@@ -1,7 +1,48 @@
 import "server-only";
+import { Prisma } from "@/generated/prisma/client";
+import { userPhoto } from "@/modules/tours/presentation";
 import { db } from "@/lib/db";
 import { avatarSelect } from "@/modules/auth/avatars";
 import { rankHosts, type HostReputation } from "@/modules/reviews/ranking";
+
+// PostgreSQL Unicode normalization needs no extension or schema change.
+// Fold both operands identically; keep display names untouched in the response.
+function foldedName(value: Prisma.Sql) {
+  return Prisma.sql`replace(replace(replace(
+    translate(regexp_replace(lower(normalize(${value}, NFKD)), '[̀-ͯ]', '', 'g'),
+      'øłđð’‘ʼ‐‑–—', ${"oldd'''----"}),
+    'ß', 'ss'), 'æ', 'ae'), 'œ', 'oe')`;
+}
+function matchesName(query: string) {
+  return Prisma.sql`STRPOS(${foldedName(Prisma.sql`p."displayName"`)}, ${foldedName(Prisma.sql`${query}`)}) > 0`;
+}
+export async function hostSuggestions(query: string) {
+  const name = query.trim().slice(0, 80);
+  if (name.length < 2) return [];
+  const profiles = await db().$queryRaw<
+    {
+      id: string;
+      displayName: string;
+      avatarPresetId: string;
+      avatarMode: string;
+      photoKey: string | null;
+      image: string | null;
+    }[]
+  >(Prisma.sql`
+    SELECT p.id, p."displayName", u."avatarPresetId", u."avatarMode", u."photoKey", u.image
+    FROM "ProviderProfile" p JOIN "User" u ON u.id = p."userId"
+    WHERE u."suspendedAt" IS NULL
+      AND EXISTS (SELECT 1 FROM "Tour" t WHERE t."providerId" = p.id AND t.status = 'PUBLISHED')
+      AND ${matchesName(name)}
+    ORDER BY p."displayName" ASC, p.id ASC LIMIT 8
+  `);
+  return profiles.map((row) => ({
+    id: row.id,
+    displayName: row.displayName,
+    avatarSrc: userPhoto(row),
+    avatarPresetId: row.avatarPresetId,
+  }));
+}
 
 export async function rankedHostReputations(query = "") {
   // Aggregate in PostgreSQL: no review bodies, private user fields or N+1.
@@ -24,7 +65,7 @@ export async function rankedHostReputations(query = "") {
     JOIN plans ON plans."providerId" = p.id
     LEFT JOIN reputation r ON r."providerId" = p.id
     WHERE u."suspendedAt" IS NULL
-      AND STRPOS(LOWER(p."displayName"), LOWER(${query.trim()})) > 0
+      AND ${matchesName(query.trim().slice(0, 80))}
   `;
   return rankHosts(rows, rows[0]?.globalAverage ?? 0);
 }

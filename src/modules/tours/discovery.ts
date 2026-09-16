@@ -17,7 +17,7 @@ export async function discover(params: DiscoveryParams) {
       : "";
   const category = categoryIds.find((id) => id === params.category) ?? "";
   const sort =
-    params.sort === "price"
+    params.sort === "rated" ? "rated" : params.sort === "price"
       ? "price"
       : params.sort === "recent"
         ? "recent"
@@ -29,7 +29,15 @@ export async function discover(params: DiscoveryParams) {
     provider: { user: { suspendedAt: null } },
     ...(category ? { categoryId: category } : {}),
   };
-  const browseOnly = !normalizeSearch(q) && !normalizeSearch(destination);
+  const browseOnly = sort !== "rated" && !normalizeSearch(q) && !normalizeSearch(destination);
+  // One compact aggregate, never load review bodies or query per plan.
+  const reputations = sort === "rated" ? await db().$queryRaw<
+    { id: string; average: number; count: number; globalAverage: number }[]
+  >`SELECT b."tourId" AS id, AVG(r.rating)::float8 AS average, COUNT(*)::int AS count,
+      (SELECT AVG(rating)::float8 FROM "Review" WHERE status = 'VISIBLE') AS "globalAverage"
+    FROM "Review" r JOIN "Booking" b ON b.id = r."bookingId"
+    WHERE r.status = 'VISIBLE' GROUP BY b."tourId"` : [];
+  const reputationById = new Map(reputations.map(r => [r.id, r]));
   // Scan searchable columns in bounded batches. Rank before limiting to 60.
   let best: ReturnType<typeof rankPlans<SearchPlan>> = [];
   let cursor: string | undefined;
@@ -57,7 +65,7 @@ export async function discover(params: DiscoveryParams) {
     best = rankPlans(
       [
         ...best.map((m) => m.plan),
-        ...batch.filter((t) =>
+        ...batch.map(t => ({ ...t, reputation: reputationById.get(t.id) })).filter((t) =>
           normalizeSearch(t.city).includes(normalizeSearch(destination)),
         ),
       ],

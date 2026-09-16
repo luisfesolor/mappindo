@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { X, UserRound, CalendarDays } from "lucide-react";
 import { ProviderAvatar } from "./provider-avatar";
 import { Logout } from "./logout";
@@ -20,6 +21,7 @@ export function AccountPanel({
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
@@ -107,12 +109,20 @@ export function AccountPanel({
             <Link
               className="button secondary"
               href={profileHref}
+              aria-current={
+                pathname === profileHref.split(/[?#]/)[0] ? "page" : undefined
+              }
               onClick={close}
             >
               <UserRound size={18} aria-hidden="true" />
               Mi perfil
             </Link>
-            <Link className="button secondary" href="/bookings" onClick={close}>
+            <Link
+              className="button secondary"
+              href="/bookings"
+              onClick={close}
+              aria-current={pathname === "/bookings" ? "page" : undefined}
+            >
               <CalendarDays size={18} aria-hidden="true" />
               Mis reservas
             </Link>

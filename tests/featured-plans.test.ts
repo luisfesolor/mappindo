@@ -20,7 +20,8 @@ it("handles zero, one and two plans without requiring images",()=>{
  expect(empty).toContain('class="featured-atmosphere"');
  expect(empty).toContain('/travel/cartagena.webp');
  expect(empty).toContain('href="/provider/experiences/new"');
- expect(empty).toContain('Crear mi primer plan');
+ expect(empty).toContain('Crear un plan');
+ expect(empty).toContain('create-plan-cta primary-action');
  expect(empty).toContain('Crea un plan<span class="featured-title-dot">.</span>');
  expect(empty).not.toContain('tabindex="0"');
  expect(empty).not.toContain('<button');
@@ -70,4 +71,13 @@ it("preserves internal cover treatment without exterior glow or visible controls
 it("adds a single brand accent period without changing the plan title", () => {
   const html = renderToStaticMarkup(createElement(FeaturedPlans, { plans: [{ ...plans[0], name: "Birras e historias." }] }));
   expect(html).toMatch(/<h2>Birras e historias<span class="featured-title-dot">\.<\/span><\/h2>/);
+});
+
+it("uses plan and creation icons instead of decorative external-link arrows", () => {
+  vi.unstubAllGlobals();
+  const plan = renderToStaticMarkup(createElement(FeaturedPlans, {plans: plans.slice(0,1)}));
+  const promo = renderToStaticMarkup(createElement(FeaturedPlans, {plans: []}));
+  expect(plan).toContain('lucide-arrow-right');
+  expect(promo).toContain('lucide-plus');
+  expect(plan + promo).not.toContain('lucide-arrow-up-right');
 });

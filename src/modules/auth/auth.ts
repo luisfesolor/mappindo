@@ -12,6 +12,7 @@ function createAuth() {
       to,
       subject,
       `${subject}\n\n${url}\n\nSi no solicitaste este mensaje, puedes ignorarlo.`,
+      { label: subject.startsWith("Recupera") ? "Recuperar mi acceso" : "Verificar mi correo", url },
     );
   }
   return betterAuth({

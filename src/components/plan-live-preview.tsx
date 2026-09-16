@@ -1,7 +1,7 @@
 "use client";
 import { Photo } from "./photo";
 import { Languages } from "./languages";
-import { Clock3, MapPin, Users, Check, Circle } from "lucide-react";
+import { Clock3, MapPin, Users, Check, Circle, ArrowRight } from "lucide-react";
 import { categoryLabels } from "@/modules/tours/categories";
 import { approximateDuration } from "@/modules/tours/format";
 import { planSteps, validatePlanStep } from "@/modules/tours/wizard";
@@ -15,6 +15,7 @@ export function PlanLivePreview({
   mode = "live",
   reviewed = false,
   onNext,
+  disabled = false,
 }: {
   data: TourDraft;
   cover: string;
@@ -23,6 +24,7 @@ export function PlanLivePreview({
   mode?: "live" | "traveler" | "checklist";
   reviewed?: boolean;
   onNext?: (step: number) => void;
+  disabled?: boolean;
 }) {
   const ready = planSteps.map((_, i) =>
     i === 5
@@ -70,10 +72,12 @@ export function PlanLivePreview({
             {next >= 0 && onNext && (
               <button
                 type="button"
-                className={styles.nextAction}
+                className={`${styles.nextAction} primary-action`}
+                disabled={disabled}
                 onClick={() => onNext(next)}
               >
-                Siguiente: {planSteps[next]} →
+                Siguiente: {planSteps[next]}{" "}
+                <ArrowRight size={18} aria-hidden="true" />
               </button>
             )}
           </>

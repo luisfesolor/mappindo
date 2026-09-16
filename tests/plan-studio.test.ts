@@ -77,3 +77,32 @@ it("links existing validation failures to the field without changing the rules",
     "priceCop",
   );
 });
+
+import { canNavigatePlanStep } from "@/modules/tours/wizard";
+it("allows step and phase navigation only through validated preceding steps", () => {
+  expect(canNavigatePlanStep(1, 0, blankPlan)).toBe(false);
+  const identity = { ...blankPlan, name: "Nombre del plan" };
+  expect(canNavigatePlanStep(1, 0, identity)).toBe(true);
+  expect(canNavigatePlanStep(2, 0, identity)).toBe(false);
+  expect(canNavigatePlanStep(4, 0, identity)).toBe(false);
+  expect(canNavigatePlanStep(5, 0, identity)).toBe(false);
+  expect(canNavigatePlanStep(0, 4, blankPlan)).toBe(true);
+  expect(canNavigatePlanStep(-1, 4, identity)).toBe(false);
+  expect(canNavigatePlanStep(6, 4, identity)).toBe(false);
+});
+
+it("uses a decorative forward icon and keeps preview navigation disabled while busy", () => {
+  const html = renderToStaticMarkup(
+    createElement(PlanLivePreview, {
+      data: blankPlan,
+      cover: "",
+      onNext: () => {},
+      disabled: true,
+    }),
+  );
+  expect(html).toContain("Siguiente: Identidad");
+  expect(html).toContain('disabled=""');
+  expect(html).toContain("lucide-arrow-right");
+  expect(html).toContain('aria-hidden="true"');
+  expect(html).not.toContain("→");
+});

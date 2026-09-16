@@ -6,6 +6,7 @@ import { ProviderAvatar } from "./provider-avatar";
 import { Languages } from "./languages";
 import { HostType, IdentityStatus } from "./host-status";
 import { StaffBadge } from "./staff-badge";
+import { AccentEnding } from "./accent-dot";
 export function ProfilePresentation({
   p,
   cover,
@@ -59,7 +60,7 @@ export function ProfilePresentation({
         <div className="host-profile-intro">
           <div>
             <p className="eyebrow">CONOCE A QUIEN TE ACOMPAÑA</p>
-            <h1>{p.displayName}</h1>
+            <h1><AccentEnding text={p.displayName} /></h1>
             <div className="profile-badges">
               <StaffBadge roles={roles} />
               <HostType type={publicType} />

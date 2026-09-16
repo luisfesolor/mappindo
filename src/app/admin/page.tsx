@@ -16,7 +16,7 @@ import { adminSearch } from "@/modules/admin/search";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminModeration } from "@/components/admin-moderation";
 import { AdminAlert } from "@/components/admin-alert";
-import { Users, Map, ShieldCheck, UserRound, ExternalLink } from "lucide-react";
+import { ArrowRight, Users, Map, ShieldCheck, UserRound, ExternalLink } from "lucide-react";
 import { Photo } from "@/components/photo";
 import { tourPhoto } from "@/modules/tours/presentation";
 import Link from "next/link";
@@ -195,7 +195,7 @@ export default async function Admin({
                     >
                       <strong>{row.label}</strong>
                       <span>{row.detail}</span>
-                      <span>Ver →</span>
+                      <span className="text-action">Ver <ArrowRight size={18} aria-hidden="true" /></span>
                     </Link>
                   ))
                 ) : (
@@ -340,7 +340,7 @@ export default async function Admin({
                     className={styles.queueReview}
                     href={`/admin?section=verifications&id=${encodeURIComponent(v.id)}`}
                   >
-                    Revisar →
+                    Revisar <ArrowRight size={18} aria-hidden="true" />
                   </Link>
                 </div>
               ))}
@@ -477,7 +477,7 @@ export default async function Admin({
               <Link
                 href={`/admin?section=verifications&id=${encodeURIComponent(v.id)}`}
               >
-                Revisar →
+                Revisar <ArrowRight size={18} aria-hidden="true" />
               </Link>
             </article>
           ))}
