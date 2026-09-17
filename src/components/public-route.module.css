@@ -43,6 +43,31 @@
   border-radius: var(--radius-panel, 16px);
   overflow: hidden;
 }
+.map :global(.maplibregl-ctrl-group) {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px #142b2914;
+  overflow: hidden;
+}
+.map :global(.maplibregl-ctrl-group button) {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  background: white;
+  color: var(--brand-ink);
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+.map :global(.maplibregl-ctrl-group button:hover) {
+  background: var(--cyan-soft);
+}
+.map :global(.maplibregl-ctrl-group button:focus-visible) {
+  outline: 2px solid var(--focus-brand);
+  outline-offset: -3px;
+}
 .pin {
   width: 44px;
   height: 44px;

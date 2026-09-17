@@ -2,6 +2,7 @@ export type MapPlace = {
   id: string;
   name: string;
   address: string;
+  kind?: "address" | "road" | "poi";
   latitude: number;
   longitude: number;
 };

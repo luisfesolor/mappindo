@@ -8,3 +8,5 @@ allowBuilds:
   unrs-resolver: true
 
 saveExact: true
+overrides:
+  mysql2: 3.23.1

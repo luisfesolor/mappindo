@@ -7,6 +7,7 @@ import { DomainError } from "@/lib/errors";
 import { cityContext } from "@/modules/maps/city-context";
 import {
   normalizePlaces,
+  normalizeAddressQuery,
   searchPlaces,
   validateSearch,
 } from "@/modules/maps/maptiler";
@@ -149,8 +150,8 @@ describe("server geocoding boundary", () => {
       proximity: city.center.join(","),
       bbox: city.bbox.join(","),
       autocomplete: "true",
-      limit: "5",
-      types: "poi,address",
+      limit: "10",
+      types: "address,road,poi",
     });
     expect(options.cache).toBe("no-store");
     expect(options.signal).toBeInstanceOf(AbortSignal);
@@ -234,5 +235,141 @@ describe("server geocoding boundary", () => {
     expect(r.status).toBe(200);
     expect(r.headers.get("Cache-Control")).toBe("no-store");
     expect(await r.json()).toEqual(normalizePlaces({ features: [poi] }, city));
+  });
+});
+
+const bogota = cityContext("Bogotá")!;
+const exactAddress = {
+  id: "address.11503378",
+  text: "Calle 107",
+  text_es: "Calle 107",
+  address: "51-14",
+  place_type: ["address"],
+  relevance: 1,
+  place_name:
+    "Calle 107 51-14, 111111 Bogotá Distrito Capital - Municipio, Colombia",
+  center: [-74.061264, 4.696529],
+};
+describe("Colombian addresses", () => {
+  it.each([
+    "Calle 107 # 51 - 14",
+    "Calle 107 # 51-14",
+    "Calle 107 #51-14",
+    "Calle 107 51-14",
+  ])("preserves house semantics: %s", (input) => {
+    expect(normalizeAddressQuery(input)).toBe("Calle 107 # 51-14");
+  });
+  it("preserves the provider door number and distinct nearby houses", () => {
+    const places = normalizePlaces(
+      {
+        features: [
+          exactAddress,
+          {
+            ...exactAddress,
+            id: "other",
+            address: "51-32",
+            place_name: "Calle 107 51-32, Bogotá, Colombia",
+            center: [-74.061265, 4.69653],
+          },
+        ],
+      },
+      bogota,
+      "Calle 107 # 51-14",
+    );
+    expect(places.map((p) => p.name)).toEqual([
+      "Calle 107 # 51-14",
+      "Calle 107 # 51-32",
+    ]);
+    expect(places[0]).toMatchObject({
+      kind: "address",
+      latitude: 4.696529,
+      longitude: -74.061264,
+    });
+    expect(
+      normalizePlaces(
+        { features: [{ ...exactAddress, place_name: undefined }] },
+        bogota,
+      )[0].name,
+    ).toBe("Calle 107 # 51-14");
+  });
+  it("ranks all candidates before capping and never invents a number on a street", () => {
+    const road = {
+      ...exactAddress,
+      id: "road",
+      address: undefined,
+      place_name: "Calle 107, Bogotá",
+      relevance: 0.9,
+    };
+    const places = normalizePlaces(
+      {
+        features: [
+          ...Array.from({ length: 7 }, (_, i) => ({
+            ...road,
+            id: String(i),
+            text: "Calle " + i,
+            text_es: "Calle " + i,
+          })),
+          road,
+          exactAddress,
+        ],
+      },
+      bogota,
+      "Calle 107 # 51-14",
+    );
+    expect(places).toHaveLength(5);
+    expect(places[0].kind).toBe("address");
+    expect(places[1]).toMatchObject({ name: "Calle 107", kind: "road" });
+    expect(
+      normalizePlaces(
+        { features: [{ ...exactAddress, center: [-75, 4.69] }] },
+        bogota,
+      ),
+    ).toEqual([]);
+    expect(
+      normalizePlaces(
+        { features: [null, { ...exactAddress, address: {} }] },
+        bogota,
+      ),
+    ).toEqual([]);
+  });
+  it.each([
+    "Calle 107 # 51 - 14",
+    "Calle 107 # 51-14, Bogotá",
+    "Calle 107 # 51-14, Bogotá, Colombia",
+  ])("uses a single exact request when provider resolves %s", async (query) => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(Response.json({ features: [exactAddress] }));
+    vi.stubGlobal("fetch", fetcher);
+    const results = await searchPlaces({ query, city: "Bogotá" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const url = fetcher.mock.calls[0][0] as URL;
+    expect(decodeURIComponent(url.pathname)).toContain(
+      "Calle 107 # 51-14, Bogotá, Colombia",
+    );
+    expect(url.searchParams.get("bbox")).toBe(bogota.bbox.join(","));
+    expect(url.searchParams.get("autocomplete")).toBe("false");
+    expect(url.searchParams.get("types")).toBe("address");
+    expect(JSON.stringify(results)).not.toContain(
+      process.env.MAPTILER_GEOCODING_KEY,
+    );
+  });
+  it("falls back once when exact address is absent and leaves street labeled honestly", async () => {
+    const road = {
+      ...exactAddress,
+      address: undefined,
+      place_name: "Calle 107, Bogotá",
+    };
+    const fetcher = vi
+      .fn()
+      .mockImplementation(async () => Response.json({ features: [road] }));
+    vi.stubGlobal("fetch", fetcher);
+    expect(
+      (await searchPlaces({ query: "Calle 107 # 51-14", city: "Bogotá" }))[0],
+    ).toMatchObject({ name: "Calle 107", kind: "road" });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect((fetcher.mock.calls[1][0] as URL).searchParams.get("types")).toBe(
+      "address,road,poi",
+    );
   });
 });

@@ -8,7 +8,7 @@ export default function NotFound() {
         alt="Dos viajeros buscan su camino junto a un letrero 404"
         width={2048}
         height={1153}
-        sizes="(max-width: 760px) 90vw, 640px"
+        sizes="(max-width: 760px) 90vw, 700px"
         priority
       />
       <h1>Nos salimos del camino.</h1>

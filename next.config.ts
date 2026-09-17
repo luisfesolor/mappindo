@@ -53,6 +53,9 @@ const config: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          ...(process.env.MAPPINDO_NOINDEX === "1"
+            ? [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }]
+            : []),
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
