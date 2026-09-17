@@ -164,7 +164,19 @@ export function MeetingPlaceSearch({
                 <strong>
                   {place.name} · {city}
                 </strong>
-                <span>{place.address}</span>
+                <span>
+                  {place.kind && (
+                    <>
+                      {
+                        { address: "Dirección", road: "Calle", poi: "Lugar" }[
+                          place.kind
+                        ]
+                      }{" "}
+                      ·{" "}
+                    </>
+                  )}
+                  {place.address}
+                </span>
               </button>
             </li>
           ))}

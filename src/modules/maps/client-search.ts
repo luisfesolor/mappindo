@@ -10,6 +10,7 @@ export function parsePlaces(payload: unknown): MapPlace[] {
         typeof p.id === "string" &&
         typeof p.name === "string" &&
         typeof p.address === "string" &&
+        (p.kind === undefined || ["address", "road", "poi"].includes(p.kind)) &&
         hasLocation(p),
     )
   ) {

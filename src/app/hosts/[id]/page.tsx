@@ -46,6 +46,9 @@ export default async function Host({
       roles={p.user.roles}
       publicType={publicProviderType(p)}
       verified={verified}
+      reputation={
+        reputation.count ? <ReviewSummary {...reputation} verified /> : <p>Aún no hay reseñas verificadas.</p>
+      }
       actions={
         <a className="button secondary" href="#host-plans">
           Ver {p.tours.length === 1 ? "su" : "sus"}{" "}
@@ -53,10 +56,6 @@ export default async function Host({
         </a>
       }
     >
-      <section className="profile-section" aria-label="Reseñas verificadas">
-        <ReviewSummary {...reputation} verified />
-        {!reputation.count && <p>Aún no hay reseñas verificadas.</p>}
-      </section>
       <section id="host-plans" className="profile-section">
         <div className="host-section-heading">
           <h2 className="profile-section-heading">Sus planes</h2>

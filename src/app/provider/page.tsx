@@ -3,7 +3,14 @@ import { hasUploadedProfilePhoto } from "@/modules/auth/profile-photo";
 import { CoverPicker } from "@/components/cover-picker";
 import { profileCover } from "@/modules/tours/presentation";
 import { OwnerPlanActions } from "@/components/owner-plan-actions";
-import { ArrowRight, ImageIcon, Pencil, ShieldCheck, Route } from "lucide-react";
+import {
+  CalendarDays,
+  ArrowRight,
+  ImageIcon,
+  Pencil,
+  ShieldCheck,
+  Route,
+} from "lucide-react";
 import { categoryLabels } from "@/modules/tours/categories";
 import Link from "next/link";
 import { providerPage } from "@/modules/auth/page-access";
@@ -83,13 +90,11 @@ export default async function Provider({
   };
   const plans = (
     <section id="tours" className="profile-section">
-      <div className="section-title">
+      <div className="section-title owner-plans-heading">
         <h2 className="profile-section-heading">Tus planes</h2>
-        <Link className="text-action" href="/provider/bookings">Reservas recibidas <ArrowRight size={18} aria-hidden="true" /></Link>
-        <p>
-          Guardar cambios devuelve el plan a borrador. Publícalo cuando esté
-          listo.
-        </p>
+        <Link className="text-action" href="/provider/bookings">
+          <CalendarDays size={18} aria-hidden="true" /> Reservas recibidas
+        </Link>
       </div>
       {tours.length ? (
         <div className="provider-tours">
@@ -209,7 +214,9 @@ export default async function Provider({
                 {pending.label}
               </Link>
             ) : (
-              <Link className="text-action" href={`/hosts/${p.id}`}>Ver perfil público <ArrowRight size={18} aria-hidden="true" /></Link>
+              <Link className="text-action" href={`/hosts/${p.id}`}>
+                Ver perfil público <ArrowRight size={18} aria-hidden="true" />
+              </Link>
             )}
           </aside>
           <div className="profile-sections">

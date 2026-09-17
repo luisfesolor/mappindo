@@ -90,7 +90,7 @@ export function RouteMap({
     let cancelled = false;
     let cleanup = () => {};
     void import("maplibre-gl")
-      .then(({ Map, Marker, setWorkerUrl }) => {
+      .then(({ Map, Marker, NavigationControl, setWorkerUrl }) => {
         if (cancelled || !container.current) return;
         const palette = getComputedStyle(container.current);
         const routeColor = palette.getPropertyValue("--brand-cyan").trim();
@@ -124,6 +124,10 @@ export function RouteMap({
         });
         liveMap.current = map;
         if (publicMode) {
+          map.addControl(
+            new NavigationControl({ showCompass: false }),
+            "top-right",
+          );
           map.touchZoomRotate.disableRotation();
           map.scrollZoom.disable();
         }

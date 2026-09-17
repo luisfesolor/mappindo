@@ -1849,6 +1849,23 @@ html {
   flex-wrap: wrap;
   margin-top: 12px;
 }
+.host-reputation > p {
+  margin: 10px 0 0;
+  padding: 0;
+  background: transparent;
+  color: var(--neutral-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.host-reputation svg {
+  color: var(--action);
+  flex-shrink: 0;
+}
+.host-about + #host-plans .host-section-heading {
+  border-top: 0;
+  padding-top: 0;
+}
 .professional-note {
   font-size: 12px;
   padding: 3px 8px;
@@ -2923,6 +2940,7 @@ html {
 }
 .site-header nav a {
   position: relative;
+  color: var(--neutral-text);
   text-decoration: none;
   transition: color 180ms ease;
 }
@@ -2931,17 +2949,19 @@ html {
   position: absolute;
   inset: auto 0 -8px;
   height: 2px;
-  background: var(--action);
+  background: var(--brand-cyan);
   opacity: 0;
-  transition: none;
+  transition: opacity 180ms ease;
 }
 .site-header nav a:hover::after,
 .site-header nav a:focus-visible::after,
 .site-header nav a[aria-current="page"]::after {
   opacity: 1;
 }
+.site-header nav a:hover,
+.site-header nav a:focus-visible,
 .site-header nav a[aria-current="page"] {
-  color: var(--action);
+  color: var(--brand-cyan);
 }
 @media (prefers-reduced-motion: reduce) {
   .site-header nav a,
@@ -3226,6 +3246,22 @@ html {
   list-style: none;
   padding: 8px;
   border-radius: 6px;
+  color: var(--neutral-text);
+  transition: color 180ms ease;
+}
+.owner-plan-menu summary:hover,
+.owner-plan-menu[open] summary {
+  color: var(--brand-ink);
+}
+.owner-plans-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.owner-plans-heading .text-action {
+  flex-shrink: 0;
 }
 .owner-plan-menu summary::-webkit-details-marker {
   display: none;
@@ -3438,7 +3474,6 @@ html {
 }
 
 .site-header nav a::after {
-  transition: none;
   animation: none;
   transform: none;
 }
@@ -3870,8 +3905,10 @@ html {
   .site-header .brand-link img { width: 120px; }
   .site-header .header-actions { gap: 8px; }
 }
-.not-found-page { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-block: 32px 48px; }
-.not-found-page > img { width: min(100%, 600px); margin: 0; }
+.not-found-page { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding-block: clamp(24px, 4vh, 48px); }
+body > main:has(> .not-found-page) { display: flex; }
+body > main > .not-found-page { flex: 1; margin-block: 0; }
+.not-found-page > img { width: min(100%, 700px); max-height: 46svh; object-fit: contain; margin: 0; }
 .not-found-page h1, .not-found-page p { margin: 0; max-width: 560px; }
 .not-found-page .button { margin-top: 8px; }
 

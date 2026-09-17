@@ -16,6 +16,7 @@ export function ProfilePresentation({
   publicType,
   verified,
   verificationHref,
+  reputation,
   actions,
   children,
 }: {
@@ -27,6 +28,7 @@ export function ProfilePresentation({
   publicType: "LOCAL_HOST" | "PROFESSIONAL_GUIDE";
   verified: boolean;
   verificationHref?: string;
+  reputation?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
@@ -73,6 +75,7 @@ export function ProfilePresentation({
                 </span>
               )}
             </div>
+            {reputation && <div className="host-reputation">{reputation}</div>}
           </div>
           {actions && <div className="profile-primary-action">{actions}</div>}
         </div>

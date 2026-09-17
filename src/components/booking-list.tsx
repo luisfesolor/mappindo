@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { bookingsForAccount } from "@/modules/bookings/queries";
 import { BookingDetails } from "./booking-details";
@@ -17,10 +18,11 @@ export async function BookingList({
   const bookings = await bookingsForAccount(received, past, page);
   const path = received ? "/provider/bookings" : "/bookings";
   return (
-    <section className={styles.page}>
-      <header className={styles.header}>
-        <Link href={received ? "/provider#tours" : "/"}>
-          {received ? "← Mis planes" : "← Explorar planes"}
+    <section className={`wrap ${styles.page}`}>
+      <header className={`catalog-heading ${styles.header}`}>
+        <Link className="text-action" href={received ? "/provider#tours" : "/"}>
+          <ArrowLeft size={18} aria-hidden="true" />
+          {received ? "Mis planes" : "Explorar planes"}
         </Link>
         <h1>{received ? "Reservas recibidas" : "Mis reservas"}</h1>
         <p>
@@ -51,7 +53,7 @@ export async function BookingList({
         ))}
       </div>
       {!bookings.length && (
-        <div className={styles.card}>
+        <div className={`${styles.card} ${styles.empty}`}>
           <h2>
             {past
               ? "No hay reservas anteriores"

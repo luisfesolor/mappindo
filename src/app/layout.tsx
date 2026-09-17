@@ -1,5 +1,5 @@
 import { PublicChrome } from "@/components/public-chrome";
-import type { Metadata } from "next";
+import { siteMetadata } from "@/lib/site-metadata";
 import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
 import "@fontsource/plus-jakarta-sans/400.css";
@@ -9,16 +9,9 @@ import "@fontsource/plus-jakarta-sans/800.css";
 import "./globals.css";
 import "./ui-polish.css";
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: {
-    default: "Mappindo | Guías locales y planes por descubrir",
-    template: "%s · Mappindo",
-  },
-  icons: { icon: "/brand/pin.svg" },
-  description:
-    "Conoce planes y recorridos de la mano de guías profesionales y anfitriones locales.",
-  robots: { index: true, follow: true },
-};
+export function generateMetadata() {
+  return siteMetadata();
+}
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
