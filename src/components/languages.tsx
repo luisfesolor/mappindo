@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { languageInfo } from "@/modules/providers/languages";
-export function Language({ code }: { code: string }) {
+export function Language({ code, fullName = false }: { code: string; fullName?: boolean }) {
   const info = languageInfo[code];
   return (
     <span
@@ -13,7 +13,7 @@ export function Language({ code }: { code: string }) {
           <Image src={`/languages/${code}.svg`} width={24} height={24} alt="" />
         </span>
       )}
-      <span className="language-code">{code.toUpperCase()}</span>
+      <span className="language-code">{fullName ? info?.label ?? code : code.toUpperCase()}</span>
     </span>
   );
 }

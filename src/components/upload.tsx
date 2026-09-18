@@ -21,6 +21,7 @@ export function Upload({
   onBusy,
   onRemove,
   onSelectionPending,
+  deferSave = false,
 }: {
   kind: "AVATAR" | "COVER" | "PHOTO" | "IDENTITY" | "PROFESSIONAL";
   tourId?: string;
@@ -29,6 +30,7 @@ export function Upload({
   onBusy?: (busy: boolean) => void;
   onRemove?: () => void;
   onSelectionPending?: (pending: boolean) => void;
+  deferSave?: boolean;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -163,7 +165,7 @@ export function Upload({
             setFile(prepared);
             setPreview(URL.createObjectURL(prepared));
             setSource(null);
-            await upload(prepared);
+            if (!deferSave) await upload(prepared);
           }}
         />
       )}
@@ -357,9 +359,13 @@ export function Upload({
               ? "Cargando…"
               : privateFile
                 ? "Enviar documento"
-                : saved
-                  ? "Reemplazar foto"
-                  : "Subir foto"}
+                : deferSave
+                  ? kind === "COVER"
+                    ? "Guardar portada"
+                    : "Guardar foto"
+                  : saved
+                    ? "Reemplazar foto"
+                    : "Subir foto"}
           </button>
         )}
         {["AVATAR", "COVER"].includes(kind) && saved && (

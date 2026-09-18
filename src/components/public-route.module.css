@@ -2,7 +2,7 @@
   min-width: 0;
 }
 .timeline :global(.stop-meeting) {
-  padding-block: 8px 24px;
+  padding-block: 0 24px;
   margin-bottom: 8px;
 }
 .timeline :global(.stop-meeting) > div:last-child {
@@ -142,6 +142,8 @@
 .timeline :global(.stop-meeting .stop-node),
 .timeline :global(.stop-finish .stop-node) {
   border-radius: 50%;
+  position: relative;
+  z-index: 1;
   background: white;
   color: var(--focus-brand);
   border: 1px solid var(--cyan-border);

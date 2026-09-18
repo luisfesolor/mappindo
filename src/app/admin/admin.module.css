@@ -53,6 +53,7 @@
   overflow-wrap: anywhere;
 }
 .sidebar {
+  border-right: 1px solid var(--border);
   background: var(--admin-sidebar);
   padding: 28px 20px;
   position: sticky;
@@ -93,6 +94,7 @@
   font-size: 13px;
 }
 .sidebar nav a[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--action);
   color: var(--admin-accent-hover);
   background: var(--admin-active);
 }
@@ -149,7 +151,7 @@
 }
 .shell :global(.panel) {
   background: var(--admin-panel);
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   padding: 24px;
 }
@@ -872,7 +874,9 @@
   overflow-y: auto;
 }
 .stateDialog::backdrop {
-  background: color-mix(in srgb, var(--brand-ink) 74%, transparent);
+  background: color-mix(in srgb, var(--brand-ink) 32%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(110%);
+  backdrop-filter: blur(6px) saturate(110%);
 }
 .growth {
   display: grid;
@@ -1289,13 +1293,13 @@
 }
 @media (prefers-color-scheme: light) {
   .shell:not([data-admin-theme]) {
-  --button-fill: var(--primary-fill);
-  --button-fill-hover: var(--primary-fill-hover);
-  --button-fill-pressed: var(--primary-fill-pressed);
-  --button-ink: var(--brand-ink);
-  --button-border: transparent;
-  --button-shadow: var(--primary-shadow);
-  --button-shadow-hover: var(--primary-shadow-hover);
+    --button-fill: var(--primary-fill);
+    --button-fill-hover: var(--primary-fill-hover);
+    --button-fill-pressed: var(--primary-fill-pressed);
+    --button-ink: var(--brand-ink);
+    --button-border: transparent;
+    --button-shadow: var(--primary-shadow);
+    --button-shadow-hover: var(--primary-shadow-hover);
     --admin-logo-dark: none;
     --admin-logo-light: block;
     --admin-attention-bg: #fcf0fd;
@@ -1485,6 +1489,36 @@
 .cmsBlock > div {
   display: grid;
   gap: 16px;
+}
+.cmsBlock > div:not(.editorialHeading):not(.cmsSummary) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cmsBlock > div > :is(p, h3, fieldset, section),
+.cmsBlock > div > label:has(textarea),
+.cmsBlock > div > div[data-wide] {
+  grid-column: 1 / -1;
+}
+.cmsSectionFields > div:has(> label + label) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 760px) {
+  .cmsBlock > div:not(.editorialHeading):not(.cmsSummary) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cmsSectionFields > div:has(> label + label) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell input,
+  .shell select,
+  .shell textarea {
+    font-size: 16px;
+  }
+  .actionMenu > summary {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .cmsFields {

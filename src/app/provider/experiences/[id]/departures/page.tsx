@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { providerPage } from "@/modules/auth/page-access";
 import { db } from "@/lib/db";
@@ -28,9 +29,9 @@ export default async function Departures({
   });
   if (!tour) notFound();
   return (
-    <section className={styles.page}>
+    <section className={`${styles.page} departures-page`}>
       <header className={styles.header}>
-        <Link href="/provider#tours">← Mis planes</Link>
+        <Link className="back-link" href="/provider#tours"><ArrowLeft size={18} aria-hidden="true" /> Mis planes</Link>
         <h1>Fechas y cupos</h1>
         <p>{tour.name}</p>
         <div className={styles.actions}>

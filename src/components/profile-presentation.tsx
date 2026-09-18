@@ -17,6 +17,8 @@ export function ProfilePresentation({
   verified,
   verificationHref,
   reputation,
+  coverEditor,
+  avatarEditor,
   actions,
   children,
 }: {
@@ -29,6 +31,8 @@ export function ProfilePresentation({
   verified: boolean;
   verificationHref?: string;
   reputation?: ReactNode;
+  coverEditor?: ReactNode;
+  avatarEditor?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
@@ -49,6 +53,7 @@ export function ProfilePresentation({
           <MapPin size={15} />
           {p.city}
         </span>
+        {coverEditor}
       </div>
       <div className="wrap host-profile-content">
         <div className="host-profile-avatar">
@@ -58,6 +63,7 @@ export function ProfilePresentation({
             presetId={presetId}
             large
           />
+          {avatarEditor}
         </div>
         <div className="host-profile-intro">
           <div>

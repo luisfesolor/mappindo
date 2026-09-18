@@ -1,6 +1,7 @@
 import { CreatePlanCTA } from "@/components/create-plan-cta";
 import { hasUploadedProfilePhoto } from "@/modules/auth/profile-photo";
 import { CoverPicker } from "@/components/cover-picker";
+import { ProfileMediaDialog } from "@/components/profile-media-dialog";
 import { profileCover } from "@/modules/tours/presentation";
 import { OwnerPlanActions } from "@/components/owner-plan-actions";
 import {
@@ -55,7 +56,7 @@ export default async function Provider({
     {
       done: hasUploadedProfilePhoto(user),
       label: "Agregar foto",
-      href: "#profile",
+      href: "#profile-avatar",
     },
     { done: p.languages.length > 0, label: "Idiomas", href: "#profile" },
     {
@@ -152,6 +153,28 @@ export default async function Provider({
       publicType={publicProviderType({ ...p, verifications })}
       verified={verified}
       verificationHref="/provider?edit=1#verification"
+      coverEditor={
+        <ProfileMediaDialog kind="cover">
+          <CoverPicker
+            embedded
+            selected={user.coverPresetId}
+            mode={user.coverMode}
+            url={profileCover(user)}
+            customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
+          />
+        </ProfileMediaDialog>
+      }
+      avatarEditor={
+        <ProfileMediaDialog kind="avatar">
+          <AvatarPicker
+            selected={user.avatarPresetId}
+            mode={user.avatarMode}
+            photoUrl={
+              user.photoKey ? publicImage(user.photoKey) : (user.image ?? "")
+            }
+          />
+        </ProfileMediaDialog>
+      }
       actions={
         <div className="owner-profile-controls">
           <Link
@@ -227,26 +250,6 @@ export default async function Provider({
                   Esta información ayuda al viajero a conocer a quien lo
                   acompañará.
                 </p>
-              </div>
-              <h3>Portada del perfil</h3>
-              <CoverPicker
-                selected={user.coverPresetId}
-                mode={user.coverMode}
-                url={profileCover(user)}
-                customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
-              />
-
-              <div className="panel">
-                <h3>Foto de perfil</h3>
-                <AvatarPicker
-                  selected={user.avatarPresetId}
-                  mode={user.avatarMode}
-                  photoUrl={
-                    user.photoKey
-                      ? publicImage(user.photoKey)
-                      : (user.image ?? "")
-                  }
-                />
               </div>
               <ProviderForm
                 initial={{

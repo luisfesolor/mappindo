@@ -12,6 +12,7 @@ export function StatusButton({
   return (
     <div>
       <button
+        className={status === "PAUSED" ? "secondary" : undefined}
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -31,7 +32,7 @@ export function StatusButton({
           }
         }}
       >
-        {status === "PUBLISHED" ? "Publicar plan" : "Pausar plan"}
+        {status === "PUBLISHED" ? "Publicar plan" : "Pausar publicación"}
       </button>
       <p role="status">{message}</p>
     </div>

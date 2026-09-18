@@ -2,8 +2,9 @@ import "server-only";
 import { ZodError } from "zod";
 import { DomainError } from "./errors";
 import { logger } from "./logger";
+import { trustedAppOrigins } from "./development-origins";
 export function mutationOrigin(request: Request) {
-  if (request.headers.get("origin") !== process.env.APP_ORIGIN)
+  if (!trustedAppOrigins().includes(request.headers.get("origin") ?? ""))
     throw new DomainError("Origen no permitido.", 403);
 }
 export async function jsonInput(request: Request) {

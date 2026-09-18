@@ -56,6 +56,44 @@ it("normalizes total and per-leg metrics without raw provider instructions", () 
   expect(() => normalizeRoute(raw, 4)).toThrow();
   expect(() => normalizeRoute({ features: [] }, 3)).toThrow();
 });
+it("ends a stalled client request after ten seconds without AbortSignal.timeout", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () =>
+            reject(new Error("aborted")),
+          );
+        }),
+    ),
+  );
+  try {
+    const result = publicWalkingRoute([
+      [10, 10],
+      [11, 11],
+    ]);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(await result).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it("falls back when fetch throws synchronously", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => {
+      throw new Error("network unavailable");
+    }),
+  );
+  await expect(
+    publicWalkingRoute([
+      [12, 12],
+      [13, 13],
+    ]),
+  ).resolves.toBeNull();
+});
 it.each([
   [],
   [[0, 0]],

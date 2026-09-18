@@ -183,7 +183,17 @@ export function AdminHomeContent({
                 {fields
                   .filter(([key]) => group.keys.includes(key))
                   .map(([key, label, max]) => (
-                    <div key={key}>
+                    <div
+                      key={key}
+                      data-wide={
+                        [
+                          "subtitle",
+                          "plansSubtitle",
+                          "creatorText",
+                          "ctaLabel",
+                        ].includes(key) || undefined
+                      }
+                    >
                       <label>
                         {label}
                         <input

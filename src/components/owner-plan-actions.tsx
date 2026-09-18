@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pause, Trash2 } from "lucide-react";
+import { useDismissableMenu } from "./use-dismissable-menu";
 
 export function OwnerPlanActions({
   id,
@@ -15,6 +16,7 @@ export function OwnerPlanActions({
 }) {
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
+  useDismissableMenu(menu);
   const dialog = useRef<HTMLDialogElement>(null);
   const [action, setAction] = useState<"PAUSED" | "DELETE">("PAUSED");
   const [busy, setBusy] = useState(false);
@@ -129,7 +131,7 @@ export function OwnerPlanActions({
           </button>
           <button
             type="button"
-            className={action === "DELETE" ? "owner-delete-confirm" : ""}
+            className={action === "DELETE" ? "destructive" : ""}
             disabled={busy}
             onClick={confirm}
           >

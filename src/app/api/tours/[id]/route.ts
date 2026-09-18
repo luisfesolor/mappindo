@@ -13,7 +13,7 @@ export async function PUT(
     mutationOrigin(request);
     const { id } = await context.params;
     const tour = await saveTour(await jsonInput(request), id);
-    return Response.json({ id: tour.id });
+    return Response.json({ id: tour.id, citySlug: tour.citySlug, slug: tour.slug });
   } catch (error) {
     return failure(error);
   }

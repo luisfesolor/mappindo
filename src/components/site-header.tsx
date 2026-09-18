@@ -8,6 +8,7 @@ import { auth } from "@/modules/auth/auth";
 import { db } from "@/lib/db";
 import { userPhoto } from "@/modules/tours/presentation";
 import { AccountPanel } from "./account-panel";
+import { StickySiteHeader } from "./sticky-site-header";
 export async function SiteHeader() {
   const session = await auth().api.getSession({ headers: await headers() });
   const user = session
@@ -23,7 +24,7 @@ export async function SiteHeader() {
       })
     : null;
   return (
-    <header className="site-header">
+    <StickySiteHeader>
       <Link className="brand-link" href="/" aria-label="Mappindo, inicio">
         <Image
           src="/brand/mappindo-logo-primary.svg"
@@ -54,6 +55,6 @@ export async function SiteHeader() {
           <Link href="/login">Entrar</Link>
         )}
       </div>
-    </header>
+    </StickySiteHeader>
   );
 }

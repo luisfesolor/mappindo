@@ -34,23 +34,32 @@ export function startFeaturedAutoplay(count: number, advance: () => void) {
 
 export function featuredSwipeDirection(dx: number, dy: number) {
   return Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.25
-    ? dx < 0 ? 1 : -1
+    ? dx < 0
+      ? 1
+      : -1
     : 0;
 }
 
 export function FeaturedPlans({ plans }: { plans: FeaturedPlan[] }) {
   const isPromo = plans.length === 0;
-  const slides = isPromo ? [{
-    id: "create-plan-promo",
-    name: "¿Conoces bien tu ciudad? Crea un plan.",
-    city: "",
-    host: "",
-    image: "/travel/cartagena.webp",
-    href: "/provider/experiences/new",
-  }] : plans.slice(0, 3);
+  const slides = isPromo
+    ? [
+        {
+          id: "create-plan-promo",
+          name: "¿Conoces bien tu ciudad? Crea un plan.",
+          city: "",
+          host: "",
+          image: "/travel/cartagena.webp",
+          href: "/provider/experiences/new",
+        },
+      ]
+    : plans.slice(0, 3);
   const [active, setActive] = useState(0);
   const [dragging, setDragging] = useState(false);
   const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
+  const touchGesture = useRef<{ id: number; x: number; y: number } | null>(
+    null,
+  );
   const suppressClick = useRef(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -67,24 +76,46 @@ export function FeaturedPlans({ plans }: { plans: FeaturedPlan[] }) {
     <section
       className={`featured-shell ${count < 2 ? "featured-static" : ""} ${dragging ? "is-dragging" : ""}`}
       tabIndex={count > 1 ? 0 : undefined}
-      aria-description={count > 1 ? "Desliza o usa las flechas izquierda y derecha para cambiar de plan." : undefined}
+      aria-description={
+        count > 1
+          ? "Desliza o usa las flechas izquierda y derecha para cambiar de plan."
+          : undefined
+      }
       onKeyDown={(event) => {
-        if (count < 2 || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        if (count < 2 || !["ArrowLeft", "ArrowRight"].includes(event.key))
+          return;
         event.preventDefault();
         event.currentTarget.focus();
-        setActive((index) => (index + (event.key === "ArrowRight" ? 1 : count - 1)) % count);
+        setActive(
+          (index) =>
+            (index + (event.key === "ArrowRight" ? 1 : count - 1)) % count,
+        );
       }}
       onDragStart={(event) => event.preventDefault()}
       onPointerDown={(event) => {
+        if (event.pointerType === "touch") return;
+        if (event.pointerType !== "mouse") {
+          setHovered(false);
+          setFocused(false);
+        }
         if (!event.isPrimary || event.button !== 0 || count < 2) return;
         suppressClick.current = false;
-        gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        gesture.current = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+        };
         setDragging(true);
       }}
       onPointerMove={(event) => {
         const start = gesture.current;
         if (!start || start.id !== event.pointerId) return;
-        if (featuredSwipeDirection(event.clientX - start.x, event.clientY - start.y)) {
+        if (
+          featuredSwipeDirection(
+            event.clientX - start.x,
+            event.clientY - start.y,
+          )
+        ) {
           suppressClick.current = true;
           event.currentTarget.setPointerCapture(event.pointerId);
         }
@@ -92,20 +123,76 @@ export function FeaturedPlans({ plans }: { plans: FeaturedPlan[] }) {
       onPointerUp={(event) => {
         const start = gesture.current;
         if (!start || start.id !== event.pointerId) return;
-        const direction = featuredSwipeDirection(event.clientX - start.x, event.clientY - start.y);
+        const direction = featuredSwipeDirection(
+          event.clientX - start.x,
+          event.clientY - start.y,
+        );
         if (direction) {
           suppressClick.current = true;
-          if (event.currentTarget.contains(document.activeElement)) event.currentTarget.focus();
+          if (
+            event.pointerType === "mouse" &&
+            event.currentTarget.contains(document.activeElement)
+          )
+            event.currentTarget.focus();
           setActive((index) => (index + direction + count) % count);
         }
         gesture.current = null;
         setDragging(false);
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+        if (event.currentTarget.hasPointerCapture(event.pointerId))
+          event.currentTarget.releasePointerCapture(event.pointerId);
       }}
-      onPointerCancel={() => { gesture.current = null; setDragging(false); }}
-      onLostPointerCapture={() => { gesture.current = null; setDragging(false); }}
+      onPointerCancel={() => {
+        gesture.current = null;
+        setDragging(false);
+      }}
+      onLostPointerCapture={() => {
+        gesture.current = null;
+        setDragging(false);
+      }}
       onPointerLeave={() => {
-        if (!suppressClick.current) { gesture.current = null; setDragging(false); }
+        if (!suppressClick.current) {
+          gesture.current = null;
+          setDragging(false);
+        }
+      }}
+      onTouchStart={(event) => {
+        if (count < 2 || event.touches.length !== 1) {
+          touchGesture.current = null;
+          setDragging(false);
+          return;
+        }
+        const touch = event.touches[0];
+        touchGesture.current = {
+          id: touch.identifier,
+          x: touch.clientX,
+          y: touch.clientY,
+        };
+        suppressClick.current = false;
+        setHovered(false);
+        setFocused(false);
+        setDragging(true);
+      }}
+      onTouchEnd={(event) => {
+        const start = touchGesture.current;
+        const touch = Array.from(event.changedTouches).find(
+          (t) => t.identifier === start?.id,
+        );
+        if (start && touch) {
+          const direction = featuredSwipeDirection(
+            touch.clientX - start.x,
+            touch.clientY - start.y,
+          );
+          if (direction) {
+            suppressClick.current = true;
+            setActive((index) => (index + direction + count) % count);
+          }
+        }
+        touchGesture.current = null;
+        setDragging(false);
+      }}
+      onTouchCancel={() => {
+        touchGesture.current = null;
+        setDragging(false);
       }}
       onClickCapture={(event) => {
         if (suppressClick.current && event.detail !== 0) {
@@ -116,19 +203,26 @@ export function FeaturedPlans({ plans }: { plans: FeaturedPlan[] }) {
       }}
       aria-label={isPromo ? "Crea tu primer plan" : "Planes destacados"}
       aria-roledescription={count > 1 ? "carrusel" : undefined}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHovered(true);
+      }}
+      onPointerOut={(event) => {
+        if (
+          event.pointerType === "mouse" &&
+          !event.currentTarget.contains(event.relatedTarget as Node)
+        )
+          setHovered(false);
+      }}
+      onFocusCapture={(event) =>
+        setFocused(event.target.matches(":focus-visible"))
+      }
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget))
           setFocused(false);
       }}
     >
       <div className="discovery-banner featured-banner">
-        <div
-          className="featured-slides"
-          aria-live={focused ? "polite" : "off"}
-        >
+        <div className="featured-slides" aria-live={focused ? "polite" : "off"}>
           {slides.map((plan, index) => (
             <article
               key={plan.id}
@@ -140,7 +234,9 @@ export function FeaturedPlans({ plans }: { plans: FeaturedPlan[] }) {
             >
               <Photo
                 src={plan.image}
-                alt={isPromo ? "Torre del Reloj en Cartagena de Indias" : plan.name}
+                alt={
+                  isPromo ? "Torre del Reloj en Cartagena de Indias" : plan.name
+                }
                 sizes="(max-width: 760px) 100vw, 90vw"
                 priority={index === 0}
               />
@@ -153,18 +249,37 @@ export function FeaturedPlans({ plans }: { plans: FeaturedPlan[] }) {
                 />
               </div>
               <div className="banner-copy">
-                <p className="eyebrow">HECHO POR LOCALES{!isPromo && ` · ${plan.city}`}</p>
+                <p className="eyebrow">
+                  HECHO POR LOCALES{!isPromo && ` · ${plan.city}`}
+                </p>
                 <h2>
-                  {isPromo ? <>¿Conoces bien tu ciudad?<br />Crea un plan</> : plan.name.replace(/\.+$/, "")}
+                  {isPromo ? (
+                    <>
+                      ¿Conoces bien tu ciudad?
+                      <br />
+                      Crea un plan
+                    </>
+                  ) : (
+                    plan.name.replace(/\.+$/, "")
+                  )}
                   <span className="featured-title-dot">.</span>
                 </h2>
-                <p>{isPromo ? "Define las paradas, el precio y el tamaño del grupo." : `Un recorrido con ${plan.host}.`}</p>
-                {isPromo ? <CreatePlanCTA /> : <Link className="button secondary" href={plan.href}>Conoce este plan <ArrowRight size={18} aria-hidden="true" /></Link>}
+                <p>
+                  {isPromo
+                    ? "Define las paradas, el precio y el tamaño del grupo."
+                    : `Un recorrido con ${plan.host}.`}
+                </p>
+                {isPromo ? (
+                  <CreatePlanCTA />
+                ) : (
+                  <Link className="button secondary" href={plan.href}>
+                    Conoce este plan <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             </article>
           ))}
         </div>
-
       </div>
     </section>
   );

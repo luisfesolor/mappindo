@@ -120,10 +120,12 @@ export function canNavigatePlanStep(
   target: number,
   current: number,
   data: TourDraft,
+  status = "DRAFT",
 ) {
   if (!Number.isInteger(target) || target < 0 || target >= planSteps.length)
     return false;
   return (
+    status === "PUBLISHED" ||
     target <= current ||
     planSteps.slice(0, target).every((_, i) => !planStepError(data, i))
   );

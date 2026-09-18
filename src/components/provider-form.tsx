@@ -54,7 +54,7 @@ export function ProviderForm({
         }
       }}
     >
-      <fieldset className="profile-form-group">
+      <fieldset className="profile-form-group profile-identity-fields">
         <legend>Tu identidad local</legend>
         <p>Así te conocerán los viajeros.</p>
         <label>
@@ -77,26 +77,29 @@ export function ProviderForm({
             maxLength={100}
           />
         </label>
-        <label>
-          Tipo de perfil
-          <select
-            name="type"
-            defaultValue={initial?.type ?? "LOCAL_HOST"}
-            disabled={Boolean(initial)}
-          >
-            <option value="LOCAL_HOST">Anfitrión local</option>
-            <option value="PROFESSIONAL_GUIDE">Guía profesional</option>
-          </select>
-          {initial && (
-            <>
-              <input type="hidden" name="type" value={initial.type} />
-              <small>
-                Para cambiar tu tipo de perfil, solicita una revisión al equipo
-                de Mappindo.
-              </small>
-            </>
-          )}
-        </label>
+        {initial ? (
+          <div className="profile-type-info">
+            <span>Tipo de perfil</span>
+            <strong>
+              {initial.type === "PROFESSIONAL_GUIDE"
+                ? "Guía profesional"
+                : "Anfitrión local"}
+            </strong>
+            <input type="hidden" name="type" value={initial.type} />
+            <small>
+              Para cambiar tu tipo de perfil, solicita una revisión al equipo de
+              Mappindo.
+            </small>
+          </div>
+        ) : (
+          <label>
+            Tipo de perfil
+            <select name="type" defaultValue="LOCAL_HOST">
+              <option value="LOCAL_HOST">Anfitrión local</option>
+              <option value="PROFESSIONAL_GUIDE">Guía profesional</option>
+            </select>
+          </label>
+        )}
       </fieldset>
       <fieldset className="profile-form-group">
         <legend>Lo que te hace único</legend>
@@ -107,17 +110,19 @@ export function ProviderForm({
       </fieldset>
       <fieldset className="profile-form-group">
         <legend>Idiomas que manejas</legend>
-        {languages.map((l) => (
-          <label className="inline" key={l}>
-            <input
-              type="checkbox"
-              name="languages"
-              value={l}
-              defaultChecked={initial?.languages.includes(l) ?? l === "es"}
-            />
-            <Language code={l} />
-          </label>
-        ))}
+        <div className="profile-language-choices">
+          {languages.map((l) => (
+            <label className="inline" key={l}>
+              <input
+                type="checkbox"
+                name="languages"
+                value={l}
+                defaultChecked={initial?.languages.includes(l) ?? l === "es"}
+              />
+              <Language code={l} fullName />
+            </label>
+          ))}
+        </div>
       </fieldset>
       <button disabled={busy}>
         {busy

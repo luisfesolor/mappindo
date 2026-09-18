@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { avatarIds, presetAvatar, avatarNames } from "@/modules/auth/avatars";
 import { Upload } from "./upload";
+import { useMediaDialog } from "./profile-media-dialog";
 export function AvatarPicker({
   selected,
   mode,
@@ -14,6 +15,8 @@ export function AvatarPicker({
   photoUrl: string;
 }) {
   const router = useRouter();
+  const media = useMediaDialog();
+  const [pending, setPending] = useState(selected);
   const [tab, setTab] = useState(mode === "CUSTOM" ? "photo" : "preset");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -22,12 +25,10 @@ export function AvatarPicker({
       {tab === "preset" && (
         <Image
           className="current-profile-avatar"
-          src={
-            mode === "CUSTOM" && photoUrl ? photoUrl : presetAvatar(selected)
-          }
+          src={presetAvatar(pending)}
           width={144}
           height={144}
-          alt="Tu avatar actual"
+          alt="Vista previa del avatar seleccionado"
         />
       )}
       <div className="avatar-tabs">
@@ -43,6 +44,7 @@ export function AvatarPicker({
         <button
           type="button"
           className={tab === "photo" ? "" : "secondary"}
+          disabled={busy}
           aria-pressed={tab === "photo"}
           onClick={() => setTab("photo")}
         >
@@ -57,32 +59,11 @@ export function AvatarPicker({
               <button
                 type="button"
                 key={id}
-                className={
-                  selected === id && mode === "PRESET" ? "selected" : ""
-                }
-                aria-pressed={selected === id && mode === "PRESET"}
+                className={pending === id ? "selected" : ""}
+                aria-pressed={pending === id}
                 aria-label={`Elegir ${avatarNames[id]}`}
                 disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setMessage("");
-                  try {
-                    const r = await fetch("/api/profile/avatar", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ avatarPresetId: id }),
-                    });
-                    if (!r.ok) throw Error();
-                    setMessage("Avatar actualizado.");
-                    router.refresh();
-                  } catch {
-                    setMessage(
-                      "No pudimos cambiar el avatar. Inténtalo de nuevo.",
-                    );
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
+                onClick={() => setPending(id)}
               >
                 <Image
                   src={presetAvatar(id)}
@@ -92,16 +73,51 @@ export function AvatarPicker({
                   sizes="(max-width:600px) 25vw, 108px"
                 />
                 <span>
-                  {selected === id && mode === "PRESET"
-                    ? `${avatarNames[id]} · Seleccionado`
-                    : avatarNames[id]}
+                  {avatarNames[id]}
+                  {pending === id ? " · Seleccionado" : ""}
                 </span>
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              media?.busy(true);
+              setMessage("");
+              try {
+                const r = await fetch("/api/profile/avatar", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ avatarPresetId: pending }),
+                });
+                if (!r.ok) throw Error();
+                setMessage("Avatar actualizado.");
+                router.refresh();
+                media?.saved();
+              } catch {
+                setMessage("No pudimos cambiar el avatar. Inténtalo de nuevo.");
+              } finally {
+                setBusy(false);
+                media?.busy(false);
+              }
+            }}
+          >
+            Guardar foto
+          </button>
         </>
       ) : (
-        <Upload kind="AVATAR" currentUrl={photoUrl} onBusy={setBusy} />
+        <Upload
+          kind="AVATAR"
+          currentUrl={photoUrl}
+          deferSave
+          onUploaded={() => media?.saved()}
+          onBusy={(value) => {
+            setBusy(value);
+            media?.busy(value);
+          }}
+        />
       )}
       <p role="status">{message}</p>
     </section>

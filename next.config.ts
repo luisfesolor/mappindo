@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { developmentOrigins } from "./src/lib/development-origins";
 const publicImageOrigin = process.env.S3_PUBLIC_ORIGIN?.trim();
 const remotePatterns: NonNullable<
   NonNullable<NextConfig["images"]>["remotePatterns"]
@@ -25,6 +26,7 @@ if (publicImageOrigin) {
   });
 }
 const config: NextConfig = {
+  allowedDevOrigins: developmentOrigins().map((origin) => new URL(origin).hostname),
   outputFileTracingIncludes: {
     "/*": ["./public/brand/logo-email.png"],
     "/api/maps/worker/*": [

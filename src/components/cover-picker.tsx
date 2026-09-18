@@ -6,22 +6,47 @@ import { Camera } from "lucide-react";
 import { coverIds, coverNames, presetCover } from "@/modules/auth/covers";
 import { Photo } from "./photo";
 import { Upload } from "./upload";
+import { useMediaDialog } from "./profile-media-dialog";
 export function CoverPicker({
   selected,
   mode,
   url,
   customUrl,
+  embedded = false,
 }: {
   selected: string;
   mode: string;
   url: string;
   customUrl: string;
+  embedded?: boolean;
 }) {
-  const [open, setOpen] = useState(false),
-    [tab, setTab] = useState("preset"),
+  const [open, setOpen] = useState(embedded),
+    [tab, setTab] = useState(mode === "CUSTOM" ? "photo" : "preset"),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const router = useRouter();
+  const media = useMediaDialog();
+  const [pending, setPending] = useState(selected);
+  async function savePreset() {
+    setBusy(true);
+    media?.busy(true);
+    try {
+      const r = await fetch("/api/profile/cover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ coverPresetId: pending }),
+      });
+      if (!r.ok) throw Error();
+      setMessage("Portada actualizada.");
+      router.refresh();
+      media?.saved();
+    } catch {
+      setMessage("No pudimos cambiar la portada. Inténtalo de nuevo.");
+    } finally {
+      setBusy(false);
+      media?.busy(false);
+    }
+  }
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -29,19 +54,21 @@ export function CoverPicker({
   }, [open]);
   return (
     <section className="cover-picker" aria-label="Portada de tu perfil">
-      <div className="own-profile-cover">
-        <Photo sizes="100vw" src={url} alt="Portada de tu perfil" />
-        <button
-          ref={trigger}
-          disabled={busy}
-          className="secondary"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          <Camera size={17} />
-          Cambiar portada
-        </button>
-      </div>
+      {!embedded && (
+        <div className="own-profile-cover">
+          <Photo sizes="100vw" src={url} alt="Portada de tu perfil" />
+          <button
+            ref={trigger}
+            disabled={busy}
+            className="secondary"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            <Camera size={17} />
+            Cambiar portada
+          </button>
+        </div>
+      )}
       {open && (
         <div className="cover-picker-body">
           <h2 tabIndex={-1} ref={heading}>
@@ -66,67 +93,61 @@ export function CoverPicker({
             </button>
           </div>
           {tab === "preset" ? (
-            <div className="cover-grid">
-              {coverIds.map((id) => (
-                <button
-                  key={id}
-                  disabled={busy}
-                  aria-pressed={selected === id && mode === "PRESET"}
-                  className={
-                    selected === id && mode === "PRESET" ? "selected" : ""
-                  }
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      const r = await fetch("/api/profile/cover", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ coverPresetId: id }),
-                      });
-                      if (!r.ok) throw Error();
-                      setMessage("Portada actualizada.");
-                      router.refresh();
-                    } catch {
-                      setMessage(
-                        "No pudimos cambiar la portada. Inténtalo de nuevo.",
-                      );
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  <Image
-                    src={presetCover(id)}
-                    width={360}
-                    height={120}
-                    alt=""
-                    sizes="(max-width:700px) 90vw, 340px"
-                  />
-                  <span>
-                    {coverNames[id]}
-                    {selected === id && mode === "PRESET"
-                      ? " · Seleccionada"
-                      : ""}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="cover-grid">
+                {coverIds.map((id) => (
+                  <button
+                    key={id}
+                    disabled={busy}
+                    aria-pressed={pending === id}
+                    className={pending === id ? "selected" : ""}
+                    onClick={() => setPending(id)}
+                  >
+                    <Image
+                      src={presetCover(id)}
+                      width={360}
+                      height={120}
+                      alt=""
+                      sizes="(max-width:700px) 90vw, 340px"
+                    />
+                    <span>
+                      {coverNames[id]}
+                      {pending === id ? " · Seleccionada" : ""}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <button type="button" disabled={busy} onClick={savePreset}>
+                Guardar portada
+              </button>
+            </>
           ) : (
-            <Upload kind="COVER" currentUrl={customUrl} onBusy={setBusy} />
+            <Upload
+              kind="COVER"
+              currentUrl={customUrl}
+              deferSave
+              onUploaded={() => media?.saved()}
+              onBusy={(value) => {
+                setBusy(value);
+                media?.busy(value);
+              }}
+            />
           )}
           <p role="status">{message}</p>
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() => {
-              setOpen(false);
-              requestAnimationFrame(() =>
-                trigger.current?.focus({ preventScroll: true }),
-              );
-            }}
-          >
-            Cerrar selector
-          </button>
+          {!embedded && (
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                setOpen(false);
+                requestAnimationFrame(() =>
+                  trigger.current?.focus({ preventScroll: true }),
+                );
+              }}
+            >
+              Cerrar selector
+            </button>
+          )}
         </div>
       )}
     </section>

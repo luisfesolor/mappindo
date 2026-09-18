@@ -4,6 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { sendMail } from "@/lib/mail";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { trustedAppOrigins } from "@/lib/development-origins";
 let instance: ReturnType<typeof createAuth> | undefined;
 function createAuth() {
   const config = env();
@@ -19,7 +20,7 @@ function createAuth() {
     appName: "Mappindo",
     baseURL: config.APP_ORIGIN,
     secret: config.BETTER_AUTH_SECRET,
-    trustedOrigins: [config.APP_ORIGIN],
+    trustedOrigins: trustedAppOrigins(),
     database: prismaAdapter(db(), { provider: "postgresql" }),
     emailAndPassword: {
       enabled: true,
