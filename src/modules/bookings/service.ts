@@ -13,6 +13,7 @@ import {
 } from "./domain";
 import { notifyBooking } from "./email";
 import type { Prisma } from "@/generated/prisma/client";
+import { requiredLegal } from "@/modules/legal/service";
 
 // No commission is collected in V1. A configured rate is snapshotted, never charged here.
 function commissionBps() {
@@ -161,6 +162,9 @@ export async function reserve(input: unknown) {
     });
     if (!d) throw new DomainError("Salida no encontrada.", 404);
     validateReservation(d, user.id, data.guests);
+    const risk = await requiredLegal("RISK_ACKNOWLEDGEMENT", tx);
+    if (data.riskDocumentVersionId !== risk.id)
+      throw new DomainError("El reconocimiento de riesgos cambió. Vuelve a leer la versión vigente.", 409);
     const previous = await tx.booking.findFirst({
       where: {
         departureId: d.id,
@@ -183,6 +187,18 @@ export async function reserve(input: unknown) {
         policySnapshot: d.tour.cancellationPolicy,
       },
     });
+    await tx.legalAcceptance.create({ data: {
+      userId: user.id, legalDocumentVersionId: risk.id, context: "BOOKING_RISK", bookingId: result.id,
+      contextSnapshot: {
+        tourId: d.tourId, tourName: d.tour.name, tourVersion: d.tour.version,
+        providerId: d.tour.providerId, providerName: d.tour.provider.displayName,
+        providerType: d.tour.provider.type, departureId: d.id,
+        startsAt: d.startsAt.toISOString(), timezone: d.timezone,
+        meetingPoint: (await tx.tourStop.findFirst({ where: { tourId: d.tourId, position: 0 } }))?.name ?? null,
+        guests: data.guests, unitPriceCop: result.unitPriceCop, totalCop: result.totalCop,
+        cancellationPolicy: result.policySnapshot,
+      },
+    } });
     await tx.tourDeparture.update({
       where: { id: d.id },
       data: { reservedSeats: { increment: data.guests } },

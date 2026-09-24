@@ -7,9 +7,11 @@ vi.mock("next/headers", () => ({ headers: async () => state.headers }));
 vi.mock("@/lib/mail", () => ({ sendMail: vi.fn().mockResolvedValue(undefined) }));
 
 import { auth } from "@/modules/auth/auth";
+import { POST as authRoute } from "@/app/api/auth/[...all]/route";
 import { db } from "@/lib/db";
 import { POST as saveProvider } from "@/app/api/provider/route";
 import { changeUserState } from "@/modules/admin/user-state";
+import { ensurePublishedLegal } from "./helpers/legal-db";
 
 describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
   "A-01 with a real pre-revocation Better Auth session",
@@ -19,8 +21,10 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       expect(new URL(process.env.DATABASE_URL!).pathname).toMatch(
         /^\/mappindo_e1b_test_[a-f0-9]{12}$/,
       );
+      vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
     });
     afterAll(async () => {
+      vi.unstubAllEnvs();
       await db().$disconnect();
     });
 
@@ -36,17 +40,23 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       const suffix = crypto.randomUUID();
       const email = `old-session-${suffix}@example.test`;
       const password = `Synthetic-${suffix}-Secret!`;
-      const authRequest = (operation: string) =>
+      const terms = await ensurePublishedLegal(db(), "USER_TERMS");
+      const privacy = await ensurePublishedLegal(db(), "PRIVACY_POLICY");
+      const authRequest = (operation: string, body: Record<string, unknown>) =>
         new Request(`http://localhost:3000/api/auth/${operation}`, {
           method: "POST",
           headers: { origin: "http://localhost:3000", "content-type": "application/json" },
-          body: JSON.stringify({ name: "Synthetic Owner", email, password }),
+          body: JSON.stringify(body),
         });
-      const signup = await auth().handler(authRequest("sign-up/email"));
+      const signup = await authRoute(authRequest("sign-up/email", {
+        name: "Synthetic Owner", email, password, confirmPassword: password,
+        acceptUserTerms: true, acceptPrivacyPolicy: true,
+        userTermsVersionId: terms.id, privacyPolicyVersionId: privacy.id,
+      }));
       expect(signup.status).toBe(200);
       const owner = await db().user.findUniqueOrThrow({ where: { email } });
       await db().user.update({ where: { id: owner.id }, data: { emailVerified: true } });
-      const login = await auth().handler(authRequest("sign-in/email"));
+      const login = await authRoute(authRequest("sign-in/email", { email, password }));
       expect(login.status).toBe(200);
       const cookie = login.headers.get("set-cookie")?.match(/better-auth\.session_token=([^;]+)/)?.[0];
       expect(cookie).toBeTruthy();

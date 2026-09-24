@@ -11,6 +11,10 @@ import { DomainError } from "@/lib/errors";
 import { tourInput, tourDraftInput, slugify } from "./schema";
 import { assertPublishable } from "./policy";
 import type { Prisma } from "@/generated/prisma/client";
+import { requiredLegal } from "@/modules/legal/service";
+export class ProviderTermsRequired extends DomainError {
+  constructor(public versionId: string) { super("Acepta los términos vigentes para guías y anfitriones antes de publicar.", 409); }
+}
 async function attachCover(
   tx: Prisma.TransactionClient,
   tourId: string,
@@ -86,7 +90,7 @@ export async function saveTour(input: unknown, id?: string) {
     { isolationLevel: "Serializable" },
   );
 }
-export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
+export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED", legal?: { versionId: string; accepted: boolean }) {
   const user = await providerActor();
   await limitActor(user.id, "tour-write", 20);
   return db().$transaction(
@@ -158,6 +162,14 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
           tour.provider,
           tour.images.length + (tour.coverPhotoUrl ? 1 : 0),
         );
+        const terms = await requiredLegal("PROVIDER_TERMS", tx);
+        const accepted = await tx.legalAcceptance.findFirst({ where: {
+          userId: user.id, legalDocumentVersionId: terms.id, context: "PROVIDER_PUBLISH",
+        } });
+        if (!accepted && (!legal?.accepted || legal.versionId !== terms.id)) throw new ProviderTermsRequired(terms.id);
+        if (!accepted) await tx.legalAcceptance.create({ data: {
+          userId: user.id, legalDocumentVersionId: terms.id, context: "PROVIDER_PUBLISH",
+        } });
       }
       return tx.tour.update({
         where: { id },

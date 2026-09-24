@@ -54,6 +54,7 @@ import {
 import { DurationControl, PriceControl, GroupControl } from "./tour-controls";
 import { Upload } from "./upload";
 import { StatusButton } from "./status-button";
+import { ProviderTermsPrompt } from "./provider-terms-prompt";
 import { Language, Languages } from "./languages";
 import { languages } from "@/modules/providers/schema";
 import { categoryIds, categoryLabels } from "@/modules/tours/categories";
@@ -145,6 +146,7 @@ export function TourBuilder({
     [dirty, setDirty] = useState(false),
     [published, setPublished] = useState(initialStatus === "PUBLISHED"),
     [savedStatus, setSavedStatus] = useState(initialStatus);
+  const [providerTermsId, setProviderTermsId] = useState("");
   const restoredStep = useSyncExternalStore(
     subscribeResume,
     () =>
@@ -280,6 +282,11 @@ export function TourBuilder({
           body: JSON.stringify({ status: "PUBLISHED" }),
         });
         const body = await p.json();
+        if (body.providerTermsVersionId) {
+          setProviderTermsId(body.providerTermsVersionId);
+          setMessage("Lee y acepta los términos vigentes para publicar.");
+          return;
+        }
         if (!p.ok) throw Error(body.error);
         setPublished(true);
         clearResumeStep(result.id);
@@ -1184,6 +1191,14 @@ export function TourBuilder({
           </aside>
         </div>
         <div className={styles.feedback}>
+          {providerTermsId && tourId && <ProviderTermsPrompt versionId={providerTermsId} onCancel={() => setProviderTermsId("")} onAccept={async (versionId) => {
+            const response = await fetch(`/api/tours/${tourId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "PUBLISHED", providerTermsVersionId: versionId, acceptProviderTerms: true }) });
+            const result = await response.json();
+            if (!response.ok) throw Error(result.error || "No pudimos publicar el plan.");
+            setProviderTermsId(""); setPublished(true); setSavedStatus("PUBLISHED"); clearResumeStep(tourId);
+            setMessage("Plan publicado. Ya está disponible para descubrirlo.");
+            if (retry.current.exit) router.push("/provider#tours");
+          }} />}
           {error && (
             <p
               id="builder-error"

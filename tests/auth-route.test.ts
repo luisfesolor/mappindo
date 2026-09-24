@@ -5,6 +5,10 @@ const mocked = vi.hoisted(() => ({ handler: vi.fn() }));
 vi.mock("@/modules/auth/auth", () => ({
   auth: () => ({ handler: mocked.handler }),
 }));
+vi.mock("@/modules/legal/signup", () => ({
+  validateSignupLegal: vi.fn(async () => ({ termsId: "terms-test", privacyId: "privacy-test" })),
+  signupVersions: { run: (_versions: unknown, callback: () => unknown) => callback() },
+}));
 
 import { GET, POST } from "@/app/api/auth/[...all]/route";
 
@@ -96,6 +100,10 @@ it("validates confirmation and strips it before Better Auth receives sign-up", a
     email: "synthetic@example.test",
     password: "Synthetic-Password-123!",
     confirmPassword: "Synthetic-Password-123!",
+    acceptUserTerms: true,
+    acceptPrivacyPolicy: true,
+    userTermsVersionId: "terms-test",
+    privacyPolicyVersionId: "privacy-test",
   };
   const invalid = await POST(request("sign-up/email", "POST", {
     ...body,

@@ -6,6 +6,8 @@ export const bookingInput = z
   .object({
     departureId: z.string().min(1).max(100),
     guests: z.number().int().min(1).max(50),
+    riskDocumentVersionId: z.string().min(1),
+    acceptRiskAcknowledgement: z.literal(true),
   })
   .strict();
 export const departureInput = z

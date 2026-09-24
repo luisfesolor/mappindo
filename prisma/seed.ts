@@ -1,11 +1,22 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { readFile } from "node:fs/promises";
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL required");
 const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
 try {
+  for (const key of ["USER_TERMS", "PRIVACY_POLICY", "PROVIDER_TERMS", "RISK_ACKNOWLEDGEMENT"] as const) {
+    const id = `legal-r02-${key.toLowerCase()}`;
+    const body = await readFile(new URL(`./legal-r02/${key}.md`, import.meta.url), "utf8");
+    const title = body.split("\n", 1)[0].replace(/^# /, "");
+    if (!await db.legalDocumentVersion.findUnique({ where: { id } })) {
+      await db.legalDocumentVersion.create({ data: {
+        id, documentKey: key, title, revisionLabel: "R02", body, status: "DRAFT",
+      } });
+    }
+  }
   if (
     process.env.MAPPINDO_SEED_DEMO === "1" ||
     process.env.MAPPINDO_SEED_HOME_PAGINATION === "1"

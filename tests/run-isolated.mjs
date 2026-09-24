@@ -48,6 +48,7 @@ try {
   created = true;
   console.log(`Created isolated validation database ${database}.`);
   await run(["node_modules/prisma/build/index.js", "migrate", "deploy"]);
+  await run(["node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"]);
   // DB fixture files run serially: the seed test creates demo rows and must not race with aggregates.
   await run([
     "node_modules/vitest/vitest.mjs",

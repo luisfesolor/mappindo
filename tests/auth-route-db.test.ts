@@ -10,9 +10,12 @@ vi.mock("@/lib/mail", () => ({ sendMail: vi.fn().mockResolvedValue(undefined) })
 import { POST } from "@/app/api/auth/[...all]/route";
 import { actor } from "@/modules/auth/authorization";
 import { db } from "@/lib/db";
+import { ensurePublishedLegal } from "./helpers/legal-db";
 
 const proxySecret = "proxy-secret-for-auth-route-tests-123456789";
 const password = `Synthetic-${crypto.randomUUID()}-Secret!`;
+let termsId = "";
+let privacyId = "";
 
 function request(path: string, email: string, ip: string, passwordValue = password) {
   return new Request(`http://localhost:3000/api/auth/${path}`, {
@@ -37,12 +40,14 @@ function requestLike(input: Request): Request {
 describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
   "real Better Auth route on isolated PostgreSQL",
   () => {
-    beforeAll(() => {
+    beforeAll(async () => {
       expect(process.env.NODE_ENV).toBe("test");
       expect(new URL(process.env.DATABASE_URL!).pathname).toMatch(
         /^\/mappindo_e1b_test_[a-f0-9]{12}$/,
       );
       vi.stubEnv("MAPPINDO_PROXY_SECRET", proxySecret);
+      termsId = (await ensurePublishedLegal(db(), "USER_TERMS")).id;
+      privacyId = (await ensurePublishedLegal(db(), "PRIVACY_POLICY")).id;
     });
     afterAll(async () => {
       vi.unstubAllEnvs();
@@ -65,14 +70,30 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
             email,
             password,
             confirmPassword: password,
+            acceptUserTerms: true,
+            acceptPrivacyPolicy: true,
+            userTermsVersionId: termsId,
+            privacyPolicyVersionId: privacyId,
           }),
         }),
       );
       expect(signup.status).toBe(200);
+      expect(await db().legalAcceptance.count({ where: { user: { email } } })).toBe(2);
       if (verified)
         await db().user.update({ where: { email }, data: { emailVerified: true } });
       return email;
     }
+
+    it("rejects missing and stale signup consents before Better Auth creates a user", async () => {
+      const email = `legal-rejected-${crypto.randomUUID()}@example.test`;
+      const base = { name: "Legal test", email, password, confirmPassword: password, acceptUserTerms: true, acceptPrivacyPolicy: true, userTermsVersionId: termsId, privacyPolicyVersionId: privacyId };
+      for (const patch of [{ acceptUserTerms: false }, { acceptPrivacyPolicy: false }, { userTermsVersionId: "stale" }, { privacyPolicyVersionId: "stale" }]) {
+        const response = await POST(new Request("http://localhost:3000/api/auth/sign-up/email", { method: "POST", headers: { origin: "http://localhost:3000", "content-type": "application/json" }, body: JSON.stringify({ ...base, ...patch }) }));
+        expect(response.status).toBeGreaterThanOrEqual(400);
+        expect(response.status).toBeLessThan(500);
+      }
+      expect(await db().user.count({ where: { email } })).toBe(0);
+    });
 
     it("signs in a verified user through the real route and authorizes the new session", async () => {
       const email = await user(true);

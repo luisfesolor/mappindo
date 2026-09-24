@@ -42,10 +42,11 @@ vi.mock("@/lib/rate-limit", () => ({ limitActor: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: m.db }));
 import { PrismaClient, type Prisma } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { ensurePublishedLegal } from "./helpers/legal-db";
 import {
   cancelBooking,
   completeBooking,
-  reserve,
+  reserve as reserveBooking,
   createDeparture,
   changeDeparture,
 } from "@/modules/bookings/service";
@@ -62,6 +63,8 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
     let tourId: string;
     let categoryId: string;
     let departureId: string;
+    let riskVersionId: string;
+    const reserve = (input: { departureId: string; guests: number }) => reserveBooking({ ...input, riskDocumentVersionId: riskVersionId, acceptRiskAcknowledgement: true });
     let abort = false;
     let clock = Date.now() + 864000000;
     const future = () => new Date((clock += 60000)).toISOString();
@@ -121,6 +124,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         data: { userId: users[0].id, role: "PROVIDER" },
       });
       owner = { id: users[0].id, provider };
+      riskVersionId = (await ensurePublishedLegal(client, "RISK_ACKNOWLEDGEMENT")).id;
       traveler = { id: users[1].id };
       other = { id: users[2].id };
       categoryId = prefix;
@@ -176,30 +180,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       ).id;
     });
     afterAll(async () => {
-      if (!client) return;
-      if (tourId) {
-        await client.review.deleteMany({ where: { booking: { tourId } } });
-        await client.booking.deleteMany({ where: { tourId } });
-        await client.tourDeparture.deleteMany({ where: { tourId } });
-        await client.tour.delete({ where: { id: tourId } });
-      }
-      if (owner)
-        await client.adminAction.deleteMany({ where: { actorId: owner.id } });
-      if (owner)
-        await client.providerVerification.deleteMany({
-          where: { providerId: owner.provider.id },
-        });
-      if (owner)
-        await client.providerProfile.delete({
-          where: { id: owner.provider.id },
-        });
-      if (categoryId)
-        await client.tourCategory.delete({ where: { id: categoryId } });
-      if (owner)
-        await client.user.deleteMany({
-          where: { id: { in: [owner.id, traveler.id, other.id] } },
-        });
-      await client.$disconnect();
+      if (client) await client.$disconnect();
     });
     it("admin booking reads reject unauthorized callers", async () => {
       m.admin.mockRejectedValue(new Error("ADMIN required"));
@@ -208,8 +189,16 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       );
       await expect(adminBooking("unknown")).rejects.toThrow("ADMIN required");
     });
+    it("fails closed on absent or stale booking risk acknowledgement", async () => {
+      await expect(reserveBooking({ departureId, guests: 1 })).rejects.toThrow();
+      await expect(reserveBooking({ departureId, guests: 1, riskDocumentVersionId: "stale", acceptRiskAcknowledgement: true })).rejects.toThrow(/cambió/);
+      expect(await client.booking.count({ where: { departureId } })).toBe(0);
+    });
     it("admin searches real bookings by id, traveler, email, plan and creator", async () => {
       const b = await reserve({ departureId, guests: 2 });
+      const risk = await client.legalAcceptance.findFirstOrThrow({ where: { bookingId: b.id, context: "BOOKING_RISK" } });
+      expect(risk.legalDocumentVersionId).toBe(riskVersionId);
+      expect(risk.contextSnapshot).toMatchObject({ tourId, guests: 2, unitPriceCop: 60000, cancellationPolicy: "Política snapshot" });
       const detail = await adminBooking(b.id);
       expect(detail?.user.id).toBe(traveler.id);
       expect(detail?.tour.provider.id).toBe(owner.provider.id);

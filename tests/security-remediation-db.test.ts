@@ -2,6 +2,7 @@ import "dotenv/config";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PrismaClient, type Prisma } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { ensurePublishedLegal } from "./helpers/legal-db";
 
 vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
@@ -26,7 +27,7 @@ import { POST as reviewVerification } from "@/app/api/admin/verifications/[id]/r
 import { changeUserState } from "@/modules/admin/user-state";
 import { moderate } from "@/modules/admin/moderation";
 import { changeStatus, saveTour } from "@/modules/tours/service";
-import { reserve } from "@/modules/bookings/service";
+import { reserve as reserveBooking } from "@/modules/bookings/service";
 
 const profile = {
   displayName: "Guía de seguridad sintética",
@@ -80,6 +81,8 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
     let providerId: string;
     let tourId: string;
     let departureId: string;
+    let riskVersionId: string;
+    const reserve = (input: { departureId: string; guests: number }) => reserveBooking({ ...input, riskDocumentVersionId: riskVersionId, acceptRiskAcknowledgement: true });
 
     beforeAll(async () => {
       expect(process.env.NODE_ENV).toBe("test");
@@ -119,6 +122,9 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         ),
       );
       [adminId, ownerId, travelerId, otherTravelerId] = users.map((user) => user.id);
+      const providerTerms = await ensurePublishedLegal(client, "PROVIDER_TERMS");
+      riskVersionId = (await ensurePublishedLegal(client, "RISK_ACKNOWLEDGEMENT")).id;
+      await client.legalAcceptance.create({ data: { userId: ownerId, legalDocumentVersionId: providerTerms.id, context: "PROVIDER_PUBLISH" } });
       mocks.admin.mockResolvedValue({ id: adminId });
       providerId = "";
       tourId = "";
