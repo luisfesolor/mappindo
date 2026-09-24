@@ -8,6 +8,7 @@ vi.mock("@/modules/auth/auth", () => ({
 
 import { GET, POST } from "@/app/api/auth/[...all]/route";
 
+const appOrigin = "http://localhost:3000";
 const proxySecret = "proxy-secret-for-synthetic-tests-123456789";
 
 function request(
@@ -16,10 +17,10 @@ function request(
   body?: object,
   headers: Record<string, string> = {},
 ) {
-  return new Request(`http://localhost:3000/api/auth/${path}`, {
+  return new Request(`${appOrigin}/api/auth/${path}`, {
     method,
     headers: {
-      origin: "http://localhost:3000",
+      origin: appOrigin,
       cookie: "test-cookie=synthetic",
       ...(body ? { "content-type": "application/json" } : {}),
       ...headers,
@@ -38,6 +39,8 @@ function requestLike(input: Request): Request {
 }
 
 beforeEach(() => {
+  vi.stubEnv("APP_ORIGIN", appOrigin);
+  vi.stubEnv("MAPPINDO_DEV_ORIGINS", "");
   vi.stubEnv("MAPPINDO_PROXY_SECRET", proxySecret);
   mocked.handler.mockReset().mockImplementation(async (input: Request) =>
     Response.json({
@@ -66,7 +69,7 @@ it("forwards an intact sign-in body and normal headers without trusting forged c
   expect(forwarded.headers).toMatchObject({
     "content-type": "application/json",
     cookie: "test-cookie=synthetic",
-    origin: "http://localhost:3000",
+    origin: appOrigin,
     "x-real-ip": "127.0.0.1",
   });
   expect(forwarded.headers).not.toHaveProperty("x-forwarded-for");
@@ -112,7 +115,7 @@ it("validates confirmation and strips it before Better Auth receives sign-up", a
   expect(forwarded.headers).toMatchObject({
     "content-type": "application/json",
     cookie: "test-cookie=synthetic",
-    origin: "http://localhost:3000",
+    origin: appOrigin,
     "x-real-ip": "127.0.0.1",
   });
   expect(forwarded.headers).not.toHaveProperty("content-length");
