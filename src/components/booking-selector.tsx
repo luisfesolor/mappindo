@@ -19,6 +19,7 @@ export function BookingSelector({
   priceCop,
   authenticated,
   planPath,
+  riskDocumentVersionId,
 }: {
   departures: AvailableDeparture[];
   minGuests: number;
@@ -26,6 +27,7 @@ export function BookingSelector({
   priceCop: number;
   authenticated: boolean;
   planPath: string;
+  riskDocumentVersionId: string | null;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState(departures[0]?.id ?? "");
@@ -60,7 +62,7 @@ export function BookingSelector({
           const response = await fetch("/api/bookings", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ departureId: selected, guests }),
+            body: JSON.stringify({ departureId: selected, guests, riskDocumentVersionId, acceptRiskAcknowledgement: true }),
           });
           const data = await response.json();
           if (response.status === 401) {
@@ -125,12 +127,13 @@ export function BookingSelector({
       <small>
         Reserva sin pago online. No se realizará ningún cobro en este paso.
       </small>
+      {riskDocumentVersionId ? <label><input type="checkbox" required disabled={busy} /> He leído y acepto el <a href="/legal/riesgos" target="_blank" rel="noreferrer">Reconocimiento de riesgos y seguridad</a> para esta reserva.</label> : <p role="status">Las reservas estarán disponibles cuando se publique el reconocimiento de riesgos.</p>}
       {error && (
         <p className={styles.error} role="alert">
           {error}
         </p>
       )}
-      <Action disabled={busy || guests < minGuests || guests > limit}>
+      <Action disabled={busy || !riskDocumentVersionId || guests < minGuests || guests > limit}>
         {busy
           ? "Confirmando…"
           : authenticated

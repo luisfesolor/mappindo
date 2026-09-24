@@ -508,6 +508,23 @@ footer {
 footer img {
   height: auto;
 }
+footer .footer-legal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-inline: auto;
+  font-size: inherit;
+  font-weight: 400;
+}
+footer .footer-legal-nav a {
+  padding: 4px 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+footer .footer-legal-nav a:hover {
+  color: var(--action);
+  text-decoration: underline;
+}
 footer small {
   margin-left: auto;
 }
@@ -2442,7 +2459,7 @@ html {
 @media (max-width: 760px) {
   body > footer {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 12px;
     padding: 28px 20px;
@@ -2455,6 +2472,11 @@ html {
     margin-left: auto;
     white-space: nowrap;
     font-size: 11px;
+  }
+  body > footer .footer-legal-nav {
+    order: 3;
+    flex: 1 1 100%;
+    margin: 0;
   }
 }
 /* Guided plan creator */

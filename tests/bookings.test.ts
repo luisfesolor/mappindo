@@ -126,6 +126,7 @@ describe("bookable plan validation", () => {
         priceCop: 60000,
         authenticated: true,
         planPath: "/experiences/bogota/plan",
+        riskDocumentVersionId: "risk-test",
       }),
     );
     for (const text of [
@@ -148,6 +149,7 @@ describe("bookable plan validation", () => {
           priceCop: 60000,
           authenticated: false,
           planPath: "/experiences/bogota/plan",
+          riskDocumentVersionId: null,
         }),
       ),
     ).toContain("Aún no hay fechas"));

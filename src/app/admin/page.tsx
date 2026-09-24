@@ -3,6 +3,8 @@ import { AdminReviews } from "@/components/admin-reviews";
 import { AdminPaymentSettings } from "@/components/admin-payment-settings";
 import { getPaymentCollectionState } from "@/modules/payments/settings";
 import { AdminHomeContent } from "@/components/admin-home-content";
+import { AdminLegal } from "@/components/admin-legal";
+import { legalInventory } from "@/modules/legal/service";
 import { AdminSponsorships } from "@/components/admin-sponsorships";
 import { adminSponsorships } from "@/modules/sponsorships/service";
 import { readAdminHome, searchFeaturedPlans } from "@/modules/content/service";
@@ -39,6 +41,7 @@ const sections = {
   settings: "Configuración",
   summary: "Resumen",
   content: "Contenido",
+  legal: "Legales",
   verifications: "Verificaciones",
   providers: "Guías y anfitriones",
   plans: "Planes",
@@ -146,6 +149,8 @@ export default async function Admin({
         <AdminPaymentSettings initial={await getPaymentCollectionState()} />
       </>
     );
+  } else if (section === "legal") {
+    content = <AdminLegal groups={await legalInventory()} />;
   } else if (q) {
     const results = await adminSearch(q);
     content = (

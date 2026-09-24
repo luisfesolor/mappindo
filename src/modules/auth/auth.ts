@@ -5,6 +5,7 @@ import { sendMail } from "@/lib/mail";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { trustedAppOrigins } from "@/lib/development-origins";
+import { recordSignupLegal } from "@/modules/legal/signup";
 let instance: ReturnType<typeof createAuth> | undefined;
 function createAuth() {
   const config = env();
@@ -53,9 +54,7 @@ function createAuth() {
       user: {
         create: {
           after: async (user) => {
-            await db().userRole.create({
-              data: { userId: user.id, role: "USER" },
-            });
+            await recordSignupLegal(user.id);
           },
         },
       },

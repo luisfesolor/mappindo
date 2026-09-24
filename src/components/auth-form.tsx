@@ -11,10 +11,12 @@ export function AuthForm({
   mode,
   token,
   returnTo = "/",
+  legalVersions,
 }: {
   mode: "login" | "register" | "forgot" | "reset";
   token?: string;
   returnTo?: string;
+  legalVersions?: { termsId: string; privacyId: string } | null;
 }) {
   const router = useRouter();
   const ready = useSyncExternalStore(
@@ -48,8 +50,8 @@ export function AuthForm({
         }
         try {
           const result =
-            mode === "register"
-              ? await fetch("/api/auth/sign-up/email", {
+              mode === "register"
+                ? await fetch("/api/auth/sign-up/email", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
@@ -57,6 +59,10 @@ export function AuthForm({
                     email,
                     password,
                     confirmPassword,
+                    acceptUserTerms: f.get("acceptUserTerms") === "on",
+                    acceptPrivacyPolicy: f.get("acceptPrivacyPolicy") === "on",
+                    userTermsVersionId: legalVersions?.termsId,
+                    privacyPolicyVersionId: legalVersions?.privacyId,
                     callbackURL: "/login",
                   }),
                 }).then(async (r) => ({ error: r.ok ? null : await r.json() }))
@@ -76,7 +82,9 @@ export function AuthForm({
             setMessage(
               mode === "login"
                 ? "No pudimos iniciar sesión. Revisa tus datos y verifica tu correo."
-                : "No pudimos completar la solicitud. Revisa los datos o inténtalo más tarde.",
+                : mode === "register" && typeof result.error === "object" && result.error !== null && "error" in result.error && typeof result.error.error === "string"
+                  ? result.error.error
+                  : "No pudimos completar la solicitud. Revisa los datos o inténtalo más tarde.",
             );
           } else if (mode === "login") {
             router.replace(safeReturnTo(returnTo));
@@ -139,7 +147,11 @@ export function AuthForm({
           invalid={invalid}
         />
       )}
-      <Action variant="primary" disabled={busy || !ready}>
+      {mode === "register" && (legalVersions ? <>
+        <label><input type="checkbox" name="acceptUserTerms" required /> He leído y acepto los <Link href="/legal/terminos" target="_blank">Términos de uso</Link></label>
+        <label><input type="checkbox" name="acceptPrivacyPolicy" required /> Autorizo el tratamiento de mis datos conforme a la <Link href="/legal/privacidad" target="_blank">Política de Privacidad</Link></label>
+      </> : <p role="status">El registro estará disponible cuando se publiquen los documentos legales requeridos.</p>)}
+      <Action variant="primary" disabled={busy || !ready || (mode === "register" && !legalVersions)}>
         {busy
           ? "Un momento…"
           : {

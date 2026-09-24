@@ -2,6 +2,7 @@ import {
   saveTour,
   changeStatus,
   deleteOwnedTour,
+  ProviderTermsRequired,
 } from "@/modules/tours/service";
 import { failure, jsonInput, mutationOrigin } from "@/lib/http";
 import { z } from "zod";
@@ -25,13 +26,14 @@ export async function PATCH(
   try {
     mutationOrigin(request);
     const { id } = await context.params;
-    const { status } = z
-      .object({ status: z.enum(["PUBLISHED", "PAUSED"]) })
+    const { status, providerTermsVersionId, acceptProviderTerms } = z
+      .object({ status: z.enum(["PUBLISHED", "PAUSED"]), providerTermsVersionId: z.string().optional(), acceptProviderTerms: z.boolean().optional() })
       .strict()
       .parse(await jsonInput(request));
-    const tour = await changeStatus(id, status);
+    const tour = await changeStatus(id, status, providerTermsVersionId ? { versionId: providerTermsVersionId, accepted: acceptProviderTerms === true } : undefined);
     return Response.json({ id: tour.id, status: tour.status });
   } catch (error) {
+    if (error instanceof ProviderTermsRequired) return Response.json({ error: error.message, providerTermsVersionId: error.versionId }, { status: error.status });
     return failure(error);
   }
 }

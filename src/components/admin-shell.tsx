@@ -14,6 +14,7 @@ import {
   Users,
   Map,
   UserRound,
+  Scale,
 } from "lucide-react";
 import styles from "@/app/admin/admin.module.css";
 const entries = [
@@ -23,6 +24,7 @@ const entries = [
   ["plans", "Planes", Map],
   ["users", "Usuarios", UserRound],
   ["content", "CMS & Ads", FilePenLine],
+  ["legal", "Legales", Scale],
   ["reviews", "Reseñas", Star],
   ["bookings", "Reservas", CalendarCheck],
   ["settings", "Configuración", Settings],

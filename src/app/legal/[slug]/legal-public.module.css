@@ -1,0 +1,65 @@
+.shell {
+  width: min(100%, var(--content-max));
+  margin: 0 auto;
+  padding: clamp(36px, 5vw, 72px) var(--content-gutter) 88px;
+  display: grid;
+  grid-template-columns: minmax(215px, 260px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(36px, 5vw, 88px);
+}
+.sidebar, .content { min-width: 0; }
+.desktopNav { position: sticky; top: 112px; display: grid; gap: 4px; }
+.navLabel {
+  margin: 0 0 15px;
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.desktopNav a, .mobileLinks a {
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1.4;
+}
+.desktopNav a {
+  padding: 12px 14px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+.desktopNav a:hover, .mobileLinks a:hover { background: var(--cyan-soft); }
+.desktopNav a[aria-current="page"], .mobileLinks a[aria-current="page"] {
+  color: var(--ink);
+  background: var(--cyan-selected);
+  font-weight: 700;
+}
+.desktopNav a[aria-current="page"] { border-left-color: var(--cyan-strong); }
+.mobileNav { display: none; }
+.desktopNav a:focus-visible, .mobileLinks a:focus-visible, .mobileNav summary:focus-visible {
+  outline: 2px solid var(--focus-brand);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 30px; padding-top: 32px; }
+  .desktopNav { display: none; }
+  .mobileNav { display: block; }
+  .mobileNav details { border: 1px solid var(--border); border-radius: var(--radius-panel); background: #fff; }
+  .mobileNav summary {
+    min-height: 56px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .mobileNav summary::-webkit-details-marker { display: none; }
+  .mobileNav summary span { min-width: 0; display: grid; gap: 3px; }
+  .mobileNav summary small { color: var(--muted); font-size: var(--text-meta); }
+  .mobileNav summary strong { font-size: 1rem; font-weight: 700; }
+  .mobileNav summary svg { flex: none; color: var(--cyan-strong); }
+  .mobileLinks { display: grid; gap: 2px; padding: 8px; border-top: 1px solid var(--border); }
+  .mobileLinks a { min-height: 44px; padding: 11px 12px; border-radius: var(--radius-control); }
+}

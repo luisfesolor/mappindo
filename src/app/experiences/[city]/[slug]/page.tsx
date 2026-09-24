@@ -3,6 +3,7 @@ import { pageNumber } from "@/lib/pagination";
 import { ReviewSummary } from "@/components/review-summary";
 import { PublicReviews } from "@/components/public-reviews";
 import { BookingSelector } from "@/components/booking-selector";
+import { publishedLegal } from "@/modules/legal/service";
 import { availableDepartures } from "@/modules/bookings/queries";
 import { HostType, IdentityStatus } from "@/components/host-status";
 import { PublicRoute } from "@/components/public-route";
@@ -61,10 +62,11 @@ export default async function Detail({ params, searchParams }: Props) {
   const requestedReviewPage = pageNumber(query.reviewPage);
   const t = await publicTour(city, slug);
   if (!t) notFound();
-  const [saved, departures, reviews] = await Promise.all([
+  const [saved, departures, reviews, risk] = await Promise.all([
     savedPlans(),
     availableDepartures(t.id, t.minGuests),
     publicPlanReviews(t.id, requestedReviewPage),
+    publishedLegal("RISK_ACKNOWLEDGEMENT"),
   ]);
   const reviewHref = (page: number) => {
     const params = new URLSearchParams();
@@ -177,6 +179,7 @@ export default async function Detail({ params, searchParams }: Props) {
             priceCop={t.priceCop}
             authenticated={saved.authenticated}
             planPath={`/experiences/${city}/${slug}`}
+            riskDocumentVersionId={risk?.id ?? null}
           />
           <dl className="summary-facts">
             <div>

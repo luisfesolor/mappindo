@@ -1,0 +1,17 @@
+.shell { display: grid; gap: 24px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.card { display: grid; gap: 7px; text-align: left; border: 1px solid var(--border); border-radius: 12px; background: var(--admin-panel); color: var(--ink); padding: 16px; cursor: pointer; }
+.card[aria-pressed="true"] { border-color: var(--action); background: var(--admin-active); }
+.card span { color: var(--muted); font-size: 12px; }
+.panel { min-width: 0; border: 1px solid var(--border); border-radius: 14px; padding: clamp(16px, 3vw, 28px); }
+.panel h2 { margin: 0 0 12px; }
+.panel > p { color: var(--muted); }
+.panel label { display: grid; gap: 7px; }
+.panel select, .panel input, .panel textarea { width: 100%; max-width: 100%; padding: 10px; border: 1px solid var(--admin-input-border); border-radius: 8px; background: var(--admin-bg); color: var(--ink); font: inherit; }
+.panel textarea { min-height: 320px; resize: vertical; }
+.editor { display: grid; gap: 16px; margin-top: 22px; }
+.actions, .publish { margin-top: 20px; display: grid; justify-items: start; gap: 12px; }
+.publish { border-top: 1px solid var(--border); padding-top: 20px; }
+.publish p { color: var(--admin-warning); margin: 0; }
+.panel .check { display: flex; align-items: start; gap: 10px; }
+.panel .check input { width: auto; margin-top: 3px; }

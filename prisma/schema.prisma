@@ -53,8 +53,22 @@ enum ReviewStatus {
 VISIBLE
 HIDDEN
 }
+enum LegalDocumentKey {
+ USER_TERMS
+ PRIVACY_POLICY
+ PROVIDER_TERMS
+ RISK_ACKNOWLEDGEMENT
+}
+enum LegalDocumentStatus {
+ DRAFT
+ PUBLISHED
+ ARCHIVED
+}
 
 model User {
+ legalDrafts LegalDocumentVersion[] @relation("LegalCreator")
+ legalPublications LegalDocumentVersion[] @relation("LegalPublisher")
+ legalAcceptances LegalAcceptance[]
  sponsorshipAssets SponsorshipAsset[]
  coverPresetId String @default(dbgenerated("(ARRAY['cartagena'::text, 'cocora'::text, 'guatape'::text, 'tayrona'::text, 'tatacoa'::text])[((floor((random() * (5)::double precision)) + (1)::double precision))::integer]"))
  coverMode String @default("PRESET")
@@ -280,6 +294,7 @@ model TourDeparture {
  @@unique([tourId,startsAt])
 }
 model Booking {
+ legalAcceptances LegalAcceptance[]
  id String @id @default(cuid())
  userId String
  user User @relation(fields:[userId],references:[id],onDelete:Restrict)
@@ -377,6 +392,38 @@ model AdminAction {
  @@index([targetId,createdAt])
 }
 
+model LegalDocumentVersion {
+ id String @id @default(cuid())
+ documentKey LegalDocumentKey
+ title String
+ revisionLabel String
+ publicVersion String?
+ effectiveAt DateTime? @db.Date
+ status LegalDocumentStatus @default(DRAFT)
+ body String
+ createdAt DateTime @default(now())
+ createdById String?
+ createdBy User? @relation("LegalCreator", fields: [createdById], references: [id], onDelete: Restrict)
+ publishedAt DateTime?
+ publishedById String?
+ publishedBy User? @relation("LegalPublisher", fields: [publishedById], references: [id], onDelete: Restrict)
+ acceptances LegalAcceptance[]
+ @@index([documentKey, status, createdAt])
+}
+model LegalAcceptance {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+ legalDocumentVersionId String
+ legalDocumentVersion LegalDocumentVersion @relation(fields: [legalDocumentVersionId], references: [id], onDelete: Restrict)
+ context String
+ bookingId String?
+ booking Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+ contextSnapshot Json?
+ acceptedAt DateTime @default(now())
+ @@index([userId, context])
+ @@index([bookingId])
+}
 model SavedPlan {
  userId String
  tourId String
