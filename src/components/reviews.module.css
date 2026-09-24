@@ -100,5 +100,15 @@
 
 .entry {
   margin-top: 24px;
-  scroll-margin-top: 100px;
+  scroll-margin-top: calc(var(--site-header-height, 84px) + 16px);
+}
+
+.pagination {
+  margin-top: 20px;
+  font-size: 14px;
+}
+.pagination :is(a, span) {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
 }

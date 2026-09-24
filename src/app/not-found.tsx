@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Action } from "@/components/action";
 export default function NotFound() {
   return (
     <section className="wrap not-found-page">
@@ -13,9 +13,9 @@ export default function NotFound() {
       />
       <h1>Nos salimos del camino.</h1>
       <p>Esta página no existe, pero tu próximo plan puede estar muy cerca.</p>
-      <Link className="button" href="/">
+      <Action href="/">
         Volver al inicio
-      </Link>
+      </Action>
     </section>
   );
 }

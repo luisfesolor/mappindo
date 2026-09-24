@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { TourBuilder } from "@/components/tour-builder";
 import { tourPhoto } from "@/modules/tours/presentation";
 import { tourDraftInput } from "@/modules/tours/schema";
+import { validResumeStep } from "@/modules/tours/resume-step";
 export default async function Edit({
   params,
   searchParams,
@@ -74,10 +75,7 @@ export default async function Edit({
       publicHref={`/experiences/${tour.citySlug}/${tour.slug}`}
       id={id}
       coverUrl={tourPhoto(tour)}
-      initialStep={Math.max(
-        0,
-        Math.min(5, Math.floor(Number(query.step) || 1) - 1),
-      )}
+      initialStep={validResumeStep(query.step ?? null)}
       provider={user.provider}
     />
   );

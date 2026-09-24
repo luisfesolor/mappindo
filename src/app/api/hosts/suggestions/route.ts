@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { hostSuggestions } from "@/modules/providers/catalog";
-import { limitActor } from "@/lib/rate-limit";
+import { limitPublicRequest } from "@/lib/rate-limit";
 import { failure } from "@/lib/http";
 
 export async function GET(request: NextRequest) {
@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     .slice(0, 80);
   if (query.length < 2) return Response.json([]);
   try {
-    await limitActor("public", "host-suggestions", 120);
+    await limitPublicRequest(request, "host-suggestions", 30, 120);
     return Response.json(await hostSuggestions(query), {
       headers: { "Cache-Control": "public, max-age=30" },
     });

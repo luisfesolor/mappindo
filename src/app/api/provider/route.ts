@@ -10,20 +10,28 @@ export async function POST(request: Request) {
     const user = await actor();
     await limitActor(user.id, "profile", 10);
     const data = providerInput.parse(await jsonInput(request));
-    if (user.provider && user.provider.type !== data.type)
-      throw new DomainError(
-        "El cambio de tipo requiere revisión administrativa.",
-      );
     const result = await db().$transaction(async (tx) => {
-      await tx.userRole.upsert({
-        where: { userId_role: { userId: user.id, role: "PROVIDER" } },
-        update: {},
-        create: { userId: user.id, role: "PROVIDER" },
+      // Serialize enrollment/editing with administrative role changes.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+      const current = await tx.user.findUnique({
+        where: { id: user.id },
+        include: { provider: true, roles: true },
       });
-      return tx.providerProfile.upsert({
-        where: { userId: user.id },
-        update: data,
-        create: {
+      if (!current || current.suspendedAt || !current.emailVerified)
+        throw new DomainError("Esta cuenta no está disponible.", 403);
+      if (current.provider) {
+        if (!current.roles.some((role) => role.role === "PROVIDER"))
+          throw new DomainError("Tu acceso de creador requiere revisión administrativa.", 403);
+        if (current.provider.type !== data.type)
+          throw new DomainError("El cambio de tipo requiere revisión administrativa.");
+        return tx.providerProfile.update({
+          where: { userId: user.id },
+          data,
+        });
+      }
+      await tx.userRole.create({ data: { userId: user.id, role: "PROVIDER" } });
+      return tx.providerProfile.create({
+        data: {
           ...data,
           userId: user.id,
           verifications: {

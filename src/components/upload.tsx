@@ -1,13 +1,17 @@
 "use client";
+import { Action } from "./action";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImageIcon, Camera, FileText } from "lucide-react";
 import { ImageCrop } from "./image-crop";
+import { ProfileMediaActions } from "./profile-media-dialog";
 import {
   MAX_SOURCE_IMAGE_BYTES,
   SOURCE_IMAGE_MESSAGE,
+  sourceImageTypes,
 } from "@/lib/image-processing";
 import { Photo } from "./photo";
+import { transferUpload } from "@/lib/upload-transport";
 import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MESSAGE,
@@ -21,6 +25,11 @@ export function Upload({
   onBusy,
   onRemove,
   onSelectionPending,
+  existingSelected,
+  onChooseExisting,
+  onActivateExisting,
+  onRemoved,
+  deferSave = true,
 }: {
   kind: "AVATAR" | "COVER" | "PHOTO" | "IDENTITY" | "PROFESSIONAL";
   tourId?: string;
@@ -29,6 +38,11 @@ export function Upload({
   onBusy?: (busy: boolean) => void;
   onRemove?: () => void;
   onSelectionPending?: (pending: boolean) => void;
+  existingSelected?: boolean;
+  onChooseExisting?: () => void;
+  onActivateExisting?: () => Promise<void>;
+  onRemoved?: () => void;
+  deferSave?: boolean;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -81,33 +95,9 @@ export function Upload({
       const intent = await r.json();
       if (!r.ok) throw Error(intent.error);
       setMessage("Subiendo archivo…");
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("PUT", intent.url);
-        xhr.setRequestHeader("Content-Type", mime);
-        xhr.timeout = 120000;
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable)
-            setProgress(Math.round((e.loaded / e.total) * 100));
-        };
-        xhr.onerror = () =>
-          reject(
-            Error(
-              "No pudimos conectar con el almacenamiento. Inténtalo de nuevo.",
-            ),
-          );
-        xhr.ontimeout = () =>
-          reject(Error("La carga tardó demasiado. Inténtalo de nuevo."));
-        xhr.onload = () =>
-          xhr.status >= 200 && xhr.status < 300
-            ? resolve()
-            : reject(
-                Error(
-                  "El almacenamiento rechazó la carga. Inténtalo de nuevo.",
-                ),
-              );
-        xhr.send(file);
-      });
+      await transferUpload(file, intent.url, intent.id, setProgress, () =>
+        setMessage("Reintentando carga segura…"),
+      );
       setMessage("Validando archivo…");
       const result = await fetch(`/api/uploads/${intent.id}/complete`, {
         method: "POST",
@@ -141,7 +131,7 @@ export function Upload({
   }
   return (
     <section
-      className={`uploader ${kind === "AVATAR" ? "avatar-uploader" : ""} ${kind === "PHOTO" ? "uploader-photo" : ""}`}
+      className={`uploader ${kind === "AVATAR" ? "avatar-uploader" : ""} ${kind === "COVER" ? "cover-uploader" : ""} ${kind === "PHOTO" ? "uploader-photo" : ""}`}
       aria-label={label}
       aria-busy={busy}
     >
@@ -163,14 +153,59 @@ export function Upload({
             setFile(prepared);
             setPreview(URL.createObjectURL(prepared));
             setSource(null);
-            await upload(prepared);
+            if (!deferSave) await upload(prepared);
           }}
         />
       )}
-      {!privateFile ? (
+      {kind === "AVATAR" || kind === "COVER" ? (
+        <div className="avatar-photo-content">
+          {(preview || saved) && (
+            <button
+              type="button"
+              className={`image-action avatar-photo-choice${existingSelected ? " selected" : ""}`}
+              aria-pressed={existingSelected}
+              aria-label={
+                file
+                  ? "Nueva foto seleccionada"
+                  : kind === "COVER"
+                    ? "Seleccionar Tu portada"
+                    : "Seleccionar Tu foto"
+              }
+              disabled={busy || !!file}
+              onClick={onChooseExisting}
+            >
+              <Photo
+                src={preview || saved}
+                alt=""
+                width={kind === "COVER" ? 360 : 160}
+                height={kind === "COVER" ? 203 : 160}
+                priority
+              />
+              <span>
+                {file ? "Nueva foto" : kind === "COVER" ? "Tu portada" : "Tu foto"}
+              </span>
+            </button>
+          )}
+          <Action
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => input.current?.click()}
+          >
+            {preview || saved
+              ? kind === "COVER"
+                ? "Reemplazar portada"
+                : "Reemplazar foto"
+              : "Subir mi foto"}
+          </Action>
+          {!preview && !saved && (
+            <small>JPG, PNG, WebP o HEIC · hasta 8 MB</small>
+          )}
+        </div>
+      ) : !privateFile ? (
         <button
           type="button"
-          className="photo-dropzone"
+          className="image-action photo-dropzone"
           disabled={busy}
           onClick={() => input.current?.click()}
           aria-label={
@@ -198,7 +233,7 @@ export function Upload({
                   : `Agregar ${label.toLowerCase()}`}
               </strong>
               <span>
-                JPG, PNG o WebP · hasta 8 MB · se optimiza antes de subir
+                JPG, PNG, WebP o HEIC · hasta 8 MB · se optimiza antes de subir
               </span>
             </>
           )}
@@ -229,25 +264,22 @@ export function Upload({
           accept={
             privateFile
               ? "image/jpeg,image/png,image/webp,application/pdf"
-              : imageTypes.join(",")
+              : sourceImageTypes.join(",")
           }
           onChange={(e) => {
+            const selected = e.target.files?.[0];
+            if (!selected) return;
             setMessage("");
             setPreview("");
             setFile(null);
             setSource(null);
-            onSelectionPending?.(false);
-            const selected = e.target.files?.[0];
-            if (!selected) {
-              setFile(null);
-              return;
-            }
             if (
               selected.size >
                 (privateFile ? MAX_UPLOAD_BYTES : MAX_SOURCE_IMAGE_BYTES) ||
               !selected.size
             ) {
               setFile(null);
+              onSelectionPending?.(false);
               setMessage(
                 !selected.size
                   ? "El archivo está vacío."
@@ -259,14 +291,15 @@ export function Upload({
             }
             if (
               ![
-                ...imageTypes,
+                ...(privateFile ? imageTypes : sourceImageTypes),
                 ...(privateFile ? ["application/pdf"] : []),
               ].includes(selected.type)
             ) {
               setFile(null);
+              onSelectionPending?.(false);
               setMessage(
                 "Formato no permitido. Usa JPG, PNG, WebP" +
-                  (privateFile ? " o PDF." : "."),
+                  (privateFile ? " o PDF." : " o HEIC."),
               );
               return;
             }
@@ -310,62 +343,11 @@ export function Upload({
       {busy && (
         <progress max={100} value={progress} aria-label="Progreso de carga" />
       )}
-      <div className="upload-actions">
-        {kind === "PHOTO" && file && (
-          <button
+      {["AVATAR", "COVER"].includes(kind) && saved && (
+        <div className="profile-media-asset-actions">
+          <Action
             type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => {
-              setFile(null);
-              setPreview("");
-              setMessage("");
-              onSelectionPending?.(false);
-              if (input.current) input.current.value = "";
-            }}
-          >
-            Descartar selección
-          </button>
-        )}
-        {kind === "PHOTO" && saved && onRemove && (
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => {
-              setSaved("");
-              setPreview("");
-              setFile(null);
-              onSelectionPending?.(false);
-              if (input.current) input.current.value = "";
-              onRemove();
-              setMessage("La foto se eliminará al guardar el borrador.");
-            }}
-          >
-            Eliminar foto
-          </button>
-        )}
-        {(privateFile || file || busy) && (
-          <button
-            type="button"
-            disabled={
-              busy || !file || (privateFile && description.trim().length < 3)
-            }
-            onClick={() => upload()}
-          >
-            {busy
-              ? "Cargando…"
-              : privateFile
-                ? "Enviar documento"
-                : saved
-                  ? "Reemplazar foto"
-                  : "Subir foto"}
-          </button>
-        )}
-        {["AVATAR", "COVER"].includes(kind) && saved && (
-          <button
-            type="button"
-            className="secondary"
+            variant="destructive"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -380,6 +362,7 @@ export function Upload({
                 setSaved("");
                 setPreview("");
                 setFile(null);
+                onRemoved?.();
                 setMessage(
                   kind === "COVER"
                     ? "Foto eliminada. Volverás a ver tu portada elegida."
@@ -399,9 +382,100 @@ export function Upload({
             }}
           >
             Eliminar foto
-          </button>
+          </Action>
+        </div>
+      )}
+      <ProfileMediaActions busy={busy}>
+        {kind === "PHOTO" && file && (
+          <Action
+            type="button"
+            variant="text"
+            disabled={busy}
+            onClick={() => {
+              setFile(null);
+              setPreview("");
+              setMessage("");
+              onSelectionPending?.(false);
+              if (input.current) input.current.value = "";
+            }}
+          >
+            Descartar selección
+          </Action>
         )}
-      </div>
+        {kind === "PHOTO" && saved && onRemove && (
+          <Action
+            type="button"
+            variant="destructive"
+            disabled={busy}
+            onClick={() => {
+              setSaved("");
+              setPreview("");
+              setFile(null);
+              onSelectionPending?.(false);
+              if (input.current) input.current.value = "";
+              onRemove();
+              setMessage("La foto se eliminará al guardar el borrador.");
+            }}
+          >
+            Eliminar foto
+          </Action>
+        )}
+        {(privateFile ||
+          file ||
+          busy ||
+          ((kind === "AVATAR" || kind === "COVER") &&
+            saved &&
+            existingSelected &&
+            onActivateExisting)) && (
+          <Action
+            type="button"
+            disabled={
+              busy ||
+              (!file &&
+                !(
+                  (kind === "AVATAR" || kind === "COVER") &&
+                  saved &&
+                  existingSelected &&
+                  onActivateExisting
+                )) ||
+              (privateFile && description.trim().length < 3)
+            }
+            onClick={async () => {
+              if (file) return upload();
+              if (!onActivateExisting) return;
+              setBusy(true);
+              onBusy?.(true);
+              setMessage("");
+              try {
+                await onActivateExisting();
+              } catch (e) {
+                setMessage(
+                  e instanceof Error
+                    ? e.message
+                    : kind === "COVER"
+                      ? "No pudimos seleccionar tu portada."
+                      : "No pudimos seleccionar tu foto.",
+                );
+              } finally {
+                setBusy(false);
+                onBusy?.(false);
+              }
+            }}
+          >
+            {busy
+              ? "Cargando…"
+              : privateFile
+                ? "Enviar documento"
+                : deferSave
+                  ? kind === "COVER"
+                    ? "Guardar portada"
+                    : "Guardar foto"
+                  : saved
+                    ? "Reemplazar foto"
+                    : "Subir foto"}
+          </Action>
+        )}
+      </ProfileMediaActions>
       <p role="status">{message}</p>
     </section>
   );

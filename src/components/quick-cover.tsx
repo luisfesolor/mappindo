@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus } from "lucide-react";
@@ -44,7 +45,7 @@ export function QuickCover({ tourId, name }: { tourId: string; name: string }) {
             onUploaded={(id) => setUploadId(id)}
           />
           <div className="upload-actions">
-            <button
+            <Action variant="primary"
               disabled={!uploadId || busy}
               onClick={async () => {
                 setBusy(true);
@@ -71,7 +72,7 @@ export function QuickCover({ tourId, name }: { tourId: string; name: string }) {
               }}
             >
               Guardar portada
-            </button>
+            </Action>
             <button className="secondary" disabled={busy} onClick={close}>
               Cerrar
             </button>

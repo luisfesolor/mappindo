@@ -51,6 +51,8 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
+      CLOUDFLARE_TRUSTED_PROXIES: ${CLOUDFLARE_TRUSTED_PROXIES:?Set current Cloudflare CIDRs}
+      MAPPINDO_PROXY_SECRET: ${MAPPINDO_PROXY_SECRET:?Set proxy secret}
     volumes:
       - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

@@ -24,6 +24,25 @@ export function AdminSearch({ initialQuery = "" }: { initialQuery?: string }) {
   const router = useRouter();
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: Event) => {
+      if (!container.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const other = (event: Event) => {
+      if (event.target !== container.current) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("mappindo:menu-open", other);
+    container.current?.dispatchEvent(
+      new Event("mappindo:menu-open", { bubbles: true }),
+    );
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("mappindo:menu-open", other);
+    };
+  }, [open]);
   const q = query.trim().slice(0, 100);
   const ready = result?.query === q;
   const groups = ready ? result.groups : [];
@@ -69,6 +88,7 @@ export function AdminSearch({ initialQuery = "" }: { initialQuery?: string }) {
   let index = 0;
   return (
     <div
+      ref={container}
       className={styles.autoSearch}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);

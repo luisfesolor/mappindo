@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { safeReturnTo } from "@/modules/auth/return-to";
 import { Heart } from "lucide-react";
 export function SavePlan({
   id,
@@ -37,7 +37,9 @@ export function SavePlan({
         disabled={busy}
         onClick={async () => {
           if (!authenticated) {
-            setMessage("Inicia sesión para guardar este plan.");
+            router.push(
+              `/login?returnTo=${encodeURIComponent(safeReturnTo(window.location.pathname + window.location.search + window.location.hash))}`,
+            );
             return;
           }
           setBusy(true);
@@ -47,6 +49,12 @@ export function SavePlan({
               method: saved ? "DELETE" : "PUT",
             });
             const data = await r.json();
+            if (r.status === 401) {
+              router.push(
+                `/login?returnTo=${encodeURIComponent(safeReturnTo(window.location.pathname + window.location.search + window.location.hash))}`,
+              );
+              return;
+            }
             if (!r.ok) throw Error(data.error);
             setSaved(data.saved);
             router.refresh();
@@ -66,9 +74,6 @@ export function SavePlan({
       {message && (
         <div className="save-feedback" role="status">
           {message}
-          {!authenticated && (
-            <Link href="/login?returnTo=%2Fsaved">Entrar</Link>
-          )}
         </div>
       )}
     </div>

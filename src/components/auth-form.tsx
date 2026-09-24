@@ -1,10 +1,12 @@
 "use client";
+import { Action } from "@/components/action";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { PasswordField } from "./password-field";
 import { authClient } from "@/modules/auth/client";
 import { safeReturnTo } from "@/modules/auth/return-to";
+const subscribe = () => () => {};
 export function AuthForm({
   mode,
   token,
@@ -15,11 +17,18 @@ export function AuthForm({
   returnTo?: string;
 }) {
   const router = useRouter();
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [message, setMessage] = useState("");
+  const [emailValue, setEmailValue] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
     <form
+      method="post"
       className="stack"
       onInput={() => setInvalid(false)}
       onSubmit={async (e) => {
@@ -104,6 +113,8 @@ export function AuthForm({
           Correo electrónico
           <input
             name="email"
+            value={emailValue}
+            onChange={(event) => setEmailValue(event.target.value)}
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? "auth-feedback" : undefined}
             type="email"
@@ -128,7 +139,7 @@ export function AuthForm({
           invalid={invalid}
         />
       )}
-      <button disabled={busy}>
+      <Action variant="primary" disabled={busy || !ready}>
         {busy
           ? "Un momento…"
           : {
@@ -137,10 +148,13 @@ export function AuthForm({
               forgot: "Enviar enlace",
               reset: "Guardar contraseña",
             }[mode]}
-      </button>
+      </Action>
       <p id="auth-feedback" role="status">
         {message}
       </p>
+      <noscript>
+        Activa JavaScript para iniciar sesión de forma segura.
+      </noscript>
       <Link href={mode === "login" ? "/register" : "/login"}>
         {mode === "login" ? "Crear una cuenta" : "Volver a entrar"}
       </Link>

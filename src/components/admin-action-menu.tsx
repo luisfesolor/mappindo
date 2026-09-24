@@ -1,5 +1,6 @@
 "use client";
 import { useRef } from "react";
+import { useDismissableMenu } from "./use-dismissable-menu";
 import styles from "@/app/admin/admin.module.css";
 export function AdminActionMenu({
   label,
@@ -11,6 +12,7 @@ export function AdminActionMenu({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  useDismissableMenu(ref);
   return (
     <details
       ref={ref}

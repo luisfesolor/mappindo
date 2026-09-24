@@ -8,12 +8,16 @@ export function Photo({
   className = "",
   priority = false,
   sizes = "(max-width: 760px) 100vw, 40vw",
+  width,
+  height,
 }: {
   src?: string | null;
   alt: string;
   className?: string;
   priority?: boolean;
   sizes?: string;
+  width?: number;
+  height?: number;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   return (
@@ -25,7 +29,7 @@ export function Photo({
           }
           src={src}
           alt={alt}
-          fill
+          {...(width && height ? { width, height } : { fill: true })}
           sizes={sizes}
           priority={priority}
           onError={() => setFailed(src)}

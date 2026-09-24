@@ -1,13 +1,15 @@
+import { avatarIds } from "@/modules/auth/avatars";
+import { Action } from "@/components/action";
 import { CreatePlanCTA } from "@/components/create-plan-cta";
 import { hasUploadedProfilePhoto } from "@/modules/auth/profile-photo";
 import { CoverPicker } from "@/components/cover-picker";
+import { ProfileMediaDialog } from "@/components/profile-media-dialog";
 import { profileCover } from "@/modules/tours/presentation";
 import { OwnerPlanActions } from "@/components/owner-plan-actions";
 import {
   CalendarDays,
   ArrowRight,
   ImageIcon,
-  Pencil,
   ShieldCheck,
   Route,
 } from "lucide-react";
@@ -53,9 +55,9 @@ export default async function Provider({
     );
   const steps = [
     {
-      done: hasUploadedProfilePhoto(user),
+      done: hasUploadedProfilePhoto(user) || (user.avatarMode === "PRESET" && avatarIds.some(id => id === user.avatarPresetId)),
       label: "Agregar foto",
-      href: "#profile",
+      href: "#profile-avatar",
     },
     { done: p.languages.length > 0, label: "Idiomas", href: "#profile" },
     {
@@ -152,6 +154,28 @@ export default async function Provider({
       publicType={publicProviderType({ ...p, verifications })}
       verified={verified}
       verificationHref="/provider?edit=1#verification"
+      coverEditor={
+        <ProfileMediaDialog kind="cover">
+          <CoverPicker
+            embedded
+            selected={user.coverPresetId}
+            mode={user.coverMode}
+            url={profileCover(user)}
+            customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
+          />
+        </ProfileMediaDialog>
+      }
+      avatarEditor={
+        <ProfileMediaDialog kind="avatar">
+          <AvatarPicker
+            selected={user.avatarPresetId}
+            mode={user.avatarMode}
+            photoUrl={
+              user.photoKey ? publicImage(user.photoKey) : ""
+            }
+          />
+        </ProfileMediaDialog>
+      }
       actions={
         <div className="owner-profile-controls">
           <Link
@@ -165,11 +189,6 @@ export default async function Provider({
     >
       <nav className="profile-nav" aria-label="Secciones de tu perfil">
         <div className="profile-nav-group">
-          <a href={editing ? "#profile" : "/provider?edit=1#profile"}>
-            <Pencil size={18} aria-hidden="true" />
-            Editar perfil
-          </a>
-          <span className="profile-nav-divider" aria-hidden="true" />
           <a href={editing ? "#verification" : "/provider?edit=1#verification"}>
             <ShieldCheck size={18} aria-hidden="true" />
             Verificación
@@ -210,9 +229,9 @@ export default async function Provider({
               ))}
             </ul>
             {pending ? (
-              <Link className="button" href={pending.href}>
+              <Action href={pending.href}>
                 {pending.label}
-              </Link>
+              </Action>
             ) : (
               <Link className="text-action" href={`/hosts/${p.id}`}>
                 Ver perfil público <ArrowRight size={18} aria-hidden="true" />
@@ -227,26 +246,6 @@ export default async function Provider({
                   Esta información ayuda al viajero a conocer a quien lo
                   acompañará.
                 </p>
-              </div>
-              <h3>Portada del perfil</h3>
-              <CoverPicker
-                selected={user.coverPresetId}
-                mode={user.coverMode}
-                url={profileCover(user)}
-                customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
-              />
-
-              <div className="panel">
-                <h3>Foto de perfil</h3>
-                <AvatarPicker
-                  selected={user.avatarPresetId}
-                  mode={user.avatarMode}
-                  photoUrl={
-                    user.photoKey
-                      ? publicImage(user.photoKey)
-                      : (user.image ?? "")
-                  }
-                />
               </div>
               <ProviderForm
                 initial={{

@@ -1,0 +1,182 @@
+MAPPINDO | ENTREGA 1B AUTORIZADA
+
+Continúa desde el working tree actual de feature/mobile-creator-ux-v2.
+
+1A y su refinamiento quedan APROBADOS como base. El último CTA sin trazos y el último glass con luz difusa/grano son la referencia definitiva. Conserva Action con sus cuatro jerarquías. No vuelvas a reinterpretar estos acabados usando renders anteriores.
+
+Se autoriza SOLO ENTREGA 1B: completar E1.01–E1.13 de Mappindo_Alcance_maestro_21_sept_2026.md, incorporando los tres ajustes adicionales de este mensaje. Las entregas 2 y 3 NO están autorizadas todavía.
+
+0. OPERATIVA
+
+- Verifica rama y git status. Si estás en otra rama o encuentras un conflicto con cambios ajenos, detente y reporta; no descartes trabajo.
+- Conserva los cambios de 1A, especialmente PNG/JPEG, ciclo de recorte, guardado explícito y persistencia R2.
+- Lee AGENTS.md, el alcance maestro y el seguimiento local de 1A. Consulta las guías de la versión instalada cuando cambies APIs del framework.
+- No commit, push, merge, reset, restore, cambio de rama ni limpiezas masivas. No modificar fotos/datos reales para QA.
+- Clasifica cada E1.xx como resuelto, parcial, pendiente o bloqueado. Verifica lo resuelto; no lo reimplementes.
+- Mantén un seguimiento breve en docs/entrega-1b.md, enlazando al maestro sin duplicarlo entero.
+- Ejecuta por bloques internos, sin pedir aprobación por cada botón. Detente solo ante bloqueos reales, ampliaciones de alcance o cambios arriesgados de datos/arquitectura.
+- Las últimas capturas aprobadas fijan el acabado visual; las referencias anteriores orientan composición, no permiten inventar funciones.
+
+1. MASTERS APROBADOS: APLICAR, NO REDISEÑAR
+
+Reutiliza Action: primaria, secundaria, textual y destructiva. No crees recetas locales para la misma acción. Tamaño, loading e icon-only son modificadores.
+
+Mantén exactamente el CTA aprobado: gradiente, radio, sombra y transición. Sin trazos superiores/laterales decorativos ni desplazamiento físico. Conserva foco de teclado visible.
+
+Mantén el glass aprobado en superficies correspondientes. No aumentes blur, ruido o brillo por tu cuenta. Diferencia backdrop y panel. Un pequeño menú no modal no debe bloquear ni difuminar toda la página.
+
+Tabs, navegación, chips y campos usan sus patrones propios; no heredan relleno primario por ser button.
+
+Completa campos, badges, iconos y superficies compartidos. Acentos decorativos finos, aproximadamente 1 px; no adelgazar foco accesible ni sliders. Público/Creator/Admin claro en cian, INK y neutros; Admin oscuro conserva su tema. Publicado mantiene el verde semántico suave aprobado.
+
+2. TRES AJUSTES ADICIONALES DE LAS ÚLTIMAS CAPTURAS
+
+A. Drawer de cuenta
+Mi perfil y Mis reservas tienen cajas blancas permanentes; Salir queda transparente. Unifica las tres filas:
+- fondo transparente en reposo, dejando ver el glass;
+- mismas alturas, padding, alineación de icono/texto y tratamiento visual;
+- hover/focus suaves y selección persistente solo para la ruta realmente activa;
+- Salir sigue siendo cierre de sesión, no destructivo rojo.
+
+Conserva enlaces como enlaces y Salir como botón. Corrige la herencia del drawer, no hagas transparentes todos los secundarios globalmente. Desktop/mobile, sin romper foco, Escape, dismiss ni logout.
+
+B. Acciones del recorte
+En Ajustar portada y recortes equivalentes, UN SOLO énfasis:
+- Confirmar selección: primaria.
+- Elegir otra: textual, sin caja.
+- Cancelar: textual, sin caja.
+
+Desktop: grupo alineado con separación del contenido. Mobile: si no caben, primaria a ancho completo y las dos textuales en una fila centrada. No comprimir tres rectángulos.
+
+En perfil, confirmar recorte solo prepara selección; Guardar foto/portada confirma el cambio definitivo. No cerrar ni vaciar el selector padre ni guardar antes de tiempo. En foto de plan conserva el momento real de subida y usa una etiqueta que describa lo que hace.
+
+C. Espacio entre miniaturas y Guardar portada
+Separar grid y footer con el espaciado del sistema, tomando 24 px como referencia inicial. No añadir un margen aislado a la última miniatura.
+
+Footer compartido portada/avatar: Guardar como única primaria y Cancelar textual. Mantener aire respecto al grid y al borde. Si hay scroll interno/footer sticky, reservar espacio para la última fila y safe areas. Sin estirar innecesariamente el modal.
+
+3. SCROLL, ANCLAJES Y HEADER | E1.03
+
+Política única:
+- entrada normal a otra página: comienzo lógico;
+- ancla explícita: destino bajo el header real, con margen;
+- buscar/categoría/orden/paginación: encabezado de resultados;
+- Seguir explorando desde Guardados: listado explícito;
+- Atrás/Adelante: preservar historial, filtros, página y posición cuando corresponda;
+- errores de formulario: visibles sin quedar bajo barras fijas.
+
+No scrollTo(0,0) en cada render ni timeouts arbitrarios. Comparte/mide altura real del header, incluido estado compacto, y considera teclado móvil.
+
+Header mobile: separadores completos, navegación centrada y logo/controles sin recortes. En touch, sin hover/subrayado pegado; conservar actual cian y foco de teclado. No inventar logo ni navegación nueva.
+
+4. HOME, GUÍAS Y PAGINACIÓN | E1.10
+
+Implementa la estrategia decidida en 1A:
+- Home en tres columnas: 9 planes por página.
+- Mobile y disposición inicial de dos columnas: 6.
+- Última página: solo resultados reales.
+
+page y tamaño 6/9 validados y estables en URL. Un enlace explícito conserva tamaño. Redimensionar cambia cuadrícula, no elimina elementos ni reinterpreta silenciosamente página 2. Resolver adaptación inicial sin errores de hidratación.
+
+Anterior, números/página actual y Siguiente con patrón compartido. Preservar q, ciudad, categoría y orden. Cambiar filtro/orden reinicia página 1. Totales veraces.
+
+Eliminar el límite ficticio de 60 como techo de acceso. No paginar solo los primeros 60 ni cargar todas las imágenes/relaciones para mostrar una página. Mantener ranking, tildes, orden estable y desempates. No rehacer toda la arquitectura de búsqueda.
+
+Carrusel/autocomplete no deben limitarse arbitrariamente a los planes de la página actual. Revisar canonical/robots de URLs paginadas sin alterar noindex privado/Admin/staging.
+
+Título y contador a la izquierda; filtro ordenado, con segunda fila si hace falta.
+
+Carrusel: swipe, tap a enlace, scroll vertical, autoplay, foco y reduced motion. Prueba del helper NO equivale a Safari real.
+
+Autocomplete de guías: sugerencia y Enter sobre selección abren perfil por ID; Buscar sigue filtrando catálogo. Mantener debounce, cancelación y ranking. Eliminar Limpiar duplicado; X limpia campo y también filtro/URL/resultados cuando esté aplicado. Singular: 1 perfil con planes.
+
+Cards de guías: igual altura por fila y pie alineado, con/sin reseñas. Cards públicas conservan padding, radios y halo; centradas en mobile. No imponer tres columnas o 9/6 a perfiles, carrusel o reseñas. Revisar separador vertical redundante entre cards del perfil, sin tocar los demás divisores.
+
+5. PERFIL, IMÁGENES Y GESTIÓN DE PLANES | E1.04–E1.06
+
+Completa pendientes sin rehacer los fixes de 1A.
+
+Foto/portada del propietario pulsables, sin capa blanca/cian que tape imágenes. Respetar enlaces superpuestos y permisos. Cambiar portada alineado con la ciudad; Cambiar foto como badge discreto inferior derecho, sin cámara ni tapar rostro.
+
+Una sola entrada principal Editar perfil. Nombre/ciudad en fila desktop y apilados mobile; tipo bloqueado informativo, bio ancha e idiomas con wrap.
+
+Avatar preset válido cuenta en Próximos pasos; no crear falso bloqueo de publicación ni alterar verificación documental.
+
+Medios: avatares cómodos, tres columnas mobile si caben, labels legibles, scroll controlado, preview real y guardado explícito. Conservar recorte/zoom, MIME/extensión/bytes coherentes y límites. Probar cancelar, reabrir, red lenta/fallida y reintento. Nada de modales vacíos ni éxito basado solo en preview local.
+
+Tus planes: Editar plan, Fechas y cupos y tres puntos en una fila cuando quepan, con áreas táctiles y wrap solo cuando sea necesario. Pausar publicación sustituye Retirar publicación para esa misma acción del propietario, sin relleno primario. No cambiar significado de acciones distintas de moderación.
+
+Menús públicos/Admin: fuera, Escape, seleccionar y abrir otro cierran correctamente; interacción interna y retorno de foco conservados. Reutilizar dismiss existente si funciona.
+
+Fechas/cupos: decidir una sola vez página/modal conforme al maestro. No duplicar flujos ni rehacer routing por estética. Cerrar chrome, scroll inicial, jerarquía y overflow de fecha/hora iOS. Crear salida primaria; Ver plan y Reservas recibidas textuales. Preservar timezone, cupos, reservas y restricciones de cambio de fecha.
+
+6. CREATOR | E1.07
+
+- Logo/back link compartidos; macrofases editoriales y seis etapas conectadas por línea fina, no botones enormes.
+- Desktop: título, badge y pausa textual alineados cuando quepan.
+- Mobile: título y debajo badge + pausa en una fila; fuera del header de marca.
+- Estados veraces: Publicado/Pausado/Borrador. No llamar borrador a un plan pausado/publicado; sustituir Plan cargado por información correcta cuando aporte.
+- Navegar publicado NO cambia estado. Conservar reglas y advertencia al guardar modificaciones reales.
+- Reabrir: step explícito válido > último persistido > publicado/completo a revisión > primer incompleto > identidad. Probar almacenamiento ausente/antiguo y links directos.
+- Etapa del plan con buena jerarquía y nombres amigables: Nombre y lugar, Cuenta la experiencia, Grupo y precio, Qué incluye, Tu recorrido, Revisa y publica. 1 de 6 secundario. Control accesible; no prometer estilizar el selector nativo del sistema operativo.
+- Preview sin portada duplicada, resumen y revisión por secciones separados, iconos compartidos, Editar alineado y sidebar compacto.
+- Publicación: Ver plan y Volver a Mis planes. Sin enlaces duplicados o botón deshabilitado que repita estado. No bloquear revisión/edición de etapas.
+- Idiomas: bandera + nombre; no ES Español.
+- Capacidad: track/thumb algo mayores, conservando precisión, teclado y alternativa numérica existente.
+- Antes de publicar: checks de identidad/acreditación cuando aplique y mensaje breve sin duplicaciones.
+- Así va tu plan: Chevron real, sin emoji. Barras inferiores/teclado no ocultan campos ni acciones.
+
+7. DETALLE DEL PLAN Y GEOCODING | E1.08–E1.09
+
+Timeline cercano a la referencia: eje fino, nodos sin líneas encima, cards claras y activo cian. Conservar número, encuentro, nombre, descripción, dirección, estancia y trayecto diferenciados. No inventar horarios/fotos/avatares.
+
+Preservar controles, atribución y sincronización mapa/timeline. Resumen precio/fechas con card-wash de Próximos pasos y acento fino, sin glass en contenido largo.
+
+Preservar Calle 107 # 51-14 y probar Calle 64 # 4a-85, letras, Bis, orientaciones y separadores. Separar normalización, cobertura, ranking y filtrado. No rellenar sugerencias con lugares irrelevantes ni fusionar números distintos.
+
+Distinguir coincidencia útil, aproximada y ninguna. Ubicación manual y confirmación del pin disponibles. No fabricar precisión. Seleccionar/guardar/salir/recargar debe preservar nombre, dirección y coordenadas sin mezclarlos. No añadir proveedor sin aprobación; reportar limitaciones reales.
+
+8. COPY, BANDERAS Y RESEÑAS | E1.11
+
+Revisión puntual, no reescritura general. Login: ¡Hola! y Qué bueno verte :). Registro, recuperación, vacíos y confirmaciones con voz afín. Errores/seguridad sin bromas ni promesas falsas. Ningún emoji como icono.
+
+Reducir ligeramente banderas en metadata con escala compartida, preservando SVG, proporción y labels. No reducir áreas táctiles; selectores pueden usar tamaño propio controlado.
+
+Localizar el flujo EXISTENTE para dejar reseñas y mostrar cómo llegar con reserva/cuenta elegible. No módulo paralelo ni relajación de reserva completada, ownership, unicidad o moderación. Aplicar masters a formulario, estrellas, errores, éxito y lista. Paginación visual compartida cuando corresponda, sin imponer 9/6 a reseñas.
+
+9. ADMIN VISUAL Y PATROCINIOS | E1.12
+
+Aplicar la muestra aprobada al resto del Admin: formularios, menús, tablas, filtros, vacíos y acciones. Conservar arquitectura de información y métricas reales. Sin otra reinvención del dashboard.
+
+Claro cian/INK/neutros; oscuro conserva tema. Acentos finos y superficies coherentes, no widgets decorativos.
+
+Patrocinios: medir slots desktop/mobile, DPR, original y transformaciones antes de atribuir pérdida de calidad. Preservar transparencia/proporción/contain. Documentar tamaño, safe zones, formatos y límites verificados. 640×200 y margen 10% son propuesta hasta contrastarlos con slots. No habilitar SVG sin tratamiento seguro.
+
+10. FUERA DE ALCANCE
+
+NO implementar aún reportar plan, soporte/contacto, footer legal, aceptación/versionado, RRSS, categorías administrables, ciudades/mercados, modalidades o interruptores de emergencia. Corresponden a entregas 2/3, no están olvidados.
+
+Tampoco pagos, chat, traducción completa, dependencias nuevas sin necesidad o refactor general. No debilitar permisos, verificación u orígenes de producción por motivos de UI.
+
+11. VALIDACIÓN Y ENTREGA | E1.13
+
+Tests focalizados durante desarrollo. Al cierre: suite completa, typecheck, lint y build. Si cambias código después, revalida lo afectado. No reutilizar cifras de 1A ni añadir skips para ocultar fallos.
+
+Ejecutar DB pertinente en entorno aislado, especialmente consultas/paginación y persistencia, con gates documentados. Si no puedes, informar bloqueo; no contarlo como aprobado. QA sintético sin reemplazar datos reales; limpieza limitada a fixtures autorizados.
+
+Paginación: 0, 1, 5, 6, 7, 8, 9, 10, 18, 19 y más de 60; filtros, orden, empates, páginas inválidas, recarga, back/forward y resize. Verificar acceso a planes posteriores al 60.
+
+Visual: desktop, dos columnas, móvil estrecho, teclado/safe areas, texto ampliado, contraste, foco, reduced motion y scroll lock. No ocultar errores con overflow:hidden global ni eliminar outlines.
+
+Uploads: confirmar persistencia, no solo preview. Distinguir emulación/navegador integrado de Safari real. Sin iPhone accesible, entregar secuencia breve para que yo confirme.
+
+Informe final:
+- Estado de cada E1.01–E1.13 y los tres ajustes adicionales, con evidencia breve.
+- Archivos/componentes tocados y trabajo resuelto que se preservó.
+- Qué se verificó realmente de paginación, geocoding y persistencia.
+- Tests focalizados, suite, DB, omitidos, typecheck, lint y build.
+- Capturas representativas por flujo en desktop/mobile, no una por botón.
+- Pendientes/bloqueos separados de entregas 2/3.
+- Checklist corto de mi QA iPhone.
+
+Detente tras completar 1B para revisión. Sin commit, push, merge ni avance a entregas 2/3.

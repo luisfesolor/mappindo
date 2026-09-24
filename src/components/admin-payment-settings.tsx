@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminAlert } from "./admin-alert";
@@ -75,9 +76,9 @@ export function AdminPaymentSettings({
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         <div>
-          <button disabled={busy || enabled === saved}>
+          <Action variant="primary" disabled={busy || enabled === saved}>
             {busy ? "Guardando…" : "Guardar configuración"}
-          </button>
+          </Action>
         </div>
       </form>
     </section>

@@ -149,7 +149,12 @@ export async function reserve(input: unknown) {
       include: {
         tour: {
           include: {
-            provider: { include: { user: { select: { suspendedAt: true } } } },
+            provider: {
+              include: {
+                verifications: { select: { kind: true, status: true } },
+                user: { select: { suspendedAt: true, roles: { select: { role: true } } } },
+              },
+            },
           },
         },
       },

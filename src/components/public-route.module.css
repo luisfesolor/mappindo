@@ -2,7 +2,7 @@
   min-width: 0;
 }
 .timeline :global(.stop-meeting) {
-  padding-block: 8px 24px;
+  padding-block: 0 24px;
   margin-bottom: 8px;
 }
 .timeline :global(.stop-meeting) > div:last-child {
@@ -132,16 +132,13 @@
   }
 }
 
-/* Narrative route: typography and a light spine instead of enclosing cards. */
-.timeline :global(.stop-meeting) > div:last-child {
-  padding: 0;
-  background: transparent;
-  border-radius: 0;
-}
+/* Meeting and later stops share the same approved card surface. */
 .timeline :global(.stop-node),
 .timeline :global(.stop-meeting .stop-node),
 .timeline :global(.stop-finish .stop-node) {
   border-radius: 50%;
+  position: relative;
+  z-index: 1;
   background: white;
   color: var(--focus-brand);
   border: 1px solid var(--cyan-border);
@@ -160,7 +157,10 @@
   );
 }
 .timeline li > div:last-child {
-  border-radius: 8px;
+  border-radius: var(--radius-card);
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  background: var(--neutral-raised);
 }
 .timeline li[data-active="true"] > div:last-child {
   background: var(--cyan-soft);

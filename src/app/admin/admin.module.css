@@ -53,7 +53,10 @@
   overflow-wrap: anywhere;
 }
 .sidebar {
-  background: var(--admin-sidebar);
+  border-right: 1px solid var(--border);
+  background: color-mix(in srgb, var(--admin-sidebar) 94%, transparent);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
   padding: 28px 20px;
   position: sticky;
   top: 0;
@@ -93,6 +96,7 @@
   font-size: 13px;
 }
 .sidebar nav a[aria-current="page"] {
+  box-shadow: none;
   color: var(--admin-accent-hover);
   background: var(--admin-active);
 }
@@ -149,7 +153,7 @@
 }
 .shell :global(.panel) {
   background: var(--admin-panel);
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   padding: 24px;
 }
@@ -157,14 +161,9 @@
   gap: 14px;
 }
 .shell button {
-  background: var(--button-fill);
-  color: var(--button-ink);
   padding: 10px 16px;
   font-size: 13px;
   min-height: var(--control-height);
-}
-.shell button:hover {
-  background: var(--button-fill-hover);
 }
 .shell button[data-tone="critical"] {
   background: var(--admin-danger-bg);
@@ -439,7 +438,7 @@
   content: "";
   position: absolute;
   left: 0;
-  width: 3px;
+  width: 2px;
   height: 16px;
   background: var(--action);
   border-radius: 2px;
@@ -872,7 +871,9 @@
   overflow-y: auto;
 }
 .stateDialog::backdrop {
-  background: color-mix(in srgb, var(--brand-ink) 74%, transparent);
+  background: color-mix(in srgb, var(--brand-ink) 32%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(110%);
+  backdrop-filter: blur(6px) saturate(110%);
 }
 .growth {
   display: grid;
@@ -1289,13 +1290,13 @@
 }
 @media (prefers-color-scheme: light) {
   .shell:not([data-admin-theme]) {
-  --button-fill: var(--primary-fill);
-  --button-fill-hover: var(--primary-fill-hover);
-  --button-fill-pressed: var(--primary-fill-pressed);
-  --button-ink: var(--brand-ink);
-  --button-border: transparent;
-  --button-shadow: var(--primary-shadow);
-  --button-shadow-hover: var(--primary-shadow-hover);
+    --button-fill: var(--primary-fill);
+    --button-fill-hover: var(--primary-fill-hover);
+    --button-fill-pressed: var(--primary-fill-pressed);
+    --button-ink: var(--brand-ink);
+    --button-border: transparent;
+    --button-shadow: var(--primary-shadow);
+    --button-shadow-hover: var(--primary-shadow-hover);
     --admin-logo-dark: none;
     --admin-logo-light: block;
     --admin-attention-bg: #fcf0fd;
@@ -1421,7 +1422,7 @@
 }
 .metrics :global(.panel) {
   border: 1px solid var(--border);
-  border-top: 2px solid var(--action);
+  background: radial-gradient(ellipse at top right, color-mix(in srgb, var(--action) 9%, transparent), transparent 70%), var(--admin-panel);
 }
 .shell :global(.panel) {
   box-shadow: 0 4px 14px #00000006;
@@ -1485,6 +1486,36 @@
 .cmsBlock > div {
   display: grid;
   gap: 16px;
+}
+.cmsBlock > div:not(.editorialHeading):not(.cmsSummary) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cmsBlock > div > :is(p, h3, fieldset, section),
+.cmsBlock > div > label:has(textarea),
+.cmsBlock > div > div[data-wide] {
+  grid-column: 1 / -1;
+}
+.cmsSectionFields > div:has(> label + label) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 760px) {
+  .cmsBlock > div:not(.editorialHeading):not(.cmsSummary) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cmsSectionFields > div:has(> label + label) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell input,
+  .shell select,
+  .shell textarea {
+    font-size: 16px;
+  }
+  .actionMenu > summary {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .cmsFields {
@@ -1591,22 +1622,4 @@
   gap: 18px;
   max-width: 760px;
   padding-bottom: 24px;
-}
-.shell .cms > form > div > button,
-.shell .cmsSearch > button {
-  background: var(--button-fill);
-  color: var(--button-ink);
-  border-color: var(--button-border);
-  box-shadow: var(--button-shadow);
-}
-.shell .cms > form > div > button:hover,
-.shell .cmsSearch > button:hover {
-  background: var(--button-fill-hover);
-}
-
-.shell button:not([class]):disabled {
-  background: var(--surface);
-  color: var(--muted);
-  border-color: var(--border);
-  box-shadow: none;
 }

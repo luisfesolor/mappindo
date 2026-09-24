@@ -1,4 +1,6 @@
 import { PublicChrome } from "@/components/public-chrome";
+import { InputModality } from "@/components/input-modality";
+import { RouteScroll } from "@/components/route-scroll";
 import { siteMetadata } from "@/lib/site-metadata";
 import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
@@ -16,6 +18,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
       <body>
+        <InputModality />
+        <RouteScroll />
         <a className="skip" href="#main">
           Saltar al contenido
         </a>

@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { AdminAlert } from "./admin-alert";
 import { useState } from "react";
 export function VerificationReview({ id }: { id: string }) {
@@ -65,16 +66,16 @@ export function VerificationReview({ id }: { id: string }) {
           Explica qué debe corregir. Este mensaje será visible en su perfil.
         </small>
       </label>
-      <button
+      <Action
         disabled={busy}
-        data-tone={status === "REJECTED" ? "critical" : "success"}
+        variant={status === "REJECTED" ? "destructive" : "primary"}
       >
         {busy
           ? "Guardando…"
           : status === "APPROVED"
             ? "Aprobar verificación"
             : "Rechazar verificación"}
-      </button>
+      </Action>
       {message && <AdminAlert tone="critical">{message}</AdminAlert>}
     </form>
   );

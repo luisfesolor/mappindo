@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 export function CompleteBooking({ id, name }: { id: string; name: string }) {
@@ -48,7 +49,7 @@ export function CompleteBooking({ id, name }: { id: string; name: string }) {
           >
             Volver
           </button>
-          <button
+          <Action variant="primary"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -72,7 +73,7 @@ export function CompleteBooking({ id, name }: { id: string; name: string }) {
             }}
           >
             {busy ? "Guardando…" : "Plan realizado"}
-          </button>
+          </Action>
         </div>
       </dialog>
     </>

@@ -100,7 +100,7 @@ it("uses a decorative forward icon and keeps preview navigation disabled while b
       disabled: true,
     }),
   );
-  expect(html).toContain("Siguiente: Identidad");
+  expect(html).toContain("Siguiente: Nombre y lugar");
   expect(html).toContain('disabled=""');
   expect(html).toContain("lucide-arrow-right");
   expect(html).toContain('aria-hidden="true"');

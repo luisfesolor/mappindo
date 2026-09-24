@@ -54,7 +54,7 @@ export function normalizeAddressQuery(value: string) {
     .replace(/\s*[-–—]\s*/g, "-")
     .replace(/\s*#\s*/g, " # ")
     .replace(
-      /^((?:calle|carrera|avenida|av|cra|kr|cl|diagonal|transversal)\.?\s+\d+[a-z]?(?:\s+(?:bis|sur|norte|este|oeste))?)\s+(\d+[a-z]?-\d+[a-z]?)/i,
+      /^((?:calle|carrera|avenida|av|cra|kr|cl|diagonal|transversal)\.?\s+\d+[a-z]?(?:\s+(?:bis|sur|norte|este|oeste))*)\s+(\d+[a-z]?-\d+[a-z]?)/i,
       "$1 # $2",
     );
 }
@@ -144,12 +144,17 @@ export function normalizePlaces(
           ? 40
           : kind === "road" && sameStreet
             ? 30
-            : kind === "poi" && aliases.some((v) => v.includes(wantedStreet))
+            : kind === "poi" &&
+                aliases.some(
+                  (v) => v === wantedStreet || v.startsWith(wantedStreet + " "),
+                )
               ? 20
               : 0
       : aliases.some((v) => v === normalize(wanted))
         ? 20
         : 10;
+    // A numbered address must not be padded with unrelated provider fallbacks.
+    if (specific && score === 0) continue;
     candidates.push({ place, score, relevance: f.relevance ?? 0 });
   }
   candidates.sort((a, b) => b.score - a.score || b.relevance - a.relevance);

@@ -2,7 +2,9 @@ import "server-only";
 import { db } from "@/lib/db";
 import { admin } from "@/modules/auth/authorization";
 import type { Prisma } from "@/generated/prisma/client";
+import { pageWindow } from "@/lib/pagination";
 const visible = { status: "VISIBLE" } as const;
+export const PUBLIC_REVIEW_PAGE_SIZE = 10;
 export async function reviewReputation(booking: Prisma.BookingWhereInput) {
   const result = await db().review.aggregate({
     where: { ...visible, booking },
@@ -11,13 +13,14 @@ export async function reviewReputation(booking: Prisma.BookingWhereInput) {
   });
   return { average: result._avg.rating, count: result._count.id };
 }
-export async function publicPlanReviews(tourId: string) {
-  const [reputation, rows] = await Promise.all([
-    reviewReputation({ tourId }),
-    db().review.findMany({
+export async function publicPlanReviews(tourId: string, requestedPage = 1) {
+  const reputation = await reviewReputation({ tourId });
+  const pagination = pageWindow(reputation.count, requestedPage, PUBLIC_REVIEW_PAGE_SIZE);
+  const rows = await db().review.findMany({
       where: { ...visible, booking: { tourId } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 20,
+      skip: pagination.skip,
+      take: pagination.pageSize,
       select: {
         id: true,
         rating: true,
@@ -36,9 +39,8 @@ export async function publicPlanReviews(tourId: string) {
           },
         },
       },
-    }),
-  ]);
-  return { reputation, rows };
+    });
+  return { reputation, rows, pagination };
 }
 export async function adminReviews(filter: string, page: number) {
   await admin();

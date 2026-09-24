@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { ProviderAvatar } from "./provider-avatar";
 type Suggestion = {
@@ -9,6 +11,7 @@ type Suggestion = {
   avatarPresetId?: string;
 };
 export function HostSearchInput({ initialQuery }: { initialQuery: string }) {
+  const router = useRouter();
   const [value, setValue] = useState(initialQuery);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -37,11 +40,12 @@ export function HostSearchInput({ initialQuery }: { initialQuery: string }) {
     };
   }, [value, open]);
   const expanded = open && results.length > 0;
-  function choose(name: string) {
-    setValue(name);
+  function choose(host: Suggestion) {
+    setValue(host.displayName);
     setOpen(false);
     setActive(-1);
     setResults([]);
+    router.push(`/hosts/${encodeURIComponent(host.id)}`);
   }
   return (
     <div className="host-search-input" onBlur={() => setOpen(false)}>
@@ -86,7 +90,7 @@ export function HostSearchInput({ initialQuery }: { initialQuery: string }) {
           }
           if (e.key === "Enter" && expanded && active >= 0) {
             e.preventDefault();
-            choose(results[active].displayName);
+            choose(results[active]);
           }
         }}
       />
@@ -96,7 +100,11 @@ export function HostSearchInput({ initialQuery }: { initialQuery: string }) {
           className="host-search-clear"
           aria-label="Limpiar nombre de guía o anfitrión"
           onClick={() => {
-            choose("");
+            setValue("");
+            setResults([]);
+            setOpen(false);
+            setActive(-1);
+            if (initialQuery) router.push("/hosts#hosts-results");
             input.current?.focus();
           }}
         >
@@ -117,7 +125,7 @@ export function HostSearchInput({ initialQuery }: { initialQuery: string }) {
               role="option"
               aria-selected={i === active}
               onPointerDown={(e) => e.preventDefault()}
-              onClick={() => choose(host.displayName)}
+              onClick={() => choose(host)}
             >
               <span aria-hidden="true">
                 <ProviderAvatar
@@ -126,7 +134,15 @@ export function HostSearchInput({ initialQuery }: { initialQuery: string }) {
                   presetId={host.avatarPresetId}
                 />
               </span>
-              <span>{host.displayName}</span>
+              <Link
+                href={`/hosts/${encodeURIComponent(host.id)}`}
+                tabIndex={-1}
+                style={{ color: "inherit", textDecoration: "none" }}
+                onClick={(event) => event.stopPropagation()}
+                onNavigate={() => setOpen(false)}
+              >
+                {host.displayName}
+              </Link>
             </li>
           ))}
         </ul>

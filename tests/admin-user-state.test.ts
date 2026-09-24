@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   pause: vi.fn(),
   audit: vi.fn(),
   transaction: vi.fn(),
+  lock: vi.fn(),
 }));
 vi.mock("@/modules/auth/authorization", () => ({ admin: m.admin }));
 vi.mock("@/lib/db", () => ({ db: () => ({ $transaction: m.transaction }) }));
@@ -47,6 +48,7 @@ beforeEach(() => {
   m.count.mockResolvedValue(1);
   m.transaction.mockImplementation(async (cb) =>
     cb({
+      $queryRaw: m.lock,
       user: { findUnique: m.user, count: m.count },
       userRole: { create: m.roleCreate, delete: m.roleDelete },
       providerProfile: { update: m.profileUpdate },
@@ -78,7 +80,7 @@ it.each(["LOCAL_HOST", "PROFESSIONAL_GUIDE"] as const)(
       expect(m.verification).toHaveBeenCalledWith(
         expect.objectContaining({ update: {} }),
       );
-      expect(m.pause).not.toHaveBeenCalled();
+      expect(m.pause).toHaveBeenCalledTimes(1);
     } else {
       expect(m.verification).not.toHaveBeenCalled();
       expect(m.pause).not.toHaveBeenCalled();
@@ -115,7 +117,12 @@ it.each(["IDENTITY", "PROFESSIONAL"] as const)(
         where: { providerId: "profile", status: "PUBLISHED" },
         data: { status: "PAUSED", version: { increment: 1 } },
       });
-    } else expect(m.pause).not.toHaveBeenCalled();
+    } else {
+      expect(m.pause).toHaveBeenCalledWith({
+        where: { providerId: "profile", status: "PUBLISHED" },
+        data: { status: "PAUSED", version: { increment: 1 } },
+      });
+    }
     expect(m.audit).toHaveBeenCalledWith({
       data: expect.objectContaining({
         actorId: "admin",

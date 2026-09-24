@@ -1,7 +1,9 @@
+import { Prisma } from "@/generated/prisma/client";
 import { beforeEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const mocks = vi.hoisted(() => ({
   profiles: vi.fn(),
   tours: vi.fn(),
@@ -15,7 +17,7 @@ vi.mock("@/lib/db", () => ({
     $queryRaw: mocks.aggregate,
   }),
 }));
-vi.mock("@/lib/rate-limit", () => ({ limitActor: mocks.limit }));
+vi.mock("@/lib/rate-limit", () => ({ limitPublicRequest: mocks.limit }));
 vi.mock("@/modules/storage/s3", () => ({
   publicImage: (key: string) => `https://media.example.test/${key}`,
 }));
@@ -47,7 +49,8 @@ const plan = (
   reputation:
     average === undefined ? undefined : { average, count, globalAverage: 4 },
 });
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => { vi.resetAllMocks(); mocks.profiles.mockResolvedValue([]); });
+const sqlCall = (index: number) => { const [strings, ...values] = mocks.aggregate.mock.calls[index]; return Prisma.sql(strings, ...values); };
 it("uses only sufficient visible reputation with Bayesian shrinkage", () => {
   const single = plan("single", 10, 5, 1),
     established = plan("established", 1, 4.8, 30);
@@ -97,6 +100,7 @@ it("suggests only public hosts with a bounded Unicode-normalized query", async (
       image: null,
     },
   ]);
+  mocks.profiles.mockResolvedValue([{ id: "ana", displayName: "Ana Torres", user: { avatarPresetId: "avatar_02", avatarMode: "PRESET", photoKey: null, image: null } }]);
   expect(await hostSuggestions("  ANA ")).toEqual([
     {
       id: "ana",
@@ -105,14 +109,14 @@ it("suggests only public hosts with a bounded Unicode-normalized query", async (
       avatarPresetId: "avatar_02",
     },
   ]);
-  const query = mocks.aggregate.mock.calls[0][0];
+  const query = sqlCall(0);
   expect(query.sql).toContain('u."suspendedAt" IS NULL');
-  expect(query.sql).toContain("t.status = 'PUBLISHED'");
-  expect(query.sql).toContain("LIMIT 8");
+  expect(query.sql).toContain("WHERE status = 'PUBLISHED'");
+  expect(mocks.profiles.mock.calls[0][0].where.id.in.length).toBeLessThanOrEqual(8);
   expect(query.sql).toContain("normalize(");
   expect(query.sql).not.toContain("u.email");
   expect(query.values).toContain("ANA");
-  expect(mocks.profiles).not.toHaveBeenCalled();
+  expect(mocks.profiles.mock.calls[0][0].where).toMatchObject({ user: { suspendedAt: null }, tours: { some: { status: "PUBLISHED" } } });
 });
 it("skips short suggestions, bounds input and safely binds punctuation", async () => {
   expect(await hostSuggestions(" a ")).toEqual([]);
@@ -124,11 +128,11 @@ it("skips short suggestions, bounds input and safely binds punctuation", async (
     ),
   );
   expect(await response.json()).toEqual([]);
-  expect(mocks.aggregate.mock.calls[0][0].values).toContain("a".repeat(80));
-  expect(mocks.limit).toHaveBeenCalledWith("public", "host-suggestions", 120);
+  expect(sqlCall(0).values).toContain("a".repeat(80));
+  expect(mocks.limit).toHaveBeenCalledWith(expect.any(NextRequest), "host-suggestions", 30, 120);
   await hostSuggestions("O'Neil_%");
-  expect(mocks.aggregate.mock.calls[1][0].values).toContain("O'Neil_%");
-  expect(mocks.aggregate.mock.calls[1][0].sql).not.toContain("O'Neil_%");
+  expect(sqlCall(1).values).toContain("O'Neil_%");
+  expect(sqlCall(1).sql).not.toContain("O'Neil_%");
 });
 it("renders accessible host autocomplete and confirmed meeting selection", () => {
   expect(
@@ -180,6 +184,7 @@ it("projects a custom avatar without returning storage keys or private user fiel
       image: null,
     },
   ]);
+  mocks.profiles.mockResolvedValue([{ id: "host", displayName: "Host", user: { avatarPresetId: "avatar_01", avatarMode: "CUSTOM", photoKey: "public/photo.webp", image: null } }]);
   expect(await hostSuggestions("host")).toEqual([
     {
       id: "host",

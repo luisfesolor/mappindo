@@ -1,5 +1,12 @@
 "use client";
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { Action } from "./action";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -14,7 +21,12 @@ import {
 } from "@/modules/maps/stop-editor";
 import { PlanLivePreview } from "./plan-live-preview";
 import styles from "./plan-studio.module.css";
-import { languageInfo } from "@/modules/providers/languages";
+import {
+  readResumeStep,
+  resolvePlanStep,
+  storeResumeStep,
+  clearResumeStep,
+} from "@/modules/tours/resume-step";
 import { stopInput } from "@/modules/tours/schema";
 import {
   ArrowLeft,
@@ -35,6 +47,9 @@ import {
   CircleX,
   Backpack,
   CalendarX,
+  Clock,
+  Users,
+  Route,
 } from "lucide-react";
 import { DurationControl, PriceControl, GroupControl } from "./tour-controls";
 import { Upload } from "./upload";
@@ -85,11 +100,15 @@ type Provider = {
   type: string;
   verifications: { kind: string; status: string }[];
 };
+const subscribeResume = (notify: () => void) => {
+  window.addEventListener("storage", notify);
+  return () => window.removeEventListener("storage", notify);
+};
 export function TourBuilder({
   initial,
   id,
   coverUrl = "",
-  initialStep = 0,
+  initialStep,
   initialStatus = "DRAFT",
   publicHref,
   provider,
@@ -106,6 +125,7 @@ export function TourBuilder({
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState<TourDraft | undefined>(initial);
+  const [planHref, setPlanHref] = useState(publicHref);
   const [saveFailed, setSaveFailed] = useState(false);
   const [errorField, setErrorField] = useState("");
   const retry = useRef<{ next?: number; publish: boolean; exit: boolean }>({
@@ -114,7 +134,7 @@ export function TourBuilder({
   });
   const errorBox = useRef<HTMLParagraphElement>(null);
   const [data, setData] = useState<TourDraft>(() => initialPlanDraft(initial)),
-    [step, setStep] = useState(initialStep),
+    [visitedStep, setStep] = useState<number>(),
     [tourId, setTourId] = useState(id),
     [cover, setCover] = useState(coverUrl),
     [busy, setBusy] = useState(false),
@@ -125,6 +145,24 @@ export function TourBuilder({
     [dirty, setDirty] = useState(false),
     [published, setPublished] = useState(initialStatus === "PUBLISHED"),
     [savedStatus, setSavedStatus] = useState(initialStatus);
+  const restoredStep = useSyncExternalStore(
+    subscribeResume,
+    () =>
+      resolvePlanStep(
+        initialStep,
+        id ? readResumeStep(id) : undefined,
+        initialStatus,
+        initialPlanDraft(initial),
+      ),
+    () =>
+      resolvePlanStep(
+        initialStep,
+        undefined,
+        initialStatus,
+        initialPlanDraft(initial),
+      ),
+  );
+  const step = visitedStep ?? restoredStep;
   const [stopKeys, setStopKeys] = useState(() =>
     initialPlanDraft(initial).stops.map((_, i) => `stop-${i}`),
   );
@@ -173,6 +211,7 @@ export function TourBuilder({
     setErrorField("");
   }
   function move(n: number) {
+    if (tourId) storeResumeStep(tourId, n);
     setStep(n);
     setError("");
     setErrorField("");
@@ -216,6 +255,9 @@ export function TourBuilder({
       const result = await r.json();
       if (!r.ok) throw Error(result.error);
       setTourId(result.id);
+      if (result.citySlug && result.slug)
+        setPlanHref(`/experiences/${result.citySlug}/${result.slug}`);
+      storeResumeStep(result.id, next ?? step);
       setDirty(false);
       setSaved(draft);
       setPublished(false);
@@ -240,6 +282,7 @@ export function TourBuilder({
         const body = await p.json();
         if (!p.ok) throw Error(body.error);
         setPublished(true);
+        clearResumeStep(result.id);
         setSavedStatus("PUBLISHED");
         setMessage("Plan publicado. Ya está disponible para descubrirlo.");
       }
@@ -299,9 +342,14 @@ export function TourBuilder({
                 : "Cambios guardados"
               : tourId
                 ? savedStatus === "DRAFT"
-                  ? "Borrador cargado"
-                  : "Plan cargado"
+                  ? "Guardado"
+                  : "Cambios guardados"
                 : "Sin guardar todavía";
+  const draftHeadingState = !tourId
+    ? "Sin guardar todavía"
+    : dirty || pendingPhoto
+      ? "Cambios sin guardar"
+      : "Guardado";
   const textArea = (
     key:
       | "description"
@@ -374,19 +422,21 @@ export function TourBuilder({
               <Image
                 src="/brand/mappindo-logo-primary.svg"
                 alt="Mappindo"
-                width={130}
-                height={(130 * 242.61) / 1004.13}
+                width={180}
+                height={(180 * 242.61) / 1004.13}
               />
             </Link>
           </div>
           <div className={styles.headerActions}>
-            <button
-              className="secondary"
-              disabled={disabled}
-              onClick={() => save(undefined, false, undefined, true)}
-            >
-              Guardar y salir
-            </button>
+            {!published && (
+              <button
+                className="secondary"
+                disabled={disabled}
+                onClick={() => save(undefined, false, undefined, true)}
+              >
+                Guardar y salir
+              </button>
+            )}
             {account}
           </div>
         </header>
@@ -411,37 +461,38 @@ export function TourBuilder({
           <h1>
             <AccentEnding text={data.name.trim() || "Crea tu próximo plan"} />
           </h1>
-          <p role="status">
-            {
-              { DRAFT: "Borrador", PUBLISHED: "Publicado", PAUSED: "Pausado" }[
-                savedStatus
-              ]
-            }{" "}
-            · {saveState}
-          </p>
-        </div>
-        {savedStatus === "PUBLISHED" && (
-          <div className="toolbar">
-            <p>
-              Guardar avances devuelve este plan a borrador. Podrás publicarlo
-              desde la revisión final.
-            </p>
-            {tourId && <StatusButton id={tourId} status="PAUSED" />}
-            {publicHref && <Link href={publicHref}>Ver página pública <ArrowRight size={18} aria-hidden="true" /></Link>}
+          <div className={styles.titleMeta}>
+            <span className={styles.statusBadge} data-status={savedStatus}>
+              {
+                {
+                  DRAFT: "Borrador",
+                  PUBLISHED: "Publicado",
+                  PAUSED: "Pausado",
+                }[savedStatus]
+              }
+            </span>
+            {savedStatus === "DRAFT" ? (
+              <span className={styles.draftContext} role="status">
+                {draftHeadingState}
+              </span>
+            ) : (
+              tourId && (
+                <div className={styles.planManagement}>
+                  <StatusButton
+                    id={tourId}
+                    status={savedStatus === "PUBLISHED" ? "PAUSED" : "PUBLISHED"}
+                  />
+                </div>
+              )
+            )}
           </div>
-        )}
+        </div>
         <nav className={styles.progress} aria-label="Progreso del creador">
           <div className={styles.macro}>
             {["IMAGINA", "ORGANIZA", "TRAZA Y PUBLICA"].map((label, i) => (
-              <button
-                key={label}
-                type="button"
-                data-active={Math.floor(step / 2) === i}
-                disabled={disabled || !canNavigatePlanStep(i * 2, step, data)}
-                onClick={() => move(i * 2)}
-              >
+              <span key={label} data-active={Math.floor(step / 2) === i}>
                 {label}
-              </button>
+              </span>
             ))}
           </div>
           <ol>
@@ -457,7 +508,9 @@ export function TourBuilder({
                 <button
                   type="button"
                   className="secondary"
-                  disabled={disabled || !canNavigatePlanStep(i, step, data)}
+                  disabled={
+                    disabled || !canNavigatePlanStep(i, step, data, savedStatus)
+                  }
                   aria-current={i === step ? "step" : undefined}
                   onClick={() => move(i)}
                 >
@@ -466,19 +519,25 @@ export function TourBuilder({
               </li>
             ))}
           </ol>
-          <p className={styles.mobileProgress}>
-            Paso {step + 1} de 6 · {planSteps[step]}
-          </p>
-          <div
-            className={styles.progressTrack}
-            role="progressbar"
-            aria-label="Paso actual"
-            aria-valuemin={1}
-            aria-valuemax={6}
-            aria-valuenow={step + 1}
-          >
-            <span style={{ width: ((step + 1) / 6) * 100 + "%" }} />
-          </div>
+          <label className={styles.mobileProgress}>
+            <span>Etapa del plan</span>
+            <select
+              aria-label="Etapa del plan"
+              value={step}
+              disabled={disabled}
+              onChange={(e) => move(Number(e.target.value))}
+            >
+              {planSteps.map((name, i) => (
+                <option
+                  key={name}
+                  value={i}
+                  disabled={!canNavigatePlanStep(i, step, data, savedStatus)}
+                >
+                  {i + 1} de 6 · {name}
+                </option>
+              ))}
+            </select>
+          </label>
         </nav>
         <div className={styles.grid}>
           <section
@@ -612,10 +671,7 @@ export function TourBuilder({
                                 })
                               }
                             />
-                            <span aria-hidden="true">
-                              <Language code={l} />
-                            </span>
-                            <span>{languageInfo[l]?.label}</span>
+                            <Language code={l} fullName />
                             <Check
                               className={styles.choiceCheck}
                               size={16}
@@ -911,10 +967,6 @@ export function TourBuilder({
                       cover={cover}
                       creator={provider.displayName}
                     />
-                    <section className="review-cover">
-                      {!cover && <h3>Tu plan todavía no tiene portada</h3>}
-                      {coverUploader}
-                    </section>
                     {[
                       [
                         0,
@@ -990,7 +1042,18 @@ export function TourBuilder({
                     ].map(([n, title, content]) => (
                       <section key={String(title)}>
                         <div className="review-heading">
-                          <h3>{title}</h3>
+                          <h3>
+                            {
+                              [
+                                <MapPin key="basic" size={20} />,
+                                <Clock key="details" size={20} />,
+                                <Users key="group" size={20} />,
+                                <PackageCheck key="includes" size={20} />,
+                                <Route key="route" size={20} />,
+                              ][Number(n)]
+                            }
+                            {title}
+                          </h3>
                           <button
                             className="secondary"
                             disabled={disabled}
@@ -1003,59 +1066,64 @@ export function TourBuilder({
                         {content}
                       </section>
                     ))}
-                    <section className="publish-readiness">
-                      <h3>
-                        {!identity || !professional
-                          ? "Tu borrador está listo para guardar"
-                          : "Antes de publicar"}
-                      </h3>
-                      {(!identity || !professional) && (
-                        <>
-                          <p>
-                            Completa tu perfil para generar más confianza cuando
-                            publiques tu plan. Puedes crear y guardar ahora.
-                          </p>
-                          <Link
-                            className="button secondary"
-                            href="/provider#verification"
-                          >
-                            Completar perfil
-                          </Link>
-                        </>
-                      )}
-                      <p>
-                        Identidad:{" "}
-                        {identity ? "aprobada" : "pendiente de aprobación"}.
-                      </p>
-                      {provider.type === "PROFESSIONAL_GUIDE" && (
-                        <p>
-                          Acreditación profesional:{" "}
-                          {professional
-                            ? "aprobada"
-                            : "pendiente de aprobación"}
-                          .
+                    {!(published && !dirty) && (
+                      <section className="publish-readiness">
+                        <h3>
+                          {!identity || !professional
+                            ? "Tu borrador está listo para guardar"
+                            : "Antes de publicar"}
+                        </h3>
+                        {(!identity || !professional) && (
+                          <>
+                            <p>
+                              Completa tu perfil para generar más confianza
+                              cuando publiques tu plan. Puedes crear y guardar
+                              ahora.
+                            </p>
+                            <Link
+                              className="button secondary"
+                              href="/provider#verification"
+                            >
+                              Completar perfil
+                            </Link>
+                          </>
+                        )}
+                        <p className="inline">
+                          {identity && <Check size={18} aria-hidden="true" />}
+                          Identidad{" "}
+                          {identity ? "aprobada" : "pendiente de aprobación"}.
                         </p>
-                      )}
-                      {missing.length ? (
-                        <>
-                          <p>Para publicar este plan:</p>
-                          <ul>
-                            {missing.map((m) => (
-                              <li key={m}>{m}</li>
-                            ))}
-                          </ul>
-                          <p>
-                            Puedes guardar el borrador mientras completas estos
-                            pasos.
+                        {provider.type === "PROFESSIONAL_GUIDE" && (
+                          <p className="inline">
+                            {professional && <Check size={18} aria-hidden="true" />}
+                            Acreditación profesional{" "}
+                            {professional
+                              ? "aprobada"
+                              : "pendiente de aprobación"}
+                            .
                           </p>
-                        </>
-                      ) : (
-                        <p>
-                          Tu identidad y los requisitos de publicación están
-                          aprobados.
-                        </p>
-                      )}
-                    </section>
+                        )}
+                        {missing.length ? (
+                          <>
+                            <p>Para publicar este plan:</p>
+                            <ul>
+                              {missing.map((m) => (
+                                <li key={m}>{m}</li>
+                              ))}
+                            </ul>
+                            <p>
+                              Puedes guardar el borrador mientras completas
+                              estos pasos.
+                            </p>
+                          </>
+                        ) : (
+                          <p>
+                            Tu identidad y los requisitos de publicación están
+                            aprobados.
+                          </p>
+                        )}
+                      </section>
+                    )}
                   </div>
                 )}
               </div>
@@ -1097,7 +1165,7 @@ export function TourBuilder({
               )
             ) : (
               <details open>
-                <summary>Así va tu plan</summary>
+                <summary><ChevronDown size={18} aria-hidden="true" /> Así va tu plan</summary>
                 <p className={styles.meta}>
                   Vista viva · refleja lo que estás editando
                 </p>
@@ -1147,6 +1215,9 @@ export function TourBuilder({
             {message && !dirty
               ? message
               : "Los cambios se guardan al continuar o al pulsar Guardar y salir."}
+            {savedStatus === "PUBLISHED" && dirty
+              ? " Guardar avances devuelve este plan a borrador. Podrás publicarlo desde la revisión final."
+              : ""}
             {pendingPhoto
               ? " Sube o descarta la foto seleccionada antes de continuar."
               : ""}
@@ -1155,56 +1226,58 @@ export function TourBuilder({
       </div>
       <div className={styles.footerChrome}>
         <div className={styles.actions} data-first={step === 0}>
-          {step > 0 && (
-            <button
-              className="secondary"
-              disabled={disabled}
-              onClick={() => move(step === 5 ? 0 : step - 1)}
-            >
-              <ArrowLeft size={18} aria-hidden="true" />
-              {step === 5 ? "Volver a editar" : "Atrás"}
-            </button>
-          )}
-          <span className={styles.actionState}>{saveState}</span>
-          <button
-            className="secondary"
-            disabled={disabled}
-            onClick={() => save(undefined, false, undefined, true)}
-          >
-            Guardar y salir
-          </button>
-          {step < 5 ? (
-            <button
-              className="primary-action"
-              disabled={disabled}
-              onClick={() => save(step + 1)}
-            >
-              {busy ? "Guardando…" : "Continuar"}
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
+          {published && !dirty ? (
+            <>
+              <Link className="button secondary" href="/provider#tours">
+                Volver a Mis planes
+              </Link>
+              {planHref && (
+                <Action href={planHref}>
+                  Ver plan <ArrowRight size={18} aria-hidden="true" />
+                </Action>
+              )}
+            </>
           ) : (
             <>
-              {savedStatus === "PUBLISHED" && publicHref && !dirty && (
-                <Link
-                  className="button secondary"
-                  href={publicHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+              {step > 0 && (
+                <button
+                  className="secondary"
+                  disabled={disabled}
+                  onClick={() => move(step === 5 ? 0 : step - 1)}
                 >
-                  Ver como viajero
-                </Link>
+                  <ArrowLeft size={18} aria-hidden="true" />
+                  {step === 5 ? "Volver a editar" : "Atrás"}
+                </button>
               )}
+              <span className={styles.actionState}>{saveState}</span>
               <button
-                className="primary-action"
-                disabled={disabled || missing.length > 0 || published}
-                onClick={() => save(undefined, true)}
+                className="secondary"
+                disabled={disabled}
+                onClick={() => save(undefined, false, undefined, true)}
               >
-                {published ? "Plan publicado" : "Publicar plan"}
+                Guardar y salir
               </button>
+              {step < 5 ? (
+                <Action
+                  disabled={disabled}
+                  onClick={() => save(step + 1)}
+                >
+                  {busy ? "Guardando…" : "Continuar"}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Action>
+              ) : (
+                <>
+                  <Action
+                    disabled={disabled || missing.length > 0 || published}
+                    onClick={() => save(undefined, true)}
+                  >
+                    {published ? "Plan publicado" : "Publicar plan"}
+                  </Action>
+                </>
+              )}
             </>
           )}
         </div>
-        {published && <Link href="/provider#tours">Ver mis planes</Link>}
       </div>
     </div>
   );

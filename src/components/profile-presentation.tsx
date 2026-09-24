@@ -17,6 +17,8 @@ export function ProfilePresentation({
   verified,
   verificationHref,
   reputation,
+  coverEditor,
+  avatarEditor,
   actions,
   children,
 }: {
@@ -29,26 +31,31 @@ export function ProfilePresentation({
   verified: boolean;
   verificationHref?: string;
   reputation?: ReactNode;
+  coverEditor?: ReactNode;
+  avatarEditor?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div className="public-host">
-      <div className="host-hero">
-        <Photo
-          sizes="100vw"
-          src={cover}
-          alt={`Portada de ${p.displayName}`}
-          priority
-        />
-        <Link className="host-back" href="/hosts">
-          <ArrowLeft size={16} />
-          Guías locales
-        </Link>
-        <span className="host-city-stamp">
-          <MapPin size={15} />
-          {p.city}
-        </span>
+      <div className="host-cover-media">
+        <div className="host-hero">
+          <Photo
+            sizes="100vw"
+            src={cover}
+            alt={`Portada de ${p.displayName}`}
+            priority
+          />
+          <Link className="host-back" href="/hosts">
+            <ArrowLeft size={16} />
+            Guías locales
+          </Link>
+          <span className="host-city-stamp">
+            <MapPin size={15} />
+            {p.city}
+          </span>
+        </div>
+        {coverEditor}
       </div>
       <div className="wrap host-profile-content">
         <div className="host-profile-avatar">
@@ -58,17 +65,26 @@ export function ProfilePresentation({
             presetId={presetId}
             large
           />
+          {avatarEditor}
         </div>
         <div className="host-profile-intro">
           <div>
             <p className="eyebrow">CONOCE A QUIEN TE ACOMPAÑA</p>
-            <h1><AccentEnding text={p.displayName} /></h1>
+            <h1>
+              <AccentEnding text={p.displayName} />
+            </h1>
             <div className="profile-badges">
               <StaffBadge roles={roles} />
               <HostType type={publicType} />
             </div>
             <div className="host-verifications">
-              {!verified && verificationHref ? <Link className="identity-action" href={verificationHref}><IdentityStatus verified={false} /></Link> : <IdentityStatus verified={verified} />}
+              {!verified && verificationHref ? (
+                <Link className="identity-action" href={verificationHref}>
+                  <IdentityStatus verified={false} />
+                </Link>
+              ) : (
+                <IdentityStatus verified={verified} />
+              )}
               {publicType === "PROFESSIONAL_GUIDE" && (
                 <span className="professional-note">
                   Acreditación profesional verificada
@@ -81,7 +97,9 @@ export function ProfilePresentation({
         </div>
         <div className="host-about">
           <div>
-            <h2 className="profile-section-heading">Sobre {p.displayName.split(" ")[0]}</h2>
+            <h2 className="profile-section-heading">
+              Sobre {p.displayName.split(" ")[0]}
+            </h2>
             <p>
               {p.bio ||
                 "Conoce sus planes y elige el recorrido que más te interese."}

@@ -21,7 +21,7 @@ it("handles zero, one and two plans without requiring images",()=>{
  expect(empty).toContain('/travel/cartagena.webp');
  expect(empty).toContain('href="/provider/experiences/new"');
  expect(empty).toContain('Crear un plan');
- expect(empty).toContain('create-plan-cta primary-action');
+ expect(empty).toMatch(/class="[^"]*primary-action[^"]*create-plan-cta[^"]*"/);
  expect(empty).toContain('Crea un plan<span class="featured-title-dot">.</span>');
  expect(empty).not.toContain('tabindex="0"');
  expect(empty).not.toContain('<button');

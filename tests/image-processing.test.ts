@@ -3,6 +3,7 @@ import {
   cropRectangle,
   prepareImage,
   MAX_SOURCE_IMAGE_BYTES,
+  sourceImageTypes,
 } from "@/lib/image-processing";
 import { MAX_UPLOAD_BYTES } from "@/modules/storage/validation";
 afterEach(() => vi.unstubAllGlobals());
@@ -31,13 +32,17 @@ it("rejects invalid dimensions and clamps positioning", () => {
   });
   expect(MAX_SOURCE_IMAGE_BYTES).toBe(8 * 1024 * 1024);
   expect(MAX_UPLOAD_BYTES).toBe(4 * 1024 * 1024);
+  expect(sourceImageTypes).toContain("image/heic");
+  expect(sourceImageTypes).toContain("image/heif");
 });
-function canvas(blobs: Blob[]) {
-  const toBlob = vi.fn((cb) => cb(blobs.shift()));
+function canvas(blobs: (Blob | null)[]) {
+  const toBlob = vi.fn<(cb: BlobCallback, mime: string, quality: number) => void>(
+    (cb) => cb(blobs.shift() ?? null),
+  );
   const node = {
     width: 0,
     height: 0,
-    getContext: () => ({ drawImage: vi.fn() }),
+    getContext: () => ({ drawImage: vi.fn(), fillRect: vi.fn() }),
     toBlob,
   };
   vi.stubGlobal("document", { createElement: () => node });
@@ -60,8 +65,43 @@ it("retries compression until WebP fits backend limit", async () => {
   expect(node.height).toBe(800);
   expect(node.toBlob).toHaveBeenCalledTimes(2);
 });
-it("reports encoding failure without producing an upload", async () => {
-  canvas([new Blob(["fallback"], { type: "image/png" })]);
+it.each([1, 3, 1.92])(
+  "accepts real PNG fallback for crop ratio %s without disguising it as WebP",
+  async (ratio) => {
+    const bytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    canvas([new Blob([bytes], { type: "image/png" })]);
+    const file = await prepareImage(
+      { naturalWidth: 900, naturalHeight: 600 } as HTMLImageElement,
+      ratio,
+      { zoom: 1, x: 0.5, y: 0.5 },
+      800,
+    );
+    expect(file.name).toBe("imagen.png");
+    expect(file.type).toBe("image/png");
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes);
+  },
+);
+it("uses JPEG when WebP returns null or an oversized lossless fallback", async () => {
+  for (const fallback of [
+    null,
+    new Blob([new Uint8Array(MAX_UPLOAD_BYTES + 1)], { type: "image/png" }),
+  ]) {
+    const bytes = new Uint8Array([255, 216, 255, 224]);
+    const node = canvas([fallback, new Blob([bytes], { type: "image/jpeg" })]);
+    const file = await prepareImage(
+      { naturalWidth: 100, naturalHeight: 100 } as HTMLImageElement,
+      1,
+      { zoom: 1, x: 0, y: 0 },
+      800,
+    );
+    expect(node.toBlob.mock.calls[1][1]).toBe("image/jpeg");
+    expect(file.name).toBe("imagen.jpg");
+    expect(file.type).toBe("image/jpeg");
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes);
+  }
+});
+it("reports encoding failure without producing an upload or requiring another browser", async () => {
+  canvas([null, null, null]);
   await expect(
     prepareImage(
       { naturalWidth: 100, naturalHeight: 100 } as HTMLImageElement,
@@ -69,5 +109,22 @@ it("reports encoding failure without producing an upload", async () => {
       { zoom: 1, x: 0, y: 0 },
       800,
     ),
-  ).rejects.toThrow("WebP");
+  ).rejects.toThrow("No pudimos preparar");
+});
+it("never relaxes the upload limit even when no encoder fits", async () => {
+  canvas(
+    Array.from(
+      { length: 9 },
+      () =>
+        new Blob([new Uint8Array(MAX_UPLOAD_BYTES + 1)], { type: "image/png" }),
+    ),
+  );
+  await expect(
+    prepareImage(
+      { naturalWidth: 100, naturalHeight: 100 } as HTMLImageElement,
+      1,
+      { zoom: 1, x: 0, y: 0 },
+      800,
+    ),
+  ).rejects.toThrow("supera 4 MB");
 });

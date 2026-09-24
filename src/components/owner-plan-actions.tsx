@@ -3,6 +3,8 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pause, Trash2 } from "lucide-react";
+import { useDismissableMenu } from "./use-dismissable-menu";
+import { Action } from "./action";
 
 export function OwnerPlanActions({
   id,
@@ -15,6 +17,7 @@ export function OwnerPlanActions({
 }) {
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
+  useDismissableMenu(menu);
   const dialog = useRef<HTMLDialogElement>(null);
   const [action, setAction] = useState<"PAUSED" | "DELETE">("PAUSED");
   const [busy, setBusy] = useState(false);
@@ -77,10 +80,10 @@ export function OwnerPlanActions({
         <summary aria-label={`Acciones de ${name}`}>•••</summary>
         <div>
           {status === "PUBLISHED" && (
-            <button type="button" onClick={() => open("PAUSED")}>
+            <Action variant="text" type="button" onClick={() => open("PAUSED")}>
               <Pause size={16} />
-              Retirar publicación
-            </button>
+              Pausar publicación
+            </Action>
           )}
           <button
             className="owner-delete"
@@ -106,7 +109,7 @@ export function OwnerPlanActions({
         <h2 id={`confirm-${id}`}>
           {action === "DELETE"
             ? "¿Eliminar definitivamente este plan?"
-            : "¿Retirar esta publicación?"}
+            : "¿Pausar esta publicación?"}
         </h2>
         <p>
           <strong>{name}</strong>
@@ -118,18 +121,18 @@ export function OwnerPlanActions({
         </p>
         {error && <p role="alert">{error}</p>}
         <div className="polish-dialog-actions">
-          <button
+          <Action
             type="button"
-            className="secondary"
+            variant="text"
             autoFocus
             disabled={busy}
             onClick={() => dialog.current?.close()}
           >
             Cancelar
-          </button>
-          <button
+          </Action>
+          <Action
             type="button"
-            className={action === "DELETE" ? "owner-delete-confirm" : ""}
+            variant={action === "DELETE" ? "destructive" : "text"}
             disabled={busy}
             onClick={confirm}
           >
@@ -137,8 +140,8 @@ export function OwnerPlanActions({
               ? "Guardando…"
               : action === "DELETE"
                 ? "Eliminar definitivamente"
-                : "Retirar publicación"}
-          </button>
+                : "Pausar publicación"}
+          </Action>
         </div>
       </dialog>
     </div>

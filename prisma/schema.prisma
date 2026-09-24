@@ -230,6 +230,7 @@ model Tour {
  recommendations String
  cancellationPolicy String
  status TourStatus @default(DRAFT)
+ moderationBlockedAt DateTime?
  publishedAt DateTime?
  version Int @default(1)
  createdAt DateTime @default(now())

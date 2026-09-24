@@ -2,12 +2,12 @@ import { tourInput, type TourDraft } from "./schema";
 import { cityOptions } from "./cities";
 export { cityOptions } from "./cities";
 export const planSteps = [
-  "Identidad",
-  "Detalles",
+  "Nombre y lugar",
+  "Cuenta la experiencia",
   "Grupo y precio",
-  "Incluye y condiciones",
-  "Recorrido",
-  "Vista previa",
+  "Qué incluye",
+  "Tu recorrido",
+  "Revisa y publica",
 ] as const;
 export const stepFields = [
   ["name", "city", "categoryId", "area"],
@@ -120,10 +120,12 @@ export function canNavigatePlanStep(
   target: number,
   current: number,
   data: TourDraft,
+  status = "DRAFT",
 ) {
   if (!Number.isInteger(target) || target < 0 || target >= planSteps.length)
     return false;
   return (
+    status === "PUBLISHED" ||
     target <= current ||
     planSteps.slice(0, target).every((_, i) => !planStepError(data, i))
   );

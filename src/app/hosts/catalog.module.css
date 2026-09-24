@@ -1,7 +1,7 @@
 .search {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
   gap: 10px;
   max-width: 640px;
   margin-top: 20px;
@@ -17,6 +17,11 @@
 }
 .search button {
   flex-shrink: 0;
+}
+.search > a { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+  .search { gap: 8px; padding: 8px; }
+  .search > button { padding-inline: 12px; }
 }
 
 .search:focus-within {

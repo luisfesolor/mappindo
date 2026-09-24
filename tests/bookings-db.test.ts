@@ -114,7 +114,11 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
           city: "Bogotá",
           bio: "",
           languages: ["es"],
+          verifications: { create: { kind: "IDENTITY", status: "APPROVED" } },
         },
+      });
+      await client.userRole.create({
+        data: { userId: users[0].id, role: "PROVIDER" },
       });
       owner = { id: users[0].id, provider };
       traveler = { id: users[1].id };
@@ -181,6 +185,10 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       }
       if (owner)
         await client.adminAction.deleteMany({ where: { actorId: owner.id } });
+      if (owner)
+        await client.providerVerification.deleteMany({
+          where: { providerId: owner.provider.id },
+        });
       if (owner)
         await client.providerProfile.delete({
           where: { id: owner.provider.id },

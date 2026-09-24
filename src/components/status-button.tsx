@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "./action";
 import { useState } from "react";
 export function StatusButton({
   id,
@@ -11,7 +12,8 @@ export function StatusButton({
   const [busy, setBusy] = useState(false);
   return (
     <div>
-      <button
+      <Action
+        variant="text"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -31,8 +33,8 @@ export function StatusButton({
           }
         }}
       >
-        {status === "PUBLISHED" ? "Publicar plan" : "Pausar plan"}
-      </button>
+        {status === "PUBLISHED" ? "Reanudar publicación" : "Pausar publicación"}
+      </Action>
       <p role="status">{message}</p>
     </div>
   );

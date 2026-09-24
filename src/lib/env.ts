@@ -15,5 +15,11 @@ export function env() {
     !value.APP_ORIGIN.startsWith("https://")
   )
     throw new Error("HTTPS is required");
+  if (
+    process.env.NODE_ENV === "production" &&
+    (!process.env.MAPPINDO_PROXY_SECRET ||
+      process.env.MAPPINDO_PROXY_SECRET.length < 32)
+  )
+    throw new Error("MAPPINDO_PROXY_SECRET must contain at least 32 characters");
   return value;
 }

@@ -3,8 +3,9 @@ import { headers } from "next/headers";
 import { auth } from "./auth";
 import { db } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
+import { trustedAuthHeaders } from "@/lib/client-identity";
 export async function actor() {
-  const session = await auth().api.getSession({ headers: await headers() });
+  const session = await auth().api.getSession({ headers: trustedAuthHeaders(await headers()) });
   if (!session) throw new DomainError("Inicia sesión para continuar.", 401);
   const user = await db().user.findUnique({
     where: { id: session.user.id },

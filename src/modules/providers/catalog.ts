@@ -1,4 +1,5 @@
 import "server-only";
+import { pageWindow } from "@/lib/pagination";
 import { Prisma } from "@/generated/prisma/client";
 import { userPhoto } from "@/modules/tours/presentation";
 import { db } from "@/lib/db";
@@ -19,29 +20,29 @@ function matchesName(query: string) {
 export async function hostSuggestions(query: string) {
   const name = query.trim().slice(0, 80);
   if (name.length < 2) return [];
-  const profiles = await db().$queryRaw<
-    {
-      id: string;
-      displayName: string;
-      avatarPresetId: string;
-      avatarMode: string;
-      photoKey: string | null;
-      image: string | null;
-    }[]
-  >(Prisma.sql`
-    SELECT p.id, p."displayName", u."avatarPresetId", u."avatarMode", u."photoKey", u.image
-    FROM "ProviderProfile" p JOIN "User" u ON u.id = p."userId"
-    WHERE u."suspendedAt" IS NULL
-      AND EXISTS (SELECT 1 FROM "Tour" t WHERE t."providerId" = p.id AND t.status = 'PUBLISHED')
-      AND ${matchesName(name)}
-    ORDER BY p."displayName" ASC, p.id ASC LIMIT 8
-  `);
-  return profiles.map((row) => ({
-    id: row.id,
-    displayName: row.displayName,
-    avatarSrc: userPhoto(row),
-    avatarPresetId: row.avatarPresetId,
-  }));
+  const ranked = (await rankedHostReputations(name)).slice(0, 8);
+  const profiles = await db().providerProfile.findMany({
+    where: {
+      id: { in: ranked.map((h) => h.id) },
+      user: { suspendedAt: null },
+      tours: { some: { status: "PUBLISHED" } },
+    },
+    select: { id: true, displayName: true, user: { select: avatarSelect } },
+  });
+  const byId = new Map(profiles.map((p) => [p.id, p]));
+  return ranked.flatMap((h) => {
+    const row = byId.get(h.id);
+    return row
+      ? [
+          {
+            id: row.id,
+            displayName: row.displayName,
+            avatarSrc: userPhoto(row.user),
+            avatarPresetId: row.user.avatarPresetId,
+          },
+        ]
+      : [];
+  });
 }
 
 export async function rankedHostReputations(query = "") {
@@ -70,8 +71,13 @@ export async function rankedHostReputations(query = "") {
   return rankHosts(rows, rows[0]?.globalAverage ?? 0);
 }
 
-export async function publicHosts(query = "") {
-  const ranked = (await rankedHostReputations(query)).slice(0, 60);
+export async function publicHostCatalog(query = "", requested = 1) {
+  const all = await rankedHostReputations(query);
+  const pagination = pageWindow(all.length, requested, 12);
+  const ranked = all.slice(
+    pagination.skip,
+    pagination.skip + pagination.pageSize,
+  );
   const profiles = await db().providerProfile.findMany({
     where: {
       id: { in: ranked.map((h) => h.id) },
@@ -84,8 +90,13 @@ export async function publicHosts(query = "") {
     },
   });
   const byId = new Map(profiles.map((p) => [p.id, p]));
-  return ranked.flatMap((reputation) => {
+  const hosts = ranked.flatMap((reputation) => {
     const profile = byId.get(reputation.id);
     return profile ? [{ ...profile, reputation }] : [];
   });
+  return { hosts, ...pagination };
+}
+
+export async function publicHosts(query = "") {
+  return (await publicHostCatalog(query)).hosts;
 }
