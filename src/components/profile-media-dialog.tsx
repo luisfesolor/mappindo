@@ -7,12 +7,39 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Camera, X } from "lucide-react";
+import { X } from "lucide-react";
+import { Action } from "./action";
 const MediaDialogContext = createContext<{
   saved: () => void;
   busy: (value: boolean) => void;
+  cancel: () => void;
 } | null>(null);
 export const useMediaDialog = () => useContext(MediaDialogContext);
+
+export function ProfileMediaActions({
+  children,
+  busy = false,
+}: {
+  children?: ReactNode;
+  busy?: boolean;
+}) {
+  const media = useMediaDialog();
+  return (
+    <div className="profile-media-actions">
+      {children}
+      {media && (
+        <Action
+          variant="text"
+          type="button"
+          disabled={busy}
+          onClick={media.cancel}
+        >
+          Cancelar
+        </Action>
+      )}
+    </div>
+  );
+}
 
 export function ProfileMediaDialog({
   kind,
@@ -39,7 +66,7 @@ export function ProfileMediaDialog({
     <>
       <button
         type="button"
-        className={`secondary profile-media-hit profile-media-hit-${kind}`}
+        className={`image-action profile-media-hit profile-media-hit-${kind}`}
         aria-label={
           kind === "cover"
             ? "Editar imagen de portada"
@@ -53,12 +80,11 @@ export function ProfileMediaDialog({
         id={`profile-${kind}`}
         ref={trigger}
         type="button"
-        className={`profile-media-trigger profile-media-${kind} secondary`}
+        className={`text-action profile-media-trigger profile-media-${kind}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={show}
       >
-        <Camera size={18} aria-hidden="true" />
         <span>{title}</span>
       </button>
       <dialog
@@ -66,9 +92,13 @@ export function ProfileMediaDialog({
         className={`polish-dialog profile-media-dialog profile-media-dialog-${kind}`}
         aria-labelledby={titleId}
         onCancel={(event) => {
+          if (event.target !== event.currentTarget) return;
           if (busy) event.preventDefault();
         }}
-        onClose={() => {
+        onClose={(event) => {
+          // React close events from the nested crop dialog reach this handler.
+          // Only closing this modal may unmount its picker and pending image.
+          if (event.target !== event.currentTarget) return;
           setOpen(false);
           (lastTrigger.current ?? trigger.current)?.focus({
             preventScroll: true,
@@ -90,6 +120,7 @@ export function ProfileMediaDialog({
         <MediaDialogContext.Provider
           value={{
             busy: setBusy,
+            cancel: () => dialog.current?.close(),
             saved: () => {
               setFeedback(
                 kind === "cover" ? "Portada guardada" : "Foto guardada",
@@ -100,14 +131,6 @@ export function ProfileMediaDialog({
         >
           {open && children}
         </MediaDialogContext.Provider>
-        <button
-          className="secondary"
-          type="button"
-          disabled={busy}
-          onClick={() => dialog.current?.close()}
-        >
-          Cancelar
-        </button>
       </dialog>
       <span className="profile-media-feedback" role="status">
         {feedback}

@@ -29,12 +29,14 @@ export async function moderate(
         const result = await tx.tour.updateMany({
           where: {
             id,
-            status: data.action === "REPUBLISH" ? "PAUSED" : "PUBLISHED",
+            ...(data.action === "REPUBLISH"
+              ? { moderationBlockedAt: { not: null } }
+              : { status: "PUBLISHED", moderationBlockedAt: null }),
           },
           data:
             data.action === "REPUBLISH"
-              ? { status: "PUBLISHED" }
-              : { status: "PAUSED", version: { increment: 1 } },
+              ? { moderationBlockedAt: null }
+              : { status: "PAUSED", moderationBlockedAt: new Date(), version: { increment: 1 } },
         });
         if (result.count !== 1)
           throw new DomainError(
@@ -67,7 +69,7 @@ export async function moderate(
           action:
             target === "plans"
               ? data.action === "REPUBLISH"
-                ? "PLAN_REPUBLISHED"
+                ? "PLAN_UNBLOCKED"
                 : "PLAN_PAUSED"
               : data.action === "SUSPEND"
                 ? "USER_SUSPENDED"

@@ -1,7 +1,18 @@
 import { auth } from "@/modules/auth/auth";
 import { passwordConfirmation } from "@/modules/auth/registration";
 import { failure, jsonInput, mutationOrigin } from "@/lib/http";
-export const GET = (request: Request) => auth().handler(request);
+import { trustedAuthHeaders } from "@/lib/client-identity";
+const safeRequest = (request: Request) => {
+  const body =
+    request.method === "GET" || request.method === "HEAD" ? null : request.body;
+  return new Request(request.url, {
+    method: request.method,
+    headers: trustedAuthHeaders(request.headers),
+    ...(body ? { body, duplex: "half" as const } : {}),
+    signal: request.signal,
+  } as RequestInit & { duplex?: "half" });
+};
+export const GET = (request: Request) => auth().handler(safeRequest(request));
 export async function POST(request: Request) {
   if (
     new URL(request.url).pathname.replace(/\/$/, "") ===
@@ -12,7 +23,7 @@ export async function POST(request: Request) {
       const body = (await jsonInput(request)) as Record<string, unknown>;
       passwordConfirmation.parse(body);
       delete body.confirmPassword;
-      const headers = new Headers(request.headers);
+      const headers = trustedAuthHeaders(request.headers);
       headers.delete("content-length");
       return auth().handler(
         new Request(request.url, {
@@ -25,5 +36,5 @@ export async function POST(request: Request) {
       return failure(error);
     }
   }
-  return auth().handler(request);
+  return auth().handler(safeRequest(request));
 }

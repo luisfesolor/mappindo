@@ -9,8 +9,8 @@ export default async function Page({
   const returnTo = safeReturnTo((await searchParams).returnTo);
   return (
     <section className="wrap narrow">
-      <p className="eyebrow">MAPPINDO</p>
-      <h1>Qué bueno verte.</h1>
+      <p className="eyebrow">¡Hola!</p>
+      <h1>Qué bueno verte :)</h1>
       <AuthForm mode="login" returnTo={returnTo} />
     </section>
   );

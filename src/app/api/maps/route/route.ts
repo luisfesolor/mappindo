@@ -1,6 +1,6 @@
 import { calculateWalkingRoute } from "@/modules/maps/routing";
 import { routeInput } from "@/modules/maps/route-data";
-import { limitActor } from "@/lib/rate-limit";
+import { limitPublicRequest } from "@/lib/rate-limit";
 import { failure, mutationOrigin } from "@/lib/http";
 import { DomainError } from "@/lib/errors";
 export async function POST(request: Request) {
@@ -30,8 +30,7 @@ export async function POST(request: Request) {
       throw new DomainError("Contenido inválido.");
     }
     const input = routeInput.parse(body);
-    // Shared public budget cannot be bypassed by spoofing an IP header. MVP: 30 routes/minute.
-    await limitActor("public", "maps-route", 30);
+    await limitPublicRequest(request, "maps-route", 10, 30);
     return Response.json(await calculateWalkingRoute(input), {
       headers: { "Cache-Control": "no-store" },
     });

@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "./action";
 import { Photo } from "./photo";
 import { Languages } from "./languages";
 import { Clock3, MapPin, Users, Check, Circle, ArrowRight } from "lucide-react";
@@ -70,15 +71,15 @@ export function PlanLivePreview({
               ))}
             </ul>
             {next >= 0 && onNext && (
-              <button
+              <Action
                 type="button"
-                className={`${styles.nextAction} primary-action`}
+                className={`${styles.nextAction}`}
                 disabled={disabled}
                 onClick={() => onNext(next)}
               >
                 Siguiente: {planSteps[next]}{" "}
                 <ArrowRight size={18} aria-hidden="true" />
-              </button>
+              </Action>
             )}
           </>
         )}

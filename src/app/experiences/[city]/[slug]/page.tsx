@@ -1,4 +1,5 @@
 import { publicPlanReviews } from "@/modules/reviews/queries";
+import { pageNumber } from "@/lib/pagination";
 import { ReviewSummary } from "@/components/review-summary";
 import { PublicReviews } from "@/components/public-reviews";
 import { BookingSelector } from "@/components/booking-selector";
@@ -32,7 +33,10 @@ import { publicImage } from "@/modules/storage/s3";
 import { Photo } from "@/components/photo";
 import { ProviderAvatar } from "@/components/provider-avatar";
 import { tourPhoto, providerPhoto } from "@/modules/tours/presentation";
-type Props = { params: Promise<{ city: string; slug: string }> };
+type Props = {
+  params: Promise<{ city: string; slug: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+};
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: Props) {
   const { city, slug } = await params;
@@ -51,15 +55,28 @@ export async function generateMetadata({ params }: Props) {
     },
   };
 }
-export default async function Detail({ params }: Props) {
+export default async function Detail({ params, searchParams }: Props) {
   const { city, slug } = await params;
+  const query = await searchParams;
+  const requestedReviewPage = pageNumber(query.reviewPage);
   const t = await publicTour(city, slug);
   if (!t) notFound();
   const [saved, departures, reviews] = await Promise.all([
     savedPlans(),
     availableDepartures(t.id, t.minGuests),
-    publicPlanReviews(t.id),
+    publicPlanReviews(t.id, requestedReviewPage),
   ]);
+  const reviewHref = (page: number) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (key === "reviewPage") continue;
+      for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value])
+        params.append(key, item);
+    }
+    if (page > 1) params.set("reviewPage", String(page));
+    const suffix = params.toString();
+    return `/experiences/${encodeURIComponent(city)}/${encodeURIComponent(slug)}${suffix ? `?${suffix}` : ""}#traveler-reviews`;
+  };
   return (
     <section className="wrap plan-detail">
       <Link className="plan-back" href="/experiences">
@@ -145,7 +162,7 @@ export default async function Detail({ params }: Props) {
                 <p style={{ whiteSpace: "pre-line" }}>{text}</p>
               </section>
             ))}
-          <PublicReviews rows={reviews.rows} />
+          <PublicReviews rows={reviews.rows} pagination={reviews.pagination} href={reviewHref} />
         </div>
         <aside className="plan-summary" aria-label="Precio y datos del plan">
           <p className="summary-price">${t.priceCop.toLocaleString("es-CO")}</p>

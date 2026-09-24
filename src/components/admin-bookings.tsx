@@ -1,3 +1,4 @@
+import { Action } from "@/components/action";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -197,45 +198,49 @@ export async function AdminBookings({
   const { rows, hasNext } = await adminBookings(filters);
   return (
     <>
-      <form
-        action="/admin"
-        method="get"
-        className={styles.filters}
-        role="search"
-        aria-label="Buscar reservas"
-      >
-        <input type="hidden" name="section" value="bookings" />
-        <label className={styles.search}>
-          Buscar reserva
-          <input
-            name="q"
-            defaultValue={filters.q}
-            maxLength={100}
-            placeholder="Referencia, viajero, email, plan o creador"
-          />
-        </label>
-        <label>
-          Estado
-          <select name="status" defaultValue={filters.status}>
-            <option value="">Todas</option>
-            <option value="CONFIRMED">Confirmadas</option>
-            <option value="COMPLETED">Realizadas</option>
-            <option value="CANCELLED">Canceladas</option>
-            <option value="EXPIRED">Expiradas</option>
-            <option value="PENDING_PAYMENT">Pendientes de pago</option>
-          </select>
-        </label>
-        <label>
-          Periodo
-          <select name="period" defaultValue={filters.period}>
-            <option value="">Todas</option>
-            <option value="upcoming">Próximas</option>
-            <option value="past">Pasadas</option>
-          </select>
-        </label>
-        <button type="submit">Buscar</button>
-        <Link href="/admin?section=bookings">Limpiar</Link>
-      </form>
+      <div className="panel">
+        <form
+          action="/admin"
+          method="get"
+          className={styles.filters}
+          role="search"
+          aria-label="Buscar reservas"
+        >
+          <input type="hidden" name="section" value="bookings" />
+          <label className={styles.search}>
+            Buscar reserva
+            <input
+              name="q"
+              defaultValue={filters.q}
+              maxLength={100}
+              placeholder="Referencia, viajero, email, plan o creador"
+            />
+          </label>
+          <label>
+            Estado
+            <select name="status" defaultValue={filters.status}>
+              <option value="">Todas</option>
+              <option value="CONFIRMED">Confirmadas</option>
+              <option value="COMPLETED">Realizadas</option>
+              <option value="CANCELLED">Canceladas</option>
+              <option value="EXPIRED">Expiradas</option>
+              <option value="PENDING_PAYMENT">Pendientes de pago</option>
+            </select>
+          </label>
+          <label>
+            Periodo
+            <select name="period" defaultValue={filters.period}>
+              <option value="">Todas</option>
+              <option value="upcoming">Próximas</option>
+              <option value="past">Pasadas</option>
+            </select>
+          </label>
+          <Action variant="primary" type="submit">
+            Buscar
+          </Action>
+          <Link href="/admin?section=bookings">Limpiar</Link>
+        </form>
+      </div>
       <p>
         Solo lectura ·{" "}
         {filters.period === "upcoming"
@@ -244,64 +249,66 @@ export async function AdminBookings({
             ? "Salidas pasadas más recientes primero"
             : "Reservas más recientes primero"}
       </p>
-      {!rows.length ? (
-        <p>No encontramos reservas con esos criterios.</p>
-      ) : (
-        <table className={styles.table}>
-          <caption className={styles.caption}>
-            Reservas · página {filters.page}
-          </caption>
-          <thead>
-            <tr>
-              <th>Referencia / estado</th>
-              <th>Plan / creador</th>
-              <th>Viajero</th>
-              <th>Salida</th>
-              <th>Personas / total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((b) => (
-              <tr key={b.id}>
-                <td data-label="Referencia / estado">
-                  <Link href={adminBookingHref(filters, filters.page, b.id)}>
-                    {b.id}
-                  </Link>
-                  <br />
-                  <Status status={b.status} />
-                </td>
-                <td data-label="Plan / creador">
-                  <strong>{b.tour.name}</strong>
-                  <br />
-                  {b.tour.provider.displayName}
-                </td>
-                <td data-label="Viajero">{b.user.name}</td>
-                <td data-label="Salida">
-                  {departureDate(b.departure.startsAt, b.departure.timezone)}
-                </td>
-                <td data-label="Personas / total">
-                  {b.guests} {b.guests === 1 ? "persona" : "personas"}
-                  <br />
-                  {money(b.totalCop)}
-                </td>
+      <section className="panel">
+        {!rows.length ? (
+          <p>No encontramos reservas con esos criterios.</p>
+        ) : (
+          <table className={styles.table}>
+            <caption className={styles.caption}>
+              Reservas · página {filters.page}
+            </caption>
+            <thead>
+              <tr>
+                <th>Referencia / estado</th>
+                <th>Plan / creador</th>
+                <th>Viajero</th>
+                <th>Salida</th>
+                <th>Personas / total</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <nav className={adminStyles.nav} aria-label="Páginas de reservas">
-        {filters.page > 1 && (
-          <Link href={adminBookingHref(filters, filters.page - 1)}>
-            Anterior
-          </Link>
+            </thead>
+            <tbody>
+              {rows.map((b) => (
+                <tr key={b.id}>
+                  <td data-label="Referencia / estado">
+                    <Link href={adminBookingHref(filters, filters.page, b.id)}>
+                      {b.id}
+                    </Link>
+                    <br />
+                    <Status status={b.status} />
+                  </td>
+                  <td data-label="Plan / creador">
+                    <strong>{b.tour.name}</strong>
+                    <br />
+                    {b.tour.provider.displayName}
+                  </td>
+                  <td data-label="Viajero">{b.user.name}</td>
+                  <td data-label="Salida">
+                    {departureDate(b.departure.startsAt, b.departure.timezone)}
+                  </td>
+                  <td data-label="Personas / total">
+                    {b.guests} {b.guests === 1 ? "persona" : "personas"}
+                    <br />
+                    {money(b.totalCop)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
-        <span>Página {filters.page}</span>
-        {hasNext && (
-          <Link href={adminBookingHref(filters, filters.page + 1)}>
-            Siguiente
-          </Link>
-        )}
-      </nav>
+        <nav className={adminStyles.nav} aria-label="Páginas de reservas">
+          {filters.page > 1 && (
+            <Link href={adminBookingHref(filters, filters.page - 1)}>
+              Anterior
+            </Link>
+          )}
+          <span>Página {filters.page}</span>
+          {hasNext && (
+            <Link href={adminBookingHref(filters, filters.page + 1)}>
+              Siguiente
+            </Link>
+          )}
+        </nav>
+      </section>
     </>
   );
 }

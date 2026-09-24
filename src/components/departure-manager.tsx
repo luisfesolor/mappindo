@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "./action";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { departureDate } from "@/modules/bookings/domain";
@@ -151,9 +152,9 @@ export function DepartureManager({
               onChange={(e) => setCapacity(e.target.valueAsNumber)}
             />
           </label>
-          <button disabled={busy || (!published && !editing)}>
+          <Action disabled={busy || (!published && !editing)}>
             {busy ? "Guardando…" : editing ? "Guardar salida" : "Crear salida"}
-          </button>
+          </Action>
           {editing && (
             <button
               type="button"

@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminAlert } from "./admin-alert";
@@ -25,16 +26,16 @@ export function AdminModeration({
   return (
     <div>
       {!open ? (
-        <button
+        <Action
           type="button"
           onClick={() => {
             setOpen(true);
             setMessage("");
           }}
-          data-tone={action === "REACTIVATE" ? "success" : "critical"}
+          variant={action === "REACTIVATE" ? "secondary" : "destructive"}
         >
           {label}
-        </button>
+        </Action>
       ) : (
         <form
           className="stack"
@@ -85,16 +86,16 @@ export function AdminModeration({
             <input type="checkbox" required /> Confirmo esta acción
           </label>
           <div>
-            <button disabled={busy}>
+            <Action variant={action === "REACTIVATE" ? "primary" : "destructive"} disabled={busy}>
               {busy ? "Guardando…" : `Confirmar: ${label}`}
-            </button>{" "}
-            <button
+            </Action>{" "}
+            <Action variant="text"
               type="button"
               disabled={busy}
               onClick={() => setOpen(false)}
             >
               Cancelar
-            </button>
+            </Action>
           </div>
         </form>
       )}

@@ -14,6 +14,137 @@ export function assertDevelopmentSeed(
       "Demo seed requires development/test and a local database.",
     );
 }
+export const homePaginationPlans = [
+  {
+    key: "sabores-chapinero",
+    name: "Sabores de Chapinero [DEMO]",
+    categoryId: "food",
+    area: "Chapinero",
+    priceCop: 79000,
+    cover: "cafe-mercados",
+    host: "ana",
+    stops: [[4.6465, -74.0625], [4.6492, -74.0611]],
+  },
+  {
+    key: "miradores-bogota",
+    name: "Miradores de Bogotá [DEMO]",
+    categoryId: "nature",
+    area: "Cerros Orientales",
+    priceCop: 68000,
+    cover: "candelaria",
+    host: "martin",
+    stops: [[4.6058, -74.063], [4.6078, -74.0615]],
+  },
+  {
+    key: "arte-san-felipe",
+    name: "Arte urbano en San Felipe [DEMO]",
+    categoryId: "art",
+    area: "San Felipe",
+    priceCop: 72000,
+    cover: "despues-seis",
+    host: "ana",
+    stops: [[4.6635, -74.0715], [4.666, -74.07]],
+  },
+  {
+    key: "cafe-usaquen",
+    name: "Café de especialidad en Usaquén [DEMO]",
+    categoryId: "coffee",
+    area: "Usaquén",
+    priceCop: 85000,
+    cover: "cafe-mercados",
+    host: "ana",
+    stops: [[4.6947, -74.0308], [4.6965, -74.0291]],
+  },
+  {
+    key: "cerros-caminata",
+    name: "Caminata por los cerros [DEMO]",
+    categoryId: "nature",
+    area: "Cerros Orientales",
+    priceCop: 65000,
+    cover: "candelaria",
+    host: "martin",
+    stops: [[4.646, -74.055], [4.6485, -74.0535]],
+  },
+  {
+    key: "mercados-cocina",
+    name: "Mercados y cocina local [DEMO]",
+    categoryId: "culture",
+    area: "La Candelaria",
+    priceCop: 76000,
+    cover: "birras",
+    host: "martin",
+    stops: [[4.5988, -74.0695], [4.5969, -74.0706]],
+  },
+] as const;
+
+export async function seedHomePagination(db: PrismaClient) {
+  assertDevelopmentSeed(process.env.NODE_ENV, process.env.DATABASE_URL!);
+  const providers = await db.providerProfile.findMany({
+    where: {
+      id: { in: ["dev-seed-provider-ana", "dev-seed-provider-martin"] },
+    },
+    select: { id: true },
+  });
+  if (providers.length !== 2)
+    throw new Error(
+      "Run the existing development demo seed before Home pagination fixtures.",
+    );
+  await db.$transaction(async (tx) => {
+    for (const plan of homePaginationPlans) {
+      const id = `dev-seed-home-20260923-${plan.key}`;
+      await tx.tour.upsert({
+        where: { id },
+        update: {},
+        create: {
+          id,
+          slug: id,
+          providerId: `dev-seed-provider-${plan.host}`,
+          categoryId: plan.categoryId,
+          city: "Bogotá",
+          citySlug: "bogota",
+          area: plan.area,
+          name: plan.name,
+          coverPhotoUrl: `/demo/plans/${plan.cover}-photo.webp`,
+          description: `Plan ficticio de desarrollo para comprobar el catálogo. Un recorrido en ${plan.area} con paradas breves y tiempo para conversar.`,
+          durationMinutes: 150,
+          priceCop: plan.priceCop,
+          minGuests: 1,
+          maxGuests: 8,
+          languages: ["es"],
+          includes: "Acompañamiento durante el recorrido.",
+          excludes: "Consumos y transporte.",
+          recommendations: "Lleva zapatos cómodos y agua.",
+          cancellationPolicy: "Plan ficticio de desarrollo. Sin cobros online.",
+          status: "PUBLISHED",
+          publishedAt: new Date("2026-09-22T12:00:00Z"),
+        },
+      });
+      for (const [position, name] of [
+        `Encuentro en ${plan.area}`,
+        `Recorrido por ${plan.area}`,
+      ].entries()) {
+        const [latitude, longitude] = plan.stops[position];
+        await tx.tourStop.upsert({
+          where: { tourId_position: { tourId: id, position } },
+          update: { latitude, longitude },
+          create: {
+            id: `${id}-stop-${position}`,
+            tourId: id,
+            position,
+            name,
+            description: "Parada ficticia para pruebas de desarrollo.",
+            durationMinutes: 45,
+            latitude,
+            longitude,
+          },
+        });
+      }
+    }
+  });
+  console.log(
+    "Home pagination demo ready: 6 published plans, 12 stops, no bookings or reviews.",
+  );
+}
 export async function seedDevelopment(db: PrismaClient) {
   assertDevelopmentSeed(process.env.NODE_ENV, process.env.DATABASE_URL!);
   const password = await hashPassword("MappindoDemo2026!");

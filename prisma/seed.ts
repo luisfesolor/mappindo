@@ -6,7 +6,10 @@ const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
 try {
-  if (process.env.MAPPINDO_SEED_DEMO === "1") {
+  if (
+    process.env.MAPPINDO_SEED_DEMO === "1" ||
+    process.env.MAPPINDO_SEED_HOME_PAGINATION === "1"
+  ) {
     const { assertDevelopmentSeed } = await import("./seed-development");
     assertDevelopmentSeed(process.env.NODE_ENV, process.env.DATABASE_URL);
   }
@@ -23,7 +26,10 @@ try {
       update: { name },
       create: { id, name },
     });
-  if (process.env.MAPPINDO_SEED_DEMO === "1") {
+  if (process.env.MAPPINDO_SEED_HOME_PAGINATION === "1") {
+    const { seedHomePagination } = await import("./seed-development");
+    await seedHomePagination(db);
+  } else if (process.env.MAPPINDO_SEED_DEMO === "1") {
     const { seedDevelopment } = await import("./seed-development");
     await seedDevelopment(db);
   }

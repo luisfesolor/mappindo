@@ -24,12 +24,14 @@ export async function BookingList({
           <ArrowLeft size={18} aria-hidden="true" />
           {received ? "Mis planes" : "Explorar planes"}
         </Link>
-        <h1>{received ? "Reservas recibidas" : "Mis reservas"}</h1>
-        <p>
-          {received
-            ? "Los viajeros que te acompañarán en tus próximas salidas."
-            : "Tus próximos planes, con todos los detalles a mano."}
-        </p>
+        <div>
+          <h1>{received ? "Reservas recibidas" : "Mis reservas"}</h1>
+          <p>
+            {received
+              ? "Los viajeros que te acompañarán en tus próximas salidas."
+              : "Tus próximos planes, con todos los detalles a mano."}
+          </p>
+        </div>
       </header>
       <nav className={styles.tabs} aria-label="Fechas de las reservas">
         <Link href={path} aria-current={!past ? "page" : undefined}>

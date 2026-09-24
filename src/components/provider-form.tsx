@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { Language } from "./languages";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -124,13 +125,13 @@ export function ProviderForm({
           ))}
         </div>
       </fieldset>
-      <button disabled={busy}>
+      <Action variant="primary" disabled={busy}>
         {busy
           ? "Guardando…"
           : initial
             ? "Guardar mi perfil"
             : "Crear mi perfil"}
-      </button>
+      </Action>
       <p role="status">{message}</p>
     </form>
   );

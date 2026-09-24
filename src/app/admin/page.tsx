@@ -663,7 +663,7 @@ export default async function Admin({
                   Ver plan
                 </Link>
                 <AdminActionMenu label={p.name} compact>
-                  {p.status === "PUBLISHED" && (
+                  {p.status === "PUBLISHED" && !p.moderationBlockedAt && (
                     <Link
                       href={`/experiences/${p.citySlug}/${p.slug}`}
                       target="_blank"
@@ -679,10 +679,10 @@ export default async function Admin({
                     <UserRound size={15} aria-hidden="true" />
                     Ver creador
                   </Link>
-                  {p.status === "PUBLISHED" && (
+                  {p.status === "PUBLISHED" && !p.moderationBlockedAt && (
                     <AdminPlanModeration id={p.id} action="PAUSE" />
                   )}
-                  {p.status === "PAUSED" && (
+                  {p.moderationBlockedAt && (
                     <AdminPlanModeration id={p.id} action="REPUBLISH" />
                   )}
                   <AdminDeletePlan id={p.id} name={p.name} />

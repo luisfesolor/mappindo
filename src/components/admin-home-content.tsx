@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -278,9 +279,9 @@ export function AdminHomeContent({
               : "Sin cambios pendientes"}
         </p>
         <div>
-          <button disabled={busy !== null}>
+          <Action variant="primary" disabled={busy !== null}>
             {busy === "copy" ? "Guardando…" : "Guardar textos"}
-          </button>
+          </Action>
         </div>
         {message("copy")}
       </form>
@@ -324,7 +325,7 @@ export function AdminHomeContent({
                 )}
               </div>
               <div className={styles.cmsActions}>
-                <button
+                <Action variant="text"
                   type="button"
                   aria-label={`Subir ${plan.name}`}
                   disabled={busy !== null || index === 0}
@@ -340,8 +341,8 @@ export function AdminHomeContent({
                   }}
                 >
                   <ArrowUp size={17} />
-                </button>
-                <button
+                </Action>
+                <Action variant="text"
                   type="button"
                   aria-label={`Bajar ${plan.name}`}
                   disabled={busy !== null || index === selected.length - 1}
@@ -357,8 +358,8 @@ export function AdminHomeContent({
                   }}
                 >
                   <ArrowDown size={17} />
-                </button>
-                <button
+                </Action>
+                <Action variant="secondary"
                   type="button"
                   disabled={busy !== null}
                   onClick={() => {
@@ -367,8 +368,8 @@ export function AdminHomeContent({
                   }}
                 >
                   Reemplazar
-                </button>
-                <button
+                </Action>
+                <Action variant="text"
                   type="button"
                   aria-label={`Quitar ${plan.name}`}
                   disabled={busy !== null}
@@ -379,7 +380,7 @@ export function AdminHomeContent({
                   }}
                 >
                   <X size={17} />
-                </button>
+                </Action>
               </div>
             </li>
           ))}
@@ -434,18 +435,18 @@ export function AdminHomeContent({
               placeholder="Nombre o ciudad"
             />
           </label>
-          <button disabled={searching}>
+          <Action variant="primary" disabled={searching}>
             <Search size={17} />
             {searching ? "Buscando…" : "Buscar"}
-          </button>
+          </Action>
         </form>
         {searchError && <AdminAlert tone="critical">{searchError}</AdminAlert>}
         {replacing !== null && (
           <p>
             Elige un reemplazo para la posición {replacing + 1}.{" "}
-            <button type="button" onClick={() => setReplacing(null)}>
+            <Action variant="text" type="button" onClick={() => setReplacing(null)}>
               Cancelar reemplazo
-            </button>
+            </Action>
           </p>
         )}
         <ul
@@ -458,7 +459,7 @@ export function AdminHomeContent({
                 <strong>{plan.name}</strong>
                 <p>{plan.city}</p>
               </div>
-              <button
+              <Action variant="secondary"
                 type="button"
                 disabled={
                   busy !== null ||
@@ -480,7 +481,7 @@ export function AdminHomeContent({
                   : replacing !== null
                     ? "Usar reemplazo"
                     : "Añadir"}
-              </button>
+              </Action>
             </li>
           ))}
         </ul>
@@ -492,13 +493,13 @@ export function AdminHomeContent({
           plan.
         </small>
         <div>
-          <button
+          <Action variant="primary"
             type="button"
             disabled={busy !== null}
             onClick={() => void save("featured")}
           >
             {busy === "featured" ? "Guardando…" : "Guardar destacados"}
-          </button>
+          </Action>
         </div>
         <p role="status">
           {busy === "featured"

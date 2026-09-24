@@ -1,3 +1,5 @@
+import { avatarIds } from "@/modules/auth/avatars";
+import { Action } from "@/components/action";
 import { CreatePlanCTA } from "@/components/create-plan-cta";
 import { hasUploadedProfilePhoto } from "@/modules/auth/profile-photo";
 import { CoverPicker } from "@/components/cover-picker";
@@ -8,7 +10,6 @@ import {
   CalendarDays,
   ArrowRight,
   ImageIcon,
-  Pencil,
   ShieldCheck,
   Route,
 } from "lucide-react";
@@ -54,7 +55,7 @@ export default async function Provider({
     );
   const steps = [
     {
-      done: hasUploadedProfilePhoto(user),
+      done: hasUploadedProfilePhoto(user) || (user.avatarMode === "PRESET" && avatarIds.some(id => id === user.avatarPresetId)),
       label: "Agregar foto",
       href: "#profile-avatar",
     },
@@ -170,7 +171,7 @@ export default async function Provider({
             selected={user.avatarPresetId}
             mode={user.avatarMode}
             photoUrl={
-              user.photoKey ? publicImage(user.photoKey) : (user.image ?? "")
+              user.photoKey ? publicImage(user.photoKey) : ""
             }
           />
         </ProfileMediaDialog>
@@ -188,11 +189,6 @@ export default async function Provider({
     >
       <nav className="profile-nav" aria-label="Secciones de tu perfil">
         <div className="profile-nav-group">
-          <a href={editing ? "#profile" : "/provider?edit=1#profile"}>
-            <Pencil size={18} aria-hidden="true" />
-            Editar perfil
-          </a>
-          <span className="profile-nav-divider" aria-hidden="true" />
           <a href={editing ? "#verification" : "/provider?edit=1#verification"}>
             <ShieldCheck size={18} aria-hidden="true" />
             Verificación
@@ -233,9 +229,9 @@ export default async function Provider({
               ))}
             </ul>
             {pending ? (
-              <Link className="button" href={pending.href}>
+              <Action href={pending.href}>
                 {pending.label}
-              </Link>
+              </Action>
             ) : (
               <Link className="text-action" href={`/hosts/${p.id}`}>
                 Ver perfil público <ArrowRight size={18} aria-hidden="true" />

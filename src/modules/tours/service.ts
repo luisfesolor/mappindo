@@ -91,15 +91,29 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED") {
   await limitActor(user.id, "tour-write", 20);
   return db().$transaction(
     async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Tour" WHERE id = ${id} FOR UPDATE`;
       const tour = await tx.tour.findFirst({
         where: { id, providerId: user.provider?.id ?? "" },
         include: {
           images: true,
           stops: { orderBy: { position: "asc" } },
-          provider: { include: { verifications: true } },
+          provider: {
+            include: {
+              verifications: true,
+              user: { select: { suspendedAt: true, roles: { select: { role: true } } } },
+            },
+          },
         },
       });
       if (!tour) throw new DomainError("Plan no encontrado.", 404);
+      if (
+        status === "PUBLISHED" &&
+        (tour.provider.user.suspendedAt ||
+          !tour.provider.user.roles.some((role) => role.role === "PROVIDER"))
+      )
+        throw new DomainError("Tu acceso de creador requiere revisión administrativa.", 403);
+      if (status === "PUBLISHED" && tour.moderationBlockedAt)
+        throw new DomainError("Este plan requiere revisión administrativa antes de publicar.", 403);
       if (status === "PAUSED" && tour.status !== "PUBLISHED")
         throw new DomainError("Solo puedes retirar un plan publicado.", 409);
       if (status === "PUBLISHED") {

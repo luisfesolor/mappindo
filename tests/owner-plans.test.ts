@@ -10,12 +10,14 @@ const m = vi.hoisted(() => ({
   uploads: vi.fn(),
   remove: vi.fn(),
   transaction: vi.fn(),
+  lock: vi.fn(),
   list: vi.fn(),
+  count: vi.fn(),
 }));
 vi.mock("@/modules/auth/authorization", () => ({ providerActor: m.actor }));
 vi.mock("@/lib/rate-limit", () => ({ limitActor: vi.fn() }));
 vi.mock("@/lib/db", () => ({
-  db: () => ({ $transaction: m.transaction, tour: { findMany: m.list } }),
+  db: () => ({ $transaction: m.transaction, tour: { findMany: m.list, count: m.count } }),
 }));
 import { DELETE, PATCH } from "@/app/api/tours/[id]/route";
 import { discover } from "@/modules/tours/discovery";
@@ -41,10 +43,12 @@ beforeEach(() => {
     publishedAt: new Date(),
   });
   m.bookings.mockResolvedValue(0);
+  m.lock.mockResolvedValue([]);
   m.reserved.mockResolvedValue(0);
   m.update.mockImplementation(async ({ data }) => ({ id: "plan", ...data }));
   m.transaction.mockImplementation(async (cb) =>
     cb({
+      $queryRaw: m.lock,
       tour: { findFirst: m.find, update: m.update, delete: m.remove },
       booking: { count: m.bookings },
       tourDeparture: { count: m.reserved, deleteMany: m.departures },
@@ -121,7 +125,9 @@ it("cannot withdraw a draft", async () => {
 });
 it("discovery excludes withdrawn plans in both query stages", async () => {
   m.list.mockResolvedValue([]);
+  m.count.mockResolvedValue(0);
   expect((await discover({})).tours).toEqual([]);
+  expect(m.count.mock.calls[0][0].where.status).toBe("PUBLISHED");
   expect(m.list).toHaveBeenCalledTimes(2);
   for (const [args] of m.list.mock.calls)
     expect(args.where.status).toBe("PUBLISHED");

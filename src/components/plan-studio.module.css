@@ -176,13 +176,24 @@
   background: #faf4e9;
   color: #6b552d;
 }
+.titleMeta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 44px;
+}
+.draftContext {
+  color: var(--muted);
+  font-size: 13px;
+}
 .planManagement {
-  margin-top: 8px;
+  margin: 0;
 }
 .planManagement button {
   min-height: 44px;
-  padding: 6px 10px;
-  font-size: 12px;
+  padding: 6px 0;
+  font-size: 13px;
 }
 .grid {
   display: grid;
@@ -948,8 +959,8 @@
   scroll-margin-block: 24px;
 }
 .studio :global(.wizard-stops > li[data-active="true"]) {
-  border-color: var(--action);
-  box-shadow: inset 3px 0 var(--action);
+  border-color: var(--cyan-border);
+  box-shadow: var(--shadow-card);
 }
 .studio :global(.wizard-stops [data-locate]) {
   font-size: 13px;
@@ -1124,12 +1135,10 @@
 }
 .studio :global(.wizard-stops > li:first-child) {
   background: var(--card-wash);
-  border-top: 3px solid var(--action);
+  border-top: 1px solid var(--border);
 }
 .studio :global(.wizard-stops > li[data-active="true"]) {
-  box-shadow:
-    inset 3px 0 var(--action),
-    var(--shadow-card);
+  box-shadow: var(--shadow-card);
 }
 .studio :global(.wizard-stops fieldset) {
   display: grid;
@@ -1246,7 +1255,7 @@
   background: linear-gradient(90deg, var(--primary-end), var(--primary-start));
 }
 .context {
-  border-top-color: var(--primary-end);
+  border-top-color: var(--border);
 }
 .preview > :global(.photo) {
   margin: 12px 12px 0;
@@ -1264,4 +1273,15 @@
     font-size: 9px;
     letter-spacing: 0.5px;
   }
+}
+/* The title and its status belong to the content, outside the brand header. */
+.title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.title > .backToPlans { flex-basis: 100%; }
+.title .planManagement { margin: 0; }
+.context summary { display: flex; align-items: center; gap: 8px; list-style: none; }
+.context summary::-webkit-details-marker { display: none; }
+.context details:not([open]) > summary svg { transform: rotate(-90deg); }
+@media (max-width: 640px) {
+  .title h1 { flex-basis: 100%; }
+  .titleMeta { flex: 0 1 auto; }
 }

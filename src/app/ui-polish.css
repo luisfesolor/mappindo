@@ -1,12 +1,31 @@
 /* Public MVP system: shared controls, editorial rhythm and trust cards. */
 :root {
   --site-logo-width: 180px;
+  --glass-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.035' filter='url(%23grain)'/%3E%3C/svg%3E");
+  --glass-surface:
+    var(--glass-grain),
+    radial-gradient(ellipse at 5% 0%, rgb(255 255 255 / 65%), transparent 62%),
+    linear-gradient(
+      145deg,
+      rgb(255 255 255 / 88%),
+      rgb(244 253 255 / 77%) 48%,
+      rgb(222 247 250 / 82%)
+    );
+  --glass-border: rgb(255 255 255 / 88%);
+  --glass-shadow:
+    inset 0 1px 4px rgb(255 255 255 / 90%), 0 8px 20px rgb(24 74 85 / 7%),
+    0 24px 64px rgb(24 74 85 / 12%);
+  --glass-filter: blur(20px) saturate(125%);
+  --glass-backdrop: rgb(28 42 49 / 22%);
+  --glass-backdrop-filter: blur(14px) saturate(90%);
 }
 .site-header .brand-link img {
   width: var(--site-logo-width);
 }
 .button.secondary,
 button.secondary {
+  background: white;
+  box-shadow: none;
   border-color: var(--border);
   color: var(--action);
 }
@@ -41,6 +60,68 @@ button > svg,
   width: var(--control-height);
   padding: 10px;
 }
+button.text-action,
+a.text-action {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--cyan-strong);
+  padding: 8px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+button.text-action:hover,
+a.text-action:hover {
+  background: transparent;
+  color: var(--cyan-deep);
+}
+button.tab-action {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  box-shadow: none;
+}
+button.tab-action:hover,
+button.tab-action[aria-pressed="true"] {
+  background: var(--cyan-soft);
+  border-color: var(--cyan-border);
+}
+.image-action::before,
+.image-action::after {
+  content: none;
+}
+.image-action:hover,
+.image-action:active:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+}
+.account-panel,
+.polish-dialog,
+.owner-plan-menu > div {
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.owner-plan-menu > div {
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  :root {
+    --glass-surface: #f9feff;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-surface: #fff;
+    --glass-filter: none;
+    --glass-backdrop: rgb(28 42 49 / 34%);
+    --glass-backdrop-filter: none;
+  }
+}
 .button.destructive,
 button.destructive {
   background: #fbeae7;
@@ -62,9 +143,9 @@ button.destructive:active:not(:disabled) {
 dialog::backdrop,
 .account-panel[open]::backdrop,
 .polish-dialog::backdrop {
-  background: rgb(20 43 41 / 32%);
-  -webkit-backdrop-filter: blur(6px) saturate(110%);
-  backdrop-filter: blur(6px) saturate(110%);
+  background: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  backdrop-filter: var(--glass-backdrop-filter);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -172,7 +253,7 @@ body:has(dialog[open]) {
   box-shadow: var(--shadow-card);
 }
 .profile-summary.next-steps {
-  border-top: 3px solid var(--action);
+  border-top: 1px solid var(--action);
   padding: 24px;
 }
 .profile-summary.next-steps progress {
@@ -230,24 +311,39 @@ body:has(dialog[open]) {
   align-self: start;
   justify-self: start;
 }
-.account-navigation > .button,
-.account-navigation .account-exit > button {
+.account-panel .account-navigation > .button,
+.account-panel .account-navigation .account-exit > button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--brand-ink);
+  height: auto;
   min-height: 56px;
   gap: 14px;
   font-size: 15px;
   line-height: 1.4;
   padding-block: 16px;
 }
-.account-navigation > .button[aria-current="page"] {
-  background: var(--cyan-soft);
+.account-panel .account-navigation > .button[aria-current="page"] {
+  background: var(--selected-wash);
   color: var(--cyan-strong);
   box-shadow: none;
+}
+.account-panel .account-navigation > .button[aria-current="page"] svg {
+  color: currentColor;
+}
+@media (hover: hover) {
+  .account-panel .account-navigation > .button:not([aria-current="page"]):hover,
+  .account-panel .account-navigation .account-exit > button:hover {
+    background: var(--cyan-soft);
+    color: var(--cyan-strong);
+    box-shadow: none;
+  }
 }
 .account-navigation > .button:focus-visible,
 .account-navigation .account-exit > button:focus-visible {
   outline: 2px solid var(--cyan-focus);
   outline-offset: 3px;
-  box-shadow: none;
 }
 .account-navigation svg {
   width: 19px;
@@ -326,51 +422,56 @@ body:has(dialog[open]) {
   }
 }
 
+:is(button, a).primary-action::before,
+:is(button, a).primary-action::after {
+  content: none;
+}
+
 /* One filled action family; local outline/icon controls retain their own surface. */
 :is(button, a).primary-action,
-button:not([class]):not([data-tone]),
-a.button:not(.secondary):not(.ghost):not(.destructive),
 .save-plan-prominent .save-primary {
   background: var(--button-fill);
   color: var(--button-ink);
-  border-color: var(--button-border);
+  border-radius: var(--radius-card);
+  border: 0;
   box-shadow: var(--button-shadow);
   background-size: 160% 100%;
+  background-repeat: no-repeat;
   background-position: 0% 50%;
   transition:
-    background-position 550ms var(--ease-standard),
+    background-position 750ms var(--ease-standard),
     box-shadow 350ms var(--ease-standard),
     filter 200ms var(--ease-standard);
 }
 :is(button, a).primary-action:hover:not(:disabled),
-button:not([class]):not([data-tone]):hover:not(:disabled),
-a.button:not(.secondary):not(.ghost):not(.destructive):hover:not(:disabled),
 .save-plan-prominent .save-primary:hover:not(:disabled) {
   background: var(--button-fill-hover);
   color: var(--button-ink);
   box-shadow: var(--button-shadow-hover);
   background-size: 160% 100%;
+  background-repeat: no-repeat;
   background-position: 100% 50%;
 }
 :is(button, a).primary-action:active:not(:disabled),
-button:not([class]):not([data-tone]):active:not(:disabled),
-a.button:not(.secondary):not(.ghost):not(.destructive):active:not(:disabled),
 .save-plan-prominent .save-primary:active:not(:disabled) {
   background: var(--button-fill-pressed);
   background-size: 160% 100%;
+  background-repeat: no-repeat;
   background-position: 70% 50%;
   box-shadow: none;
   filter: brightness(0.97);
 }
 :is(button, a).primary-action:focus-visible,
-button:not([class]):not([data-tone]):focus-visible,
-a.button:not(.secondary):not(.ghost):not(.destructive):focus-visible,
 .save-plan-prominent .save-primary:focus-visible {
   outline: 2px solid var(--cyan-focus);
-  outline-offset: 3px;
+  outline-offset: 4px;
+  box-shadow: var(--button-shadow-hover);
+  background-position: 100% 50%;
 }
 :is(button, a).primary-action:disabled,
-button:not([class]):disabled {
+:is(button, a).secondary:disabled,
+:is(button, a).text-action:disabled,
+:is(button, a).destructive:disabled {
   background: var(--neutral-surface);
   color: var(--neutral-text);
   border-color: var(--neutral-border);
@@ -378,6 +479,11 @@ button:not([class]):disabled {
   opacity: 1;
   transform: none;
   cursor: not-allowed;
+}
+:is(button, a).text-action:disabled {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 .category-chips a.selected {
   background: var(--selected-wash);
@@ -392,8 +498,9 @@ button:not([class]):disabled {
   :is(button, a).primary-action,
   .create-plan-cta,
   .discovery-search > button,
-  button:not([class]),
-  a.button:not(.secondary),
+  .button.secondary,
+  .button.text-action,
+  .button.destructive,
   .save-plan-prominent .save-primary {
     transition: none;
     transform: none !important;
@@ -404,6 +511,15 @@ button:not([class]):disabled {
 
 :focus-visible {
   outline-color: var(--focus-brand);
+}
+:is(button, a.button, summary):focus-visible {
+  outline-width: 2px;
+  outline-offset: 3px;
+}
+:root[data-input-modality="pointer"]
+  :is(button, a.button, summary):focus-visible,
+:is(button, a.button, summary):focus:not(:focus-visible) {
+  outline: none;
 }
 .host-search-input .search-suggestions li {
   display: flex;
@@ -470,25 +586,9 @@ button:not([class]):disabled {
   align-items: center;
   gap: 10px;
 }
-@media (min-width: 761px) {
+@media (min-width: 761px) and (max-width: 1050px) {
   .public-host .host-plans-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 36px 56px;
-  }
-  .public-host .host-plans-grid > :nth-child(2n + 1):not(:last-child) {
-    position: relative;
-  }
-  .public-host .host-plans-grid > :nth-child(2n + 1):not(:last-child)::after {
-    content: "";
-    position: absolute;
-    right: -28px;
-    top: 0;
-    bottom: 0;
-    border-right: var(--narrative-divider);
-    pointer-events: none;
-  }
-  .public-host .host-plans-grid .tour-card {
-    max-width: none;
   }
 }
 
@@ -589,19 +689,28 @@ button:not([class]):disabled {
 }
 .public-host .profile-media-hit-avatar {
   border-radius: 50%;
-  bottom: 44px;
-  height: calc(100% - 44px);
 }
 .public-host .profile-media-hit:focus-visible {
   outline: 2px solid var(--brand-cyan);
   outline-offset: -4px;
 }
-.host-profile-avatar {
+.host-cover-media {
+  --host-cover-height: 280px;
   position: relative;
+}
+.host-profile-avatar {
+  --host-avatar-size: 132px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 12px;
+  row-gap: 8px;
   width: fit-content;
+  max-width: 100%;
 }
 .public-host .profile-media-trigger {
-  position: relative;
+  position: absolute;
   z-index: 3;
   display: flex;
   align-items: center;
@@ -609,22 +718,48 @@ button:not([class]):disabled {
   gap: 6px;
   min-height: 44px;
   padding: 4px 6px;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
   color: var(--ink);
   font-size: 12px;
   opacity: 1;
+  border-radius: var(--radius-control);
+  text-decoration: none;
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+.public-host .profile-media-avatar {
+  position: static;
+  align-self: flex-end;
+  padding-inline: 10px;
+}
+.public-host .profile-media-trigger:hover {
+  background: var(--glass-surface);
+  color: var(--cyan-strong);
 }
 .public-host .profile-media-cover {
-  position: absolute;
-  bottom: 8px;
-  right: 16px;
-  color: var(--ink);
-  background: #ffffffd9;
-  border-radius: 4px;
-  min-height: 44px;
+  top: calc(var(--host-cover-height) - 60px);
+  bottom: auto;
+  right: 5%;
   padding-inline: 8px;
+}
+.public-host .profile-media-hit-avatar {
+  inset: 0 auto auto 0;
+  width: var(--host-avatar-size);
+  height: var(--host-avatar-size);
+}
+.public-host .profile-media-hit-cover {
+  inset: 0 0 auto;
+  height: var(--host-cover-height);
+}
+@media (max-width: 700px) {
+  .host-cover-media {
+    --host-cover-height: 195px;
+  }
+  .host-profile-avatar {
+    --host-avatar-size: 104px;
+  }
 }
 .host-back,
 .host-city-stamp {
@@ -635,22 +770,48 @@ button:not([class]):disabled {
   max-height: calc(
     100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
   );
+  overflow-x: hidden;
   overflow-y: auto;
+  box-sizing: border-box;
   padding: 20px;
+}
+.profile-media-dialog .profile-media-picker,
+.profile-media-dialog .cover-picker-body,
+.profile-media-dialog .avatar-tabs,
+.profile-media-dialog :is(.avatar-grid, .cover-grid, .uploader) {
+  min-width: 0;
+  max-width: 100%;
+}
+.profile-media-dialog .avatar-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.profile-media-dialog .avatar-tabs > button {
+  min-width: 0;
 }
 .profile-media-dialog-avatar {
   width: min(500px, calc(100vw - 32px));
 }
 .profile-media-feedback:not(:empty) {
   display: block;
-  position: relative;
-  z-index: 3;
   width: fit-content;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--cyan-soft);
-  color: var(--ink);
+  margin-top: 8px;
+  color: var(--cyan-strong);
   font-size: 12px;
+  line-height: 1.5;
+}
+.host-profile-avatar > .profile-media-feedback {
+  display: block;
+  flex: 0 0 100%;
+  min-height: 18px;
+  margin-top: 0;
+}
+.host-cover-media > .profile-media-feedback {
+  display: block;
+  width: fit-content;
+  min-height: 18px;
+  margin: 8px 5% 0 auto;
+  text-align: right;
 }
 .profile-media-heading {
   display: flex;
@@ -676,16 +837,54 @@ button:not([class]):disabled {
   margin: 0 auto 12px;
 }
 .profile-media-dialog .avatar-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 8px;
+  max-height: none;
+  overflow: visible;
+  padding: 4px;
 }
 .profile-media-dialog .avatar-grid button {
-  padding: 4px;
+  padding: 6px;
+  min-width: 0;
+  position: relative;
+}
+.profile-media-dialog .avatar-grid .own-photo-option .photo {
+  width: min(100%, 108px);
+  aspect-ratio: 1/1;
+  border-radius: 50%;
+  overflow: hidden;
+  margin-inline: auto;
+}
+.profile-media-dialog .avatar-grid .own-photo-option .photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.profile-media-dialog .cover-grid .cover-option {
+  width: 100%;
   min-width: 0;
 }
+.profile-media-dialog .cover-grid button {
+  position: relative;
+}
+.media-selected-mark {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px;
+  width: 22px;
+  height: 22px;
+  background: var(--brand-cyan);
+  color: var(--brand-ink);
+  border-radius: 50%;
+}
 .profile-media-dialog .avatar-grid span {
-  font-size: 10px;
-  overflow-wrap: anywhere;
+  font-size: 11px;
+  overflow-wrap: normal;
   line-height: 1.3;
 }
 .profile-media-dialog .avatar-uploader .photo-dropzone {
@@ -732,9 +931,10 @@ button:not([class]):disabled {
   background: white;
 }
 .site-header[data-scrolled="true"] {
-  background: rgb(255 255 255 / 90%);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
 }
 @media (max-width: 760px) {
   .site-header {
@@ -822,4 +1022,200 @@ button:not([class]):disabled {
   .profile-identity-fields {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+/* Entrega 1B: shared media footer, without changing the approved materials. */
+.profile-media-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.profile-media-dialog .profile-media-actions {
+  justify-content: center;
+}
+.profile-media-asset-actions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  margin-top: 20px;
+}
+.profile-media-dialog-avatar {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.profile-media-dialog :is(.avatar-uploader, .cover-uploader) .avatar-photo-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.profile-media-dialog :is(.avatar-uploader, .cover-uploader) .avatar-photo-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  padding: 14px;
+  border-radius: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.profile-media-dialog-avatar .avatar-photo-choice .photo {
+  width: min(160px, 45vw);
+  aspect-ratio: 1/1;
+  height: auto;
+  border-radius: 50%;
+  flex: none;
+  overflow: hidden;
+}
+.profile-media-dialog-avatar .avatar-photo-choice .photo img {
+  border-radius: inherit;
+  object-fit: cover;
+}
+.profile-media-dialog-avatar .avatar-photo-choice > span {
+  font-size: 13px;
+}
+.profile-media-dialog-cover .avatar-photo-choice .photo {
+  width: 100%;
+  aspect-ratio: 16/9;
+  height: auto;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.profile-media-dialog :is(.avatar-uploader, .cover-uploader) .avatar-photo-choice .photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-media-dialog :is(.avatar-uploader, .cover-uploader) .avatar-photo-content > .secondary {
+  width: 100%;
+}
+.profile-media-dialog :is(.avatar-uploader, .cover-uploader) .avatar-photo-content > small {
+  text-align: center;
+}
+.crop-dialog .polish-dialog-actions {
+  margin-top: 24px;
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .crop-dialog .polish-dialog-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+  }
+  .crop-dialog .polish-dialog-actions > .primary-action {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 100%;
+  }
+  .profile-media-actions > .primary-action {
+    flex: 1 1 100%;
+  }
+  .profile-media-actions {
+    justify-content: center;
+  }
+}
+.catalog-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 32px;
+}
+.catalog-pagination :is(a, span) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: var(--radius-card);
+  text-decoration: none;
+}
+.catalog-pagination [aria-current="page"] {
+  background: var(--cyan-soft);
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+.catalog-pagination [aria-disabled="true"] {
+  color: var(--muted);
+}
+.catalog-pagination a:hover {
+  background: var(--cyan-soft);
+}
+#planes,
+#hosts-results,
+#traveler-reviews,
+#reservar,
+.public-host [id],
+.discovery-results {
+  scroll-margin-top: calc(var(--site-header-height, 120px) + 28px);
+}
+.results-heading {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.results-heading > div {
+  text-align: left;
+}
+@media (max-width: 760px) {
+  .owner-profile-controls > .button.secondary {
+    width: fit-content;
+    min-height: 44px;
+    padding-inline: 16px;
+    flex: 0 0 auto;
+  }
+}
+@media (hover: none) {
+  .site-header nav a:not([aria-current="page"]):hover {
+    color: var(--brand-ink);
+  }
+  .site-header nav a:not([aria-current="page"]):hover::after {
+    background: transparent;
+  }
+}
+/* Presentation only: owner controls and metadata. */
+.owner-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.owner-plan-actions > .button {
+  flex: 0 1 auto;
+}
+.owner-plan-actions .owner-plan-menu {
+  margin-left: auto;
+}
+.language-flag {
+  width: var(--metadata-flag-size, 21px);
+  height: var(--metadata-flag-size, 21px);
+}
+.language-flag img {
+  width: 100%;
+  height: 100%;
+}
+.profile-language-choices {
+  --metadata-flag-size: 24px;
+}
+.plan-summary {
+  background: var(--card-wash);
+  border-top: 1px solid var(--action);
+}
+.departures-page input[type="datetime-local"] {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.departures-page input[type="datetime-local"]::-webkit-date-and-time-value {
+  text-align: left;
 }

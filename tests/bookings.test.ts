@@ -20,9 +20,18 @@ const departure = () => ({
   reservedSeats: 0,
   tour: {
     status: "PUBLISHED",
+    moderationBlockedAt: null,
     minGuests: 2,
     maxGuests: 6,
-    provider: { userId: "owner", user: { suspendedAt: null } },
+    provider: {
+      userId: "owner",
+      type: "PROFESSIONAL_GUIDE",
+      verifications: [
+        { kind: "IDENTITY", status: "APPROVED" },
+        { kind: "PROFESSIONAL", status: "APPROVED" },
+      ],
+      user: { suspendedAt: null, roles: [{ role: "PROVIDER" }] },
+    },
   },
 });
 describe("bookable plan validation", () => {
@@ -38,6 +47,26 @@ describe("bookable plan validation", () => {
   it.each(["DRAFT", "PAUSED"])("rejects %s plan", (status) => {
     const d = departure();
     d.tour.status = status;
+    expect(() => validateReservation(d, "traveler", 2)).toThrow();
+  });
+  it.each(["IDENTITY", "PROFESSIONAL"] as const)(
+    "rejects a published plan after %s approval is withdrawn",
+    (kind) => {
+      const d = departure();
+      d.tour.provider.verifications.find((v) => v.kind === kind)!.status =
+        "REJECTED";
+      expect(() => validateReservation(d, "traveler", 2)).toThrow();
+    },
+  );
+  it("does not require professional approval from an eligible local host", () => {
+    const d = departure();
+    d.tour.provider.type = "LOCAL_HOST";
+    d.tour.provider.verifications[1].status = "REJECTED";
+    expect(() => validateReservation(d, "traveler", 2)).not.toThrow();
+  });
+  it("rejects a published plan after its provider role is withdrawn", () => {
+    const d = departure();
+    d.tour.provider.user.roles = [];
     expect(() => validateReservation(d, "traveler", 2)).toThrow();
   });
   it("rejects past departures", () =>

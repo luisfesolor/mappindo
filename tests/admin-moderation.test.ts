@@ -39,8 +39,12 @@ afterEach(() => vi.unstubAllEnvs());
 it("withdraws only a published plan and audits without deleting data", async () => {
   await moderate("admin", "plans", "target", { action: "PAUSE", reason });
   expect(m.tour).toHaveBeenCalledExactlyOnceWith({
-    where: { id: "target", status: "PUBLISHED" },
-    data: { status: "PAUSED", version: { increment: 1 } },
+    where: { id: "target", status: "PUBLISHED", moderationBlockedAt: null },
+    data: {
+      status: "PAUSED",
+      moderationBlockedAt: expect.any(Date),
+      version: { increment: 1 },
+    },
   });
   expect(m.audit).toHaveBeenCalledWith({
     data: {
@@ -141,7 +145,7 @@ it("does not permit a user action against a plan", async () => {
   ).toBe(400);
   expect(m.transaction).not.toHaveBeenCalled();
 });
-it("republishes only a paused plan and audits without altering its content", async () => {
+it("unblocks only a moderated plan without publishing it", async () => {
   expect(
     (
       await plan(
@@ -151,13 +155,13 @@ it("republishes only a paused plan and audits without altering its content", asy
     ).status,
   ).toBe(200);
   expect(m.tour).toHaveBeenCalledExactlyOnceWith({
-    where: { id: "target", status: "PAUSED" },
-    data: { status: "PUBLISHED" },
+    where: { id: "target", moderationBlockedAt: { not: null } },
+    data: { moderationBlockedAt: null },
   });
   expect(m.audit).toHaveBeenCalledExactlyOnceWith({
     data: {
       actorId: "admin",
-      action: "PLAN_REPUBLISHED",
+      action: "PLAN_UNBLOCKED",
       targetId: "target",
       note: "Republicación confirmada",
     },

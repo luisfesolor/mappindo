@@ -3,6 +3,7 @@ import { admin } from "@/modules/auth/authorization";
 import { db } from "@/lib/db";
 import { failure, jsonInput, mutationOrigin } from "@/lib/http";
 import { DomainError } from "@/lib/errors";
+import { requiresVerification } from "@/modules/tours/policy";
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
@@ -65,7 +66,10 @@ export async function POST(
             reviewedAt: new Date(),
           },
         });
-        if (status === "REJECTED" && verification.kind === "IDENTITY")
+        if (
+          status === "REJECTED" &&
+          requiresVerification(verification.provider.type, verification.kind)
+        )
           await tx.tour.updateMany({
             where: { providerId: verification.providerId, status: "PUBLISHED" },
             data: { status: "PAUSED" },

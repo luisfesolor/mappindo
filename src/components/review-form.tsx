@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "lucide-react";
+import { Action } from "./action";
 import { REVIEW_MIN, REVIEW_MAX, reviewInput } from "@/modules/reviews/domain";
 import styles from "./reviews.module.css";
 export function ReviewForm({ bookingId }: { bookingId: string }) {
@@ -92,7 +93,7 @@ export function ReviewForm({ bookingId }: { bookingId: string }) {
       </small>
       {error && <p role="alert">{error}</p>}
       <div>
-        <button disabled={busy}>{busy ? "Enviando…" : "Enviar reseña"}</button>
+        <Action disabled={busy}>{busy ? "Enviando…" : "Enviar reseña"}</Action>
       </div>
     </form>
   );

@@ -36,7 +36,7 @@ export default async function Saved() {
         ) : (
           <div className="empty">
             <p>Aún no tienes planes guardados disponibles.</p>
-            <Link href="/">
+            <Link href="/#planes">
               Descubrir planes <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
@@ -44,7 +44,7 @@ export default async function Saved() {
         <aside className="saved-continuation">
           <h2>Todavía queda ciudad.</h2>
           <p>Descubre más planes creados por quienes conocen la ciudad.</p>
-          <Link href="/">
+          <Link href="/#planes">
             Seguir explorando planes <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </aside>

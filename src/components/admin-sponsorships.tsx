@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -224,7 +225,7 @@ export function AdminSponsorships({
           Una reserva por ubicación y periodo. Las campañas activas o
           programadas solo aparecen dentro de su vigencia y con la marca activa.
         </p>
-        <button
+        <Action variant="primary"
           type="button"
           disabled={disabled}
           onClick={() => {
@@ -235,7 +236,7 @@ export function AdminSponsorships({
           }}
         >
           Crear campaña
-        </button>
+        </Action>
         {!data.campaigns.length && (
           <p>
             Aún no hay campañas. Crea una marca y prepara su primera campaña.
@@ -284,12 +285,12 @@ export function AdminSponsorships({
                 >
                   Pausar
                 </button>
-                <button
+                <Action variant="destructive"
                   disabled={disabled || c.status === "ENDED"}
                   onClick={() => void setCampaignStatus(c.id, "ENDED")}
                 >
                   Finalizar
-                </button>
+                </Action>
               </div>
             </li>
           ))}
@@ -405,9 +406,9 @@ export function AdminSponsorships({
               setSponsor({ ...sponsor, logoAssetId: a.id, logoUrl: a.url })
             }
           />
-          <button disabled={disabled || !sponsor.logoAssetId}>
+          <Action variant="primary" disabled={disabled || !sponsor.logoAssetId}>
             {busy ? "Guardando…" : "Guardar marca"}
-          </button>
+          </Action>
         </form>
       </details>
       {editing && (
@@ -520,8 +521,9 @@ export function AdminSponsorships({
           </fieldset>
           <h3>Ubicaciones y creativos</h3>
           <p>
-            Los laterales se muestran desde 1840 px. En pantallas pequeñas solo
-            se usa el banner móvil y la franja, si están configurados.
+            Los laterales se muestran desde 1600 px de ancho y 600 px de alto.
+            En pantallas pequeñas solo se usa el banner móvil y la franja, si
+            están configurados.
           </p>
           {placements.map((placement) => {
             const a = campaign.creatives.find((a) => a.placement === placement);
@@ -586,7 +588,7 @@ export function AdminSponsorships({
                       }
                     />
                     {placement === "HOME_SPONSOR_STRIP" && (
-                      <button
+                      <Action variant="secondary"
                         type="button"
                         disabled={disabled || !campaign.sponsorId}
                         onClick={() => {
@@ -602,7 +604,7 @@ export function AdminSponsorships({
                         }}
                       >
                         Usar logo de la marca
-                      </button>
+                      </Action>
                     )}
                   </>
                 )}
@@ -623,7 +625,7 @@ export function AdminSponsorships({
                 maxLength={100}
               />
             </label>
-            <button
+            <Action variant="primary"
               type="button"
               disabled={searching || disabled}
               onClick={async () => {
@@ -651,7 +653,7 @@ export function AdminSponsorships({
               }}
             >
               {searching ? "Buscando…" : "Buscar"}
-            </button>
+            </Action>
           </div>
           <div className={styles.planChoices}>
             {plans.map((p) => (
@@ -679,11 +681,11 @@ export function AdminSponsorships({
                 ? "Cambios sin guardar"
                 : "Sin cambios pendientes"}
           </p>
-          <button
+          <Action variant="primary"
             disabled={disabled || campaign.creatives.some((a) => !a.assetId)}
           >
             {busy ? "Guardando…" : "Guardar campaña"}
-          </button>
+          </Action>
         </form>
       )}
       {error && <AdminAlert tone="critical">{error}</AdminAlert>}

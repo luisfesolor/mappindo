@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminAlert } from "./admin-alert";
@@ -301,21 +302,21 @@ export function AdminUserState({
             </label>
             {error && <AdminAlert tone="critical">{error}</AdminAlert>}
             <div className={styles.row}>
-              <button
+              <Action variant="text"
                 type="button"
                 disabled={busy}
                 onClick={() => dialog.current?.close()}
               >
                 Cancelar
-              </button>
-              <button
+              </Action>
+              <Action
                 disabled={busy}
-                data-tone={change.critical ? "critical" : undefined}
+                variant={change.critical ? "destructive" : "primary"}
               >
                 {busy
                   ? "Guardando…"
                   : change.confirmLabel || "Confirmar cambio"}
-              </button>
+              </Action>
             </div>
           </form>
         )}

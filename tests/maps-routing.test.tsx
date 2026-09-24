@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("server-only", () => ({}));
 const limit = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/rate-limit", () => ({ limitActor: limit }));
+vi.mock("@/lib/rate-limit", () => ({ limitPublicRequest: limit }));
 import { calculateWalkingRoute, normalizeRoute } from "@/modules/maps/routing";
 import {
   routeInput,
@@ -178,7 +178,7 @@ it("API normalizes output and enforces its public budget", async () => {
   const result = await POST(request({ coordinates }));
   expect(result.status).toBe(200);
   expect(await result.json()).toEqual(normalizeRoute(raw, 3));
-  expect(limit).toHaveBeenCalledWith("public", "maps-route", 30);
+  expect(limit).toHaveBeenCalledWith(expect.any(Request), "maps-route", 10, 30);
   limit.mockRejectedValue(new DomainError("Espera un minuto", 429));
   expect((await POST(request({ coordinates }))).status).toBe(429);
 });

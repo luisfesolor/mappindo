@@ -13,6 +13,14 @@ import {
 } from "@/modules/maps/maptiler";
 import { GET } from "@/app/api/maps/search/route";
 const city = cityContext("Medellín")!;
+it.each([
+  ["Calle 64 # 4a-85", "Calle 64 # 4a-85"],
+  ["Calle 64 4a - 85", "Calle 64 # 4a-85"],
+  ["Calle 64 Bis Sur 4a – 85", "Calle 64 Bis Sur # 4a-85"],
+  ["Carrera 7a Norte # 12b — 30", "Carrera 7a Norte # 12b-30"],
+])("preserves letters and qualifiers: %s", (input, expected) => {
+  expect(normalizeAddressQuery(input)).toBe(expected);
+});
 const poi = {
   id: "one",
   text: "Plaza Botero",
@@ -316,7 +324,7 @@ describe("Colombian addresses", () => {
       bogota,
       "Calle 107 # 51-14",
     );
-    expect(places).toHaveLength(5);
+    expect(places).toHaveLength(2);
     expect(places[0].kind).toBe("address");
     expect(places[1]).toMatchObject({ name: "Calle 107", kind: "road" });
     expect(
@@ -353,6 +361,42 @@ describe("Colombian addresses", () => {
     expect(JSON.stringify(results)).not.toContain(
       process.env.MAPTILER_GEOCODING_KEY,
     );
+  });
+  it("does not fill a specific address search with unrelated provider results", () => {
+    const features = [
+      "64",
+      "Plus 64",
+      "TransMilenio",
+      "Calle 4A Bis",
+      "Calle 640",
+    ].map((text, i) => ({
+      id: String(i),
+      text,
+      place_name: text + ", Bogotá, Colombia",
+      place_type: [i < 2 ? "poi" : "road"],
+      center: [-74.06, 4.65],
+    }));
+    expect(normalizePlaces({ features }, bogota, "Calle 64 # 4a-85")).toEqual(
+      [],
+    );
+    expect(
+      normalizePlaces(
+        {
+          features: [
+            ...features,
+            {
+              id: "useful",
+              text: "Calle 64",
+              place_name: "Calle 64, Bogotá, Colombia",
+              place_type: ["road"],
+              center: [-74.06, 4.65],
+            },
+          ],
+        },
+        bogota,
+        "Calle 64 # 4a-85",
+      ),
+    ).toMatchObject([{ name: "Calle 64", kind: "road" }]);
   });
   it("falls back once when exact address is absent and leaves street labeled honestly", async () => {
     const road = {

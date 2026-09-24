@@ -1,4 +1,5 @@
 import { StaffBadge } from "@/components/staff-badge";
+import { Action } from "@/components/action";
 import { Photo } from "@/components/photo";
 import { CoverPicker } from "@/components/cover-picker";
 import { profileCover } from "@/modules/tours/presentation";
@@ -60,7 +61,7 @@ export default async function Profile({
               selected={user.avatarPresetId}
               mode={user.avatarMode}
               photoUrl={
-                user.photoKey ? publicImage(user.photoKey) : (user.image ?? "")
+                user.photoKey ? publicImage(user.photoKey) : ""
               }
             />
           </div>
@@ -69,9 +70,9 @@ export default async function Profile({
       <p>
         Si quieres crear planes, completa tu perfil de guía o anfitrión local.
       </p>
-      <Link className="button" href="/become-provider">
+      <Action href="/become-provider">
         Crear mi perfil de guía o anfitrión
-      </Link>
+      </Action>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { DomainError } from "./errors";
+import { publicConsumerKey } from "./client-identity";
 export async function limitActor(
   userId: string,
   operation: string,
@@ -21,4 +22,15 @@ export async function limitActor(
       "Has realizado varias solicitudes. Espera un minuto e inténtalo de nuevo.",
       429,
     );
+}
+
+export async function limitPublicRequest(
+  request: Request,
+  operation: string,
+  perConsumer: number,
+  global: number,
+) {
+  // Rejected requests must not drain the shared budget for other visitors.
+  await limitActor(publicConsumerKey(request.headers), `${operation}-consumer`, perConsumer);
+  await limitActor("public", operation, global);
 }

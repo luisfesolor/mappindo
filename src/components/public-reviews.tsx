@@ -2,10 +2,15 @@ import type { publicPlanReviews } from "@/modules/reviews/queries";
 import { ProviderAvatar } from "./provider-avatar";
 import { publicImage } from "@/modules/storage/s3";
 import styles from "./reviews.module.css";
+import { Pagination } from "./pagination";
 export function PublicReviews({
   rows,
+  pagination,
+  href,
 }: {
   rows: Awaited<ReturnType<typeof publicPlanReviews>>["rows"];
+  pagination: Awaited<ReturnType<typeof publicPlanReviews>>["pagination"];
+  href: (page: number) => string;
 }) {
   return (
     <section aria-labelledby="traveler-reviews">
@@ -50,6 +55,13 @@ export function PublicReviews({
           ))}
         </div>
       )}
+      <Pagination
+        page={pagination.page}
+        pages={pagination.pages}
+        href={href}
+        label="Páginas de reseñas"
+        className={styles.pagination}
+      />
     </section>
   );
 }

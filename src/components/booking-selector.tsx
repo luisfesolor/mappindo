@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "./action";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { departureDate, money } from "@/modules/bookings/domain";
@@ -129,13 +130,13 @@ export function BookingSelector({
           {error}
         </p>
       )}
-      <button className="primary-action" disabled={busy || guests < minGuests || guests > limit}>
+      <Action disabled={busy || guests < minGuests || guests > limit}>
         {busy
           ? "Confirmando…"
           : authenticated
             ? "Confirmar reserva"
             : "Iniciar sesión para reservar"}
-      </button>
+      </Action>
     </form>
   );
 }

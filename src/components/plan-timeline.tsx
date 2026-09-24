@@ -6,7 +6,7 @@ import {
   type WalkingRoute,
 } from "@/modules/maps/route-data";
 import styles from "./public-route.module.css";
-import { Clock } from "lucide-react";
+import { ArrowDown, Clock } from "lucide-react";
 type Stop = {
   id: string;
   name: string;
@@ -82,7 +82,7 @@ export function PlanTimeline({
             </small>
             {segments?.[i] && (
               <span className={styles.segment}>
-                ↓ {routeDuration(segments[i].duration)} ·{" "}
+                <ArrowDown size={14} aria-hidden="true" /> {routeDuration(segments[i].duration)} ·{" "}
                 {routeDistance(segments[i].distance)} hasta la siguiente parada
               </span>
             )}

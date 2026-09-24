@@ -2,12 +2,12 @@ import { tourInput, type TourDraft } from "./schema";
 import { cityOptions } from "./cities";
 export { cityOptions } from "./cities";
 export const planSteps = [
-  "Identidad",
-  "Detalles",
+  "Nombre y lugar",
+  "Cuenta la experiencia",
   "Grupo y precio",
-  "Incluye y condiciones",
-  "Recorrido",
-  "Vista previa",
+  "Qué incluye",
+  "Tu recorrido",
+  "Revisa y publica",
 ] as const;
 export const stepFields = [
   ["name", "city", "categoryId", "area"],

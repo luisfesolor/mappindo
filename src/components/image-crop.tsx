@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "./action";
 import { useEffect, useRef, useState } from "react";
 import { cropRectangle, prepareImage } from "@/lib/image-processing";
 
@@ -133,26 +134,26 @@ export function ImageCrop({
             : "Optimizaremos la imagen antes de subirla.")}
       </p>
       <div className="polish-dialog-actions">
-        <button
+        <Action
           type="button"
-          className="secondary"
+          variant="text"
           autoFocus
           disabled={busy}
           onClick={onCancel}
         >
           Cancelar
-        </button>
-        <button
+        </Action>
+        <Action
           type="button"
-          className="secondary"
+          variant="text"
           disabled={busy}
           onClick={onReselect}
         >
           Elegir otra
-        </button>
-        <button type="button" disabled={!ready || busy} onClick={confirm}>
-          {busy ? "Preparando…" : "Confirmar y subir"}
-        </button>
+        </Action>
+        <Action type="button" disabled={!ready || busy} onClick={confirm}>
+          {busy ? "Preparando…" : "Confirmar selección"}
+        </Action>
       </div>
     </dialog>
   );

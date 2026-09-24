@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -138,7 +139,7 @@ export function AuthForm({
           invalid={invalid}
         />
       )}
-      <button disabled={busy || !ready}>
+      <Action variant="primary" disabled={busy || !ready}>
         {busy
           ? "Un momento…"
           : {
@@ -147,7 +148,7 @@ export function AuthForm({
               forgot: "Enviar enlace",
               reset: "Guardar contraseña",
             }[mode]}
-      </button>
+      </Action>
       <p id="auth-feedback" role="status">
         {message}
       </p>

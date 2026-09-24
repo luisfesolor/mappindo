@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
+import { missingProviderApproval } from "@/modules/tours/policy";
 const common = {
   reason: z.string().trim().max(2000).default(""),
   expected: z.string().max(30),
@@ -38,6 +39,7 @@ export async function changeUserState(
 ) {
   await db().$transaction(
     async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`;
       const user = await tx.user.findUnique({
         where: { id },
         include: {
@@ -134,8 +136,11 @@ export async function changeUserState(
               },
               update: {},
             });
-          pause = !profile.verifications.some(
-            (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
+          pause = Boolean(
+            missingProviderApproval({
+              type: input.type,
+              verifications: profile.verifications,
+            }),
           );
         } else {
           if (actorId === id)
@@ -184,7 +189,16 @@ export async function changeUserState(
             create: { providerId: profile.id, kind: input.kind, ...data },
             update: data,
           });
-          pause = input.kind === "IDENTITY" && input.status !== "APPROVED";
+          pause = Boolean(
+            missingProviderApproval({
+              type: profile.type,
+              verifications: profile.verifications.map((verification) =>
+                verification.kind === input.kind
+                  ? { ...verification, status: input.status }
+                  : verification,
+              ),
+            }),
+          );
         }
       }
       if (pause && profile)

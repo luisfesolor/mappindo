@@ -1,7 +1,11 @@
+import { Pagination } from "@/components/pagination";
+import { pageNumber } from "@/lib/pagination";
+import { Action } from "@/components/action";
+import { redirect } from "next/navigation";
 import { AccentDot } from "@/components/accent-dot";
 import { HostSearchInput } from "@/components/host-search-input";
 import { publicProviderType } from "@/modules/providers/public-type";
-import { publicHosts } from "@/modules/providers/catalog";
+import { publicHostCatalog } from "@/modules/providers/catalog";
 import { ReviewSummary } from "@/components/review-summary";
 import { planCountLabel } from "@/modules/reviews/ranking";
 import styles from "./catalog.module.css";
@@ -16,14 +20,25 @@ export const metadata = { title: "Guías y anfitriones locales" };
 export default async function Hosts({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; page?: string }>;
 }) {
   const params = await searchParams;
   const query = (typeof params.q === "string" ? params.q : "").trim();
-  const hosts = await publicHosts(query);
+  const { hosts, total, page, pages } = await publicHostCatalog(
+    query,
+    pageNumber(params.page),
+  );
+  const pageHref = (n: number) =>
+    "/hosts?" +
+    new URLSearchParams({
+      ...(query ? { q: query } : {}),
+      page: String(n),
+    }).toString() +
+    "#hosts-results";
+  if (params.page && params.page !== String(page)) redirect(pageHref(page));
   return (
     <section className="wrap hosts-catalog">
-      <div className="catalog-heading">
+      <div className="catalog-heading" id="hosts-results">
         <div>
           <p className="eyebrow">GUÍAS LOCALES</p>
           <h1>
@@ -34,18 +49,17 @@ export default async function Hosts({
             Guías profesionales y anfitriones locales con planes para compartir.
           </p>
           <form
-            action="/hosts"
+            action="/hosts#hosts-results"
             method="get"
             role="search"
             className={styles.search}
           >
             <HostSearchInput key={query} initialQuery={query} />
-            <button className="primary-action" type="submit">
-              Buscar
-            </button>
-            {query && <Link href="/hosts">Limpiar</Link>}
+            <Action type="submit">Buscar</Action>
           </form>
-          <p className="catalog-count">{hosts.length} perfiles con planes</p>
+          <p className="catalog-count">
+            {total} {total === 1 ? "perfil" : "perfiles"} con planes
+          </p>
         </div>
       </div>
       {hosts.length ? (
@@ -107,6 +121,7 @@ export default async function Hosts({
             : "Los perfiles aparecerán aquí cuando publiquen su primer plan."}
         </p>
       )}
+      <Pagination page={page} pages={pages} href={pageHref} />
     </section>
   );
 }

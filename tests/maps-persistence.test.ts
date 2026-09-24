@@ -27,11 +27,17 @@ it.skipIf(process.env.MAPPINDO_MAPS_DB_TEST !== "1")(
       await expect(
         client.$transaction(
           async (tx) => {
+            await tx.tourCategory.upsert({
+              where: { id: blankPlan.categoryId },
+              create: { id: blankPlan.categoryId, name: "Maps fixture" },
+              update: {},
+            });
             await tx.user.create({
               data: {
                 id: userId,
                 name: "Maps test",
                 email: `${userId}@example.test`,
+                roles: { create: { role: "PROVIDER" } },
               },
             });
             const provider = await tx.providerProfile.create({

@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -19,7 +20,7 @@ export function AdminPlanModeration({
   const [busy, setBusy] = useState(false);
   const [portal, setPortal] = useState<Element | null>(null);
   const [error, setError] = useState("");
-  const label = action === "PAUSE" ? "Retirar plan" : "Republicar plan";
+  const label = action === "PAUSE" ? "Retirar plan" : "Levantar bloqueo";
   const Icon = action === "PAUSE" ? Pause : RotateCcw;
   return (
     <>
@@ -77,7 +78,7 @@ export function AdminPlanModeration({
                         reason:
                           action === "PAUSE"
                             ? data.get("reason")
-                            : "Republicación confirmada por administrador",
+                            : "Bloqueo levantado por administrador",
                       }),
                     },
                   );
@@ -99,7 +100,7 @@ export function AdminPlanModeration({
               <p>
                 {action === "PAUSE"
                   ? "El plan dejará de ser público. Sus datos se conservarán."
-                  : "El plan volverá a estar publicado en Mappindo. Sus datos se conservarán."}
+                  : "Podrá volver a publicarse cuando cumpla los requisitos. No se publicará automáticamente."}
               </p>
               {action === "PAUSE" && (
                 <label>
@@ -114,14 +115,14 @@ export function AdminPlanModeration({
               )}
               {error && <AdminAlert tone="critical">{error}</AdminAlert>}
               <div className={styles.row}>
-                <button
+                <Action variant="text"
                   type="button"
                   disabled={busy}
                   onClick={() => dialog.current?.close()}
                 >
                   Cancelar
-                </button>
-                <button disabled={busy}>{busy ? "Guardando…" : label}</button>
+                </Action>
+                <Action variant={action === "PAUSE" ? "text" : "primary"} disabled={busy}>{busy ? "Guardando…" : label}</Action>
               </div>
             </form>
           </dialog>,

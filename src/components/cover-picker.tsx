@@ -1,12 +1,42 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
-import Image from "next/image";
+import { Action } from "./action";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Camera } from "lucide-react";
+import { Camera, Check } from "lucide-react";
 import { coverIds, coverNames, presetCover } from "@/modules/auth/covers";
 import { Photo } from "./photo";
 import { Upload } from "./upload";
-import { useMediaDialog } from "./profile-media-dialog";
+import { ProfileMediaActions, useMediaDialog } from "./profile-media-dialog";
+function CoverOption({
+  src,
+  label,
+  selected,
+  busy,
+  onChoose,
+}: {
+  src: string;
+  label: string;
+  selected: boolean;
+  busy: boolean;
+  onChoose: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      aria-pressed={selected}
+      aria-label={`Seleccionar ${label}`}
+      className={`image-action cover-option${selected ? " selected" : ""}`}
+      onClick={onChoose}
+    >
+      <span className="cover-option-preview">
+        <Photo src={src} alt="" width={360} height={203} sizes="(max-width:700px) 90vw, 340px" />
+        {selected && <Check className="media-selected-mark" size={16} aria-hidden="true" />}
+      </span>
+      <span className="cover-option-label">{label}</span>
+    </button>
+  );
+}
 export function CoverPicker({
   selected,
   mode,
@@ -26,15 +56,24 @@ export function CoverPicker({
     [message, setMessage] = useState("");
   const router = useRouter();
   const media = useMediaDialog();
-  const [pending, setPending] = useState(selected);
-  async function savePreset() {
+  const [activeMode, setActiveMode] = useState(mode);
+  const [choice, setChoice] = useState(
+    mode === "CUSTOM" && customUrl ? "photo" : selected,
+  );
+  const choiceBeforeUpload = useRef(choice);
+  const uploadPending = useRef(false);
+  async function saveSelection() {
     setBusy(true);
     media?.busy(true);
     try {
       const r = await fetch("/api/profile/cover", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ coverPresetId: pending }),
+        body: JSON.stringify(
+          choice === "photo"
+            ? { useCover: true }
+            : { coverPresetId: choice },
+        ),
       });
       if (!r.ok) throw Error();
       setMessage("Portada actualizada.");
@@ -47,37 +86,30 @@ export function CoverPicker({
       media?.busy(false);
     }
   }
-  const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (open) heading.current?.focus();
-  }, [open]);
   return (
-    <section className="cover-picker" aria-label="Portada de tu perfil">
+    <section className="profile-media-picker cover-picker" aria-label="Portada de tu perfil">
       {!embedded && (
         <div className="own-profile-cover">
           <Photo sizes="100vw" src={url} alt="Portada de tu perfil" />
-          <button
+          <Action
             ref={trigger}
             disabled={busy}
-            className="secondary"
+            variant="secondary"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
             <Camera size={17} />
             Cambiar portada
-          </button>
+          </Action>
         </div>
       )}
       {open && (
         <div className="cover-picker-body">
-          <h2 tabIndex={-1} ref={heading}>
-            Elige tu portada
-          </h2>
           <div className="avatar-tabs">
             <button
               aria-pressed={tab === "preset"}
-              className={tab === "preset" ? "" : "secondary"}
+              className="tab-action"
               disabled={busy}
               onClick={() => setTab("preset")}
             >
@@ -85,7 +117,7 @@ export function CoverPicker({
             </button>
             <button
               aria-pressed={tab === "photo"}
-              className={tab === "photo" ? "" : "secondary"}
+              className="tab-action"
               disabled={busy}
               onClick={() => setTab("photo")}
             >
@@ -95,37 +127,66 @@ export function CoverPicker({
           {tab === "preset" ? (
             <>
               <div className="cover-grid">
+                {customUrl && (
+                  <CoverOption src={customUrl} label="Tu portada" selected={choice === "photo"} busy={busy} onChoose={() => setChoice("photo")} />
+                )}
                 {coverIds.map((id) => (
-                  <button
+                  <CoverOption
                     key={id}
-                    disabled={busy}
-                    aria-pressed={pending === id}
-                    className={pending === id ? "selected" : ""}
-                    onClick={() => setPending(id)}
-                  >
-                    <Image
-                      src={presetCover(id)}
-                      width={360}
-                      height={120}
-                      alt=""
-                      sizes="(max-width:700px) 90vw, 340px"
-                    />
-                    <span>
-                      {coverNames[id]}
-                      {pending === id ? " · Seleccionada" : ""}
-                    </span>
-                  </button>
+                    src={presetCover(id)}
+                    label={coverNames[id]}
+                    selected={choice === id}
+                    busy={busy}
+                    onChoose={() => setChoice(id)}
+                  />
                 ))}
               </div>
-              <button type="button" disabled={busy} onClick={savePreset}>
-                Guardar portada
-              </button>
+              <ProfileMediaActions busy={busy}>
+                {(choice === "photo"
+                  ? activeMode !== "CUSTOM"
+                  : activeMode !== "PRESET" || choice !== selected) && (
+                  <Action type="button" disabled={busy} onClick={saveSelection}>
+                    Guardar portada
+                  </Action>
+                )}
+              </ProfileMediaActions>
             </>
           ) : (
             <Upload
               kind="COVER"
               currentUrl={customUrl}
               deferSave
+              existingSelected={choice === "photo"}
+              onChooseExisting={() => setChoice("photo")}
+              onSelectionPending={(pending) => {
+                if (pending) {
+                  if (!uploadPending.current) choiceBeforeUpload.current = choice;
+                  uploadPending.current = true;
+                  setChoice("photo");
+                } else {
+                  if (uploadPending.current) setChoice(choiceBeforeUpload.current);
+                  uploadPending.current = false;
+                }
+              }}
+              onRemoved={() => {
+                uploadPending.current = false;
+                setActiveMode("PRESET");
+                setChoice(selected);
+              }}
+              onActivateExisting={
+                activeMode === "PRESET"
+                  ? async () => {
+                      const r = await fetch("/api/profile/cover", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ useCover: true }),
+                      });
+                      if (!r.ok) throw Error("No pudimos seleccionar tu portada.");
+                      router.refresh();
+                      media?.saved();
+                    }
+                  : undefined
+              }
               onUploaded={() => media?.saved()}
               onBusy={(value) => {
                 setBusy(value);
@@ -135,8 +196,8 @@ export function CoverPicker({
           )}
           <p role="status">{message}</p>
           {!embedded && (
-            <button
-              className="secondary"
+            <Action
+              variant="secondary"
               disabled={busy}
               onClick={() => {
                 setOpen(false);
@@ -146,7 +207,7 @@ export function CoverPicker({
               }}
             >
               Cerrar selector
-            </button>
+            </Action>
           )}
         </div>
       )}

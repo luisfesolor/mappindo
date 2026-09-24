@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "@/components/action";
 import { Trash2 } from "lucide-react";
 
 import { useId, useRef, useState } from "react";
@@ -113,16 +114,16 @@ export function AdminDeletePlan({ id, name }: { id: string; name: string }) {
               </label>
               {error && <AdminAlert tone="critical">{error}</AdminAlert>}
               <div className={styles.row}>
-                <button
+                <Action variant="text"
                   type="button"
                   disabled={busy}
                   onClick={() => dialog.current?.close()}
                 >
                   Cancelar
-                </button>
-                <button data-tone="critical" disabled={busy}>
+                </Action>
+                <Action variant="destructive" disabled={busy}>
                   {busy ? "Eliminando…" : "Eliminar definitivamente"}
-                </button>
+                </Action>
               </div>
             </form>
           </dialog>,

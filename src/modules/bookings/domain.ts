@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DomainError } from "@/lib/errors";
+import { missingProviderApproval } from "@/modules/tours/policy";
 
 export const bookingInput = z
   .object({
@@ -30,9 +31,15 @@ export function validateReservation(
     reservedSeats: number;
     tour: {
       status: string;
+      moderationBlockedAt: Date | null;
       minGuests: number;
       maxGuests: number;
-      provider: { userId: string; user: { suspendedAt: Date | null } };
+      provider: {
+        userId: string;
+        type: string;
+        verifications: { kind: string; status: string }[];
+        user: { suspendedAt: Date | null; roles: { role: string }[] };
+      };
     };
   },
   userId: string,
@@ -40,7 +47,16 @@ export function validateReservation(
 ) {
   if (d.tour.provider.userId === userId)
     throw new DomainError("No puedes reservar tu propio plan.", 403);
-  if (d.tour.status !== "PUBLISHED" || d.tour.provider.user.suspendedAt)
+  if (
+    d.tour.status !== "PUBLISHED" ||
+    d.tour.moderationBlockedAt ||
+    d.tour.provider.user.suspendedAt
+  )
+    throw new DomainError("Este plan no está disponible para reservar.", 409);
+  if (
+    !d.tour.provider.user.roles.some((role) => role.role === "PROVIDER") ||
+    missingProviderApproval(d.tour.provider)
+  )
     throw new DomainError("Este plan no está disponible para reservar.", 409);
   if (d.startsAt <= new Date() || d.blocked)
     throw new DomainError("Esta salida ya no está disponible.", 409);

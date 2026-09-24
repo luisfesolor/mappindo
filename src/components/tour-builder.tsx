@@ -1,4 +1,5 @@
 "use client";
+import { Action } from "./action";
 import {
   useState,
   useRef,
@@ -341,9 +342,14 @@ export function TourBuilder({
                 : "Cambios guardados"
               : tourId
                 ? savedStatus === "DRAFT"
-                  ? "Borrador cargado"
-                  : "Plan cargado"
+                  ? "Guardado"
+                  : "Cambios guardados"
                 : "Sin guardar todavía";
+  const draftHeadingState = !tourId
+    ? "Sin guardar todavía"
+    : dirty || pendingPhoto
+      ? "Cambios sin guardar"
+      : "Guardado";
   const textArea = (
     key:
       | "description"
@@ -455,7 +461,7 @@ export function TourBuilder({
           <h1>
             <AccentEnding text={data.name.trim() || "Crea tu próximo plan"} />
           </h1>
-          <p role="status">
+          <div className={styles.titleMeta}>
             <span className={styles.statusBadge} data-status={savedStatus}>
               {
                 {
@@ -464,14 +470,22 @@ export function TourBuilder({
                   PAUSED: "Pausado",
                 }[savedStatus]
               }
-            </span>{" "}
-            {!(published && !dirty) && <> · {saveState}</>}
-          </p>
-          {savedStatus === "PUBLISHED" && tourId && (
-            <div className={styles.planManagement}>
-              <StatusButton id={tourId} status="PAUSED" />
-            </div>
-          )}
+            </span>
+            {savedStatus === "DRAFT" ? (
+              <span className={styles.draftContext} role="status">
+                {draftHeadingState}
+              </span>
+            ) : (
+              tourId && (
+                <div className={styles.planManagement}>
+                  <StatusButton
+                    id={tourId}
+                    status={savedStatus === "PUBLISHED" ? "PAUSED" : "PUBLISHED"}
+                  />
+                </div>
+              )
+            )}
+          </div>
         </div>
         <nav className={styles.progress} aria-label="Progreso del creador">
           <div className={styles.macro}>
@@ -1074,13 +1088,15 @@ export function TourBuilder({
                             </Link>
                           </>
                         )}
-                        <p>
-                          Identidad:{" "}
+                        <p className="inline">
+                          {identity && <Check size={18} aria-hidden="true" />}
+                          Identidad{" "}
                           {identity ? "aprobada" : "pendiente de aprobación"}.
                         </p>
                         {provider.type === "PROFESSIONAL_GUIDE" && (
-                          <p>
-                            Acreditación profesional:{" "}
+                          <p className="inline">
+                            {professional && <Check size={18} aria-hidden="true" />}
+                            Acreditación profesional{" "}
                             {professional
                               ? "aprobada"
                               : "pendiente de aprobación"}
@@ -1149,7 +1165,7 @@ export function TourBuilder({
               )
             ) : (
               <details open>
-                <summary>Así va tu plan</summary>
+                <summary><ChevronDown size={18} aria-hidden="true" /> Así va tu plan</summary>
                 <p className={styles.meta}>
                   Vista viva · refleja lo que estás editando
                 </p>
@@ -1216,9 +1232,9 @@ export function TourBuilder({
                 Volver a Mis planes
               </Link>
               {planHref && (
-                <Link className="button primary-action" href={planHref}>
+                <Action href={planHref}>
                   Ver plan <ArrowRight size={18} aria-hidden="true" />
-                </Link>
+                </Action>
               )}
             </>
           ) : (
@@ -1242,23 +1258,21 @@ export function TourBuilder({
                 Guardar y salir
               </button>
               {step < 5 ? (
-                <button
-                  className="primary-action"
+                <Action
                   disabled={disabled}
                   onClick={() => save(step + 1)}
                 >
                   {busy ? "Guardando…" : "Continuar"}
                   <ArrowRight size={18} aria-hidden="true" />
-                </button>
+                </Action>
               ) : (
                 <>
-                  <button
-                    className="primary-action"
+                  <Action
                     disabled={disabled || missing.length > 0 || published}
                     onClick={() => save(undefined, true)}
                   >
                     {published ? "Plan publicado" : "Publicar plan"}
-                  </button>
+                  </Action>
                 </>
               )}
             </>
