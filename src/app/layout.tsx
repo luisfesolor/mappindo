@@ -32,10 +32,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <PublicChrome>
           <footer>
             <Image
-              src="/brand/mappindo-logo-primary.svg"
+              src="/brand/logo-admin.svg"
               alt="Mappindo"
-              width={180}
-              height={(180 * 242.61) / 1004.13}
+              width={300}
+              height={(300 * 242.61) / 1004.13}
             />
             <nav className="footer-legal-nav" aria-label="Documentos legales">
               <Link href={legalDocuments.USER_TERMS.path}>Términos de uso</Link>
