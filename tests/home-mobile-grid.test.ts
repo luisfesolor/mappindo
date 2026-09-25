@@ -30,3 +30,13 @@ it("sets one column below 480px, two at 480px and three on desktop", () => {
   expect(catalogPageSize(undefined)).toBe(6);
   expect(catalogPageSize("9")).toBe(9);
 });
+
+it("uses the Home grid master for Saved without a separate mobile breakpoint", () => {
+  const saved = readFileSync(new URL("../src/app/saved/page.tsx", import.meta.url), "utf8");
+  const polish = readFileSync(new URL("../src/app/ui-polish.css", import.meta.url), "utf8");
+  expect(saved).toContain('className="home-tour-grid"');
+  expect(saved).not.toContain('className="discovery-grid"');
+  expect(saved).toContain('plans.length === 1 ? "saved-single"');
+  expect(polish).toMatch(/\.saved-single \.home-tour-grid > \.tour-card\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+  expect(polish).not.toContain(".saved-single .discovery-grid");
+});

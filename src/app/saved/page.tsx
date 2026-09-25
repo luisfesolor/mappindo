@@ -28,7 +28,7 @@ export default async function Saved() {
       </div>
       <div className={plans.length === 1 ? "saved-single" : undefined}>
         {plans.length ? (
-          <div className="discovery-grid">
+          <div className="home-tour-grid">
             {plans.map((t) => (
               <TourCard key={t.id} tour={t} />
             ))}

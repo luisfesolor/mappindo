@@ -565,8 +565,9 @@ body:has(dialog[open]) {
     padding: 0;
   }
 }
-.saved-single .discovery-grid {
-  grid-template-columns: minmax(0, 420px);
+.saved-single .home-tour-grid > .tour-card {
+  grid-column: 1 / -1;
+  max-width: 420px;
 }
 .saved-continuation {
   max-width: 680px;
