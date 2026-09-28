@@ -31,6 +31,7 @@ beforeEach(() => {
   mocks.actor.mockResolvedValue({ id: "provider-test" });
   mocks.limit.mockResolvedValue(undefined);
   vi.stubEnv("MAPTILER_GEOCODING_KEY", crypto.randomUUID());
+  vi.stubEnv("APP_ORIGIN", "https://mappindo.example.test:443/some/path");
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -162,8 +163,22 @@ describe("server geocoding boundary", () => {
       types: "address,road,poi",
     });
     expect(options.cache).toBe("no-store");
+    expect(options.headers).toEqual({ Origin: "https://mappindo.example.test" });
     expect(options.signal).toBeInstanceOf(AbortSignal);
   });
+  it.each(["", "file:///tmp/app", "not-a-url"])(
+    "rejects an unavailable app origin without contacting MapTiler: %s",
+    async (value) => {
+      vi.stubEnv("APP_ORIGIN", value);
+      const fetcher = vi.fn();
+      vi.stubGlobal("fetch", fetcher);
+      await expect(searchPlaces({ query: "Plaza", city: city.name })).rejects.toMatchObject({
+        status: 503,
+        message: "Servicio temporalmente no disponible. Puedes ubicar el punto en el mapa.",
+      });
+      expect(fetcher).not.toHaveBeenCalled();
+    },
+  );
   it.each(["network", "timeout", "http"])(
     "masks provider failures: %s",
     async (kind) => {

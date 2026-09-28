@@ -193,6 +193,15 @@ export async function searchPlaces(input: {
       503,
     );
   if (!key) throw unavailable();
+  let origin: string;
+  try {
+    const appUrl = new URL(process.env.APP_ORIGIN ?? "");
+    if (appUrl.protocol !== "http:" && appUrl.protocol !== "https:")
+      throw unavailable();
+    origin = appUrl.origin;
+  } catch {
+    throw unavailable();
+  }
   const normalized = normalizeAddressQuery(query);
   const specific = numbered(firstPart(normalized));
   const scoped = specific
@@ -216,6 +225,7 @@ export async function searchPlaces(input: {
     }).toString();
     const response = await fetch(url, {
       cache: "no-store",
+      headers: { Origin: origin },
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error("geocoding-unavailable");
