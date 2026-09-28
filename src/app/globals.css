@@ -586,16 +586,16 @@ footer .footer-contact a + span { margin-top: 12px; }
 footer .footer-contact svg { flex: none; }
 footer .footer-secondary { margin-top: 48px; }
 footer .footer-secondary small { color: #b0cbd2; font-size: 12px; font-weight: 400; }
-.contact-page { border-top: 1px solid var(--neutral-border); border-bottom: 1px solid var(--neutral-border); background: var(--neutral-raised); }
+.contact-page { border-top: 1px solid var(--neutral-border); background: var(--neutral-raised); }
 .contact-inner {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 440px);
   gap: clamp(56px, 7vw, 112px);
-  align-items: start;
+  align-items: center;
   max-width: 1240px;
-  padding-top: clamp(64px, 7vw, 96px);
-  padding-bottom: clamp(80px, 9vw, 128px);
+  min-height: calc(100svh - 84px);
 }
+.contact-inner.wrap { margin-inline: auto; margin-block: 0; padding-block: clamp(28px, 4vh, 52px); }
 .contact-intro { min-width: 0; padding-top: clamp(12px, 2vw, 30px); }
 .contact-intro h1 { max-width: 12ch; margin: 18px 0 24px; font-size: clamp(38px, 4.4vw, 60px); line-height: 1.1; letter-spacing: -0.04em; }
 .contact-lead { max-width: 48ch; color: var(--neutral-text); font-size: 17px; line-height: 1.75; }
@@ -613,12 +613,14 @@ footer .footer-secondary small { color: #b0cbd2; font-size: 12px; font-weight: 4
 .contact-form [role="alert"] { color: var(--danger); }
 .contact-form [role="status"] { color: var(--cyan-deep); }
 @media (max-width: 800px) {
-  .contact-inner { grid-template-columns: minmax(0, 1fr); gap: 48px; padding-block: 48px 72px; }
+  .contact-inner { grid-template-columns: minmax(0, 1fr); gap: 48px; min-height: 0; }
+  .contact-inner.wrap { padding-block: 48px 72px; }
   .contact-intro { padding-top: 0; }
   .contact-channels { margin-top: 40px; }
 }
 @media (max-width: 480px) {
-  .contact-inner { gap: 36px; padding-block: 40px 64px; }
+  .contact-inner { gap: 36px; }
+  .contact-inner.wrap { padding-block: 40px 64px; }
   .contact-form { padding: 22px; }
   .contact-intro h1 { max-width: none; }
   .contact-channels { grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -1085,6 +1087,7 @@ pre {
   font-size: 10px;
 }
 @media (max-width: 1050px) {
+  .contact-inner { min-height: 0; }
   .site-header nav {
     gap: 16px;
   }
@@ -1196,11 +1199,15 @@ pre {
     font-size: 11px;
   }
   .sort-form {
-    align-self: flex-start;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    max-width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-self: stretch;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
   }
+  .sort-form .sort-select { width: 100%; min-width: 0; }
+  .sort-form .secondary { align-self: end; width: auto; white-space: nowrap; }
   .discovery .tour-card h3 {
     min-height: 0;
     margin-bottom: 10px;
