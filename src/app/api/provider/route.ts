@@ -4,6 +4,7 @@ import { providerInput } from "@/modules/providers/schema";
 import { db } from "@/lib/db";
 import { failure, jsonInput, mutationOrigin } from "@/lib/http";
 import { DomainError } from "@/lib/errors";
+import { lockedOperationalSettings, requireEnabled } from "@/modules/platform/operations";
 export async function POST(request: Request) {
   try {
     mutationOrigin(request);
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
           data,
         });
       }
+      const settings = await lockedOperationalSettings(tx);
+      requireEnabled(data.type === "LOCAL_HOST" ? settings.localHostOnboardingEnabled : settings.professionalGuideOnboardingEnabled,
+        "Las nuevas altas de guías y anfitriones están temporalmente pausadas.");
       await tx.userRole.create({ data: { userId: user.id, role: "PROVIDER" } });
       return tx.providerProfile.create({
         data: {

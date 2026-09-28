@@ -2,6 +2,9 @@ import { AdminBookings } from "@/components/admin-bookings";
 import { AdminReviews } from "@/components/admin-reviews";
 import { AdminReports } from "@/components/admin-reports";
 import { AdminPaymentSettings } from "@/components/admin-payment-settings";
+import { AdminOperations } from "@/components/admin-operations";
+import { AdminCatalog } from "@/components/admin-catalog";
+import { catalog, readOperationalSettings } from "@/modules/platform/operations";
 import { getPaymentCollectionState } from "@/modules/payments/settings";
 import { AdminHomeContent } from "@/components/admin-home-content";
 import { AdminLegal } from "@/components/admin-legal";
@@ -143,14 +146,16 @@ export default async function Admin({
   } else if (section === "reports") {
     content = <AdminReports filter={filter} page={Math.floor(page)} />;
   } else if (section === "settings") {
+    const tab = params.tab === "catalog" || params.tab === "payments" ? params.tab : "operations";
     content = (
       <>
         <nav className={styles.nav} aria-label="Configuración">
-          <Link href="/admin?section=settings" aria-current="page">
-            Pagos
-          </Link>
+          {([ ["operations", "Operación"], ["catalog", "Catálogo"], ["payments", "Pagos"] ] as const).map(([key, label]) =>
+            <Link key={key} href={`/admin?section=settings&tab=${key}`} aria-current={tab === key ? "page" : undefined}>{label}</Link>)}
         </nav>
-        <AdminPaymentSettings initial={await getPaymentCollectionState()} />
+        {tab === "operations" ? <AdminOperations initial={await readOperationalSettings()} />
+          : tab === "catalog" ? <AdminCatalog {...await catalog()} />
+          : <AdminPaymentSettings initial={await getPaymentCollectionState()} />}
       </>
     );
   } else if (section === "legal") {

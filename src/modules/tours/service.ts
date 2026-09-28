@@ -12,6 +12,7 @@ import { tourInput, tourDraftInput, slugify } from "./schema";
 import { assertPublishable } from "./policy";
 import type { Prisma } from "@/generated/prisma/client";
 import { requiredLegal } from "@/modules/legal/service";
+import { assertTourCatalogChoice, lockedOperationalSettings, requireEnabled } from "@/modules/platform/operations";
 export class ProviderTermsRequired extends DomainError {
   constructor(public versionId: string) { super("Acepta los términos vigentes para guías y anfitriones antes de publicar.", 409); }
 }
@@ -57,6 +58,7 @@ export async function saveTour(input: unknown, id?: string) {
       if (id) {
         const existing = await tx.tour.findFirst({ where: { id, providerId } });
         if (!existing) throw new DomainError("Plan no encontrado.", 404);
+        await assertTourCatalogChoice(tx, data, existing);
         await tx.tourStop.deleteMany({ where: { tourId: id } });
         const result = await tx.tour.update({
           where: { id },
@@ -75,6 +77,7 @@ export async function saveTour(input: unknown, id?: string) {
         await attachCover(tx, id, coverUploadId, providerId);
         return result;
       }
+      await assertTourCatalogChoice(tx, data);
       const result = await tx.tour.create({
         data: {
           ...data,
@@ -121,6 +124,10 @@ export async function changeStatus(id: string, status: "PUBLISHED" | "PAUSED", l
       if (status === "PAUSED" && tour.status !== "PUBLISHED")
         throw new DomainError("Solo puedes retirar un plan publicado.", 409);
       if (status === "PUBLISHED") {
+        if (tour.status !== "PUBLISHED") requireEnabled(
+          (await lockedOperationalSettings(tx)).providerPublishingEnabled,
+          "La publicación de nuevos planes está temporalmente pausada.",
+        );
         tourInput.parse({
           ...Object.fromEntries(
             [

@@ -7,6 +7,7 @@ import { TourBuilder } from "@/components/tour-builder";
 import { tourPhoto } from "@/modules/tours/presentation";
 import { tourDraftInput } from "@/modules/tours/schema";
 import { validResumeStep } from "@/modules/tours/resume-step";
+import { catalog } from "@/modules/platform/operations";
 export default async function Edit({
   params,
   searchParams,
@@ -22,6 +23,7 @@ export default async function Edit({
     include: { stops: { orderBy: { position: "asc" } }, images: true },
   });
   if (!tour) notFound();
+  const catalogChoices = await catalog();
   const initial = tourDraftInput.parse({
     ...Object.fromEntries(
       [
@@ -77,6 +79,7 @@ export default async function Edit({
       coverUrl={tourPhoto(tour)}
       initialStep={validResumeStep(query.step ?? null)}
       provider={user.provider}
+      catalogChoices={catalogChoices}
     />
   );
 }

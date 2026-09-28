@@ -14,6 +14,7 @@ import {
 import { notifyBooking } from "./email";
 import type { Prisma } from "@/generated/prisma/client";
 import { requiredLegal } from "@/modules/legal/service";
+import { lockedOperationalSettings, requireEnabled } from "@/modules/platform/operations";
 
 // No commission is collected in V1. A configured rate is snapshotted, never charged here.
 function commissionBps() {
@@ -144,6 +145,8 @@ export async function reserve(input: unknown) {
     });
     if (!ref) throw new DomainError("Salida no encontrada.", 404);
     await lockTour(tx, ref.tourId);
+    requireEnabled((await lockedOperationalSettings(tx)).bookingsEnabled,
+      "Las nuevas reservas están temporalmente pausadas.");
     await tx.$queryRaw`SELECT id FROM "TourDeparture" WHERE id = ${data.departureId} FOR UPDATE`;
     const d = await tx.tourDeparture.findUnique({
       where: { id: data.departureId },

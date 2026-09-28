@@ -63,6 +63,9 @@ beforeEach(() => {
           providerRole = true;
         }),
       },
+      platformSettings: {
+        findUnique: vi.fn().mockResolvedValue({ localHostOnboardingEnabled: true, professionalGuideOnboardingEnabled: true }),
+      },
       providerProfile: {
         upsert: vi.fn().mockImplementation(async () => {
           storedProfile = { id: "synthetic-profile", type: profile.type };

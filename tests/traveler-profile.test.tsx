@@ -26,7 +26,7 @@ vi.mock("@/lib/client-identity", () => ({
   trustedAuthHeaders: (headers: Headers) => headers,
 }));
 vi.mock("@/lib/db", () => ({
-  db: () => ({ user: { findUnique: mock.findUser } }),
+  db: () => ({ user: { findUnique: mock.findUser }, platformSettings: { findUnique: async () => null } }),
 }));
 vi.mock("@/modules/storage/s3", () => ({
   publicImage: (key: string) => "/" + key,

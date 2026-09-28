@@ -24,18 +24,30 @@ try {
     const { assertDevelopmentSeed } = await import("./seed-development");
     assertDevelopmentSeed(process.env.NODE_ENV, process.env.DATABASE_URL);
   }
-  for (const [id, name] of [
-    ["culture", "Cultura e historia"],
-    ["food", "Gastronomía"],
-    ["nature", "Naturaleza"],
-    ["art", "Arte y creatividad"],
-    ["nightlife", "Cerveza y noche"],
-    ["coffee", "Café"],
-  ])
+  for (const [id, name, sortOrder] of [
+    ["culture", "Cultura e historia", 10],
+    ["food", "Gastronomía", 20],
+    ["nightlife", "Cerveza y noche", 30],
+    ["nature", "Naturaleza", 40],
+    ["art", "Arte y creatividad", 50],
+    ["coffee", "Café", 60],
+  ] as const)
     await db.tourCategory.upsert({
       where: { id },
-      update: { name },
-      create: { id, name },
+      update: {},
+      create: { id, name, sortOrder },
+    });
+  for (const [id, name, sortOrder] of [
+    ["bogota", "Bogotá", 10],
+    ["medellin", "Medellín", 20],
+    ["cartagena", "Cartagena", 30],
+    ["cali", "Cali", 40],
+    ["santa-marta", "Santa Marta", 50],
+  ] as const)
+    await db.operatingCity.upsert({
+      where: { id },
+      update: {},
+      create: { id, name, slug: id, sortOrder },
     });
   if (process.env.MAPPINDO_SEED_HOME_PAGINATION === "1") {
     const { seedHomePagination } = await import("./seed-development");

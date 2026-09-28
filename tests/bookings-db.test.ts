@@ -194,6 +194,18 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       await expect(reserveBooking({ departureId, guests: 1, riskDocumentVersionId: "stale", acceptRiskAcknowledgement: true })).rejects.toThrow(/cambió/);
       expect(await client.booking.count({ where: { departureId } })).toBe(0);
     });
+    it("pauses new reservations without blocking an existing cancellation", async () => {
+      const existing = await reserve({ departureId, guests: 1 });
+      await client.platformSettings.update({ where: { id: "platform" }, data: { bookingsEnabled: false } });
+      try {
+        await expect(reserve({ departureId, guests: 1 })).rejects.toMatchObject({
+          status: 503, message: "Las nuevas reservas están temporalmente pausadas.",
+        });
+        await expect(cancelBooking(existing.id)).resolves.toMatchObject({ status: "CANCELLED" });
+      } finally {
+        await client.platformSettings.update({ where: { id: "platform" }, data: { bookingsEnabled: true } });
+      }
+    });
     it("admin searches real bookings by id, traveler, email, plan and creator", async () => {
       const b = await reserve({ departureId, guests: 2 });
       const risk = await client.legalAcceptance.findFirstOrThrow({ where: { bookingId: b.id, context: "BOOKING_RISK" } });
