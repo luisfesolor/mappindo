@@ -20,7 +20,9 @@ services:
       target: migrate
       args:
         NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL:-}
-    env_file: .env
+        S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ORIGIN:-}
+        MAPPINDO_NOINDEX: ${MAPPINDO_NOINDEX:-0}
+    env_file: ${APP_ENV_FILE:-.env}
     depends_on:
       db:
         condition: service_healthy
@@ -31,7 +33,9 @@ services:
       target: runtime
       args:
         NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL:-}
-    env_file: .env
+        S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ORIGIN:-}
+        MAPPINDO_NOINDEX: ${MAPPINDO_NOINDEX:-0}
+    env_file: ${APP_ENV_FILE:-.env}
     restart: unless-stopped
     depends_on:
       migrate:
