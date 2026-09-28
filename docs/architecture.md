@@ -1,12 +1,12 @@
 # Mappindo — base técnica y plan de ejecución
 
-Estado: primer incremento de implementación. No es todavía un marketplace listo para operar ni aceptar dinero.
+Estado: arquitectura inicial con incrementos posteriores de Legal, Trust/Support, reservas directas y reseñas. No se ha desplegado ni verificado en staging/VPS y no acepta dinero online.
 
 ## Producto y límites
 
 El producto conecta viajeros con proveedores de experiencias. Una cuenta puede viajar y ofrecer experiencias; USER, PROVIDER y ADMIN son asignaciones separadas. PROFESSIONAL_GUIDE y LOCAL_HOST describen un perfil de proveedor, no roles administrativos. El visitante puede conocer una experiencia publicada sin iniciar sesión.
 
-El primer incremento implementa registro, verificación de correo, login, logout, recuperación, perfil de proveedor, documentos privados, revisión administrativa, creación y edición de experiencias, fotos, paradas y publicación. Las integraciones externas requieren configuración. No hay pasarela simulada, reservas ficticias ni reseñas de ejemplo. La interfaz avisa que las reservas todavía no están habilitadas.
+La aplicación implementa registro, verificación de correo, perfil de proveedor, documentos privados, revisión administrativa, publicación de experiencias, reservas directas sin cobro online, reseñas vinculadas a reservas y reportes de planes. Las integraciones externas requieren configuración y prueba real en staging. El seed product-safe no crea reservas ni usuarios demo.
 
 ## Arquitectura
 
@@ -57,7 +57,7 @@ src/lib/                     Configuración, DB, HTTP, errores y logging
 src/generated/               Prisma generado, excluido de Git
 prisma/schema.prisma         Modelo persistente
 prisma/migrations/            Migraciones versionadas y restricciones SQL
-prisma/seed.ts                Solo categorías, sin cuentas privilegiadas
+prisma/seed.ts                Categorías y documentos R02 DRAFT, sin cuentas privilegiadas
 infra/                       Caddy, backup diario y unidades systemd
 tests/                       Pruebas críticas
 docs/                        Arquitectura, despliegue y estado
@@ -81,7 +81,7 @@ Los importes COP son pesos enteros y la comisión se representa en puntos básic
 
 Idiomas son códigos propios y validados; se evita crear tablas de unión sin necesidades adicionales. TourDeparture representa una salida fechada y permite excepciones por bloqueo. Las reglas semanales y su expansión se añadirán en el milestone de disponibilidad. No hay una matriz avanzada de scheduling. Profile está reservado para cuenta general; los datos públicos actuales pertenecen a ProviderProfile.
 
-Antes de habilitar reservas se añadirá una FK compuesta para garantizar que departureId pertenece a tourId, reglas de expiración y bloqueo transaccional de cupos. El modelo económico es una base y no sustituye la implementación de sus invariantes operativas.
+Las reservas directas aplican bloqueo transaccional de cupos; no representan cobros online. La revisión de invariantes y el smoke real siguen pendientes de staging.
 
 ## Seguridad y riesgos
 
@@ -127,7 +127,7 @@ Implementar textos versionados y registrar qué versión acepta cada usuario/res
 6. **Pagos**: evaluación documentada Wompi/Mercado Pago/PayU/Stripe según elegibilidad, COP, marketplace, tarifas y liquidaciones. Seleccionar con el negocio. Webhook autenticado repetido no duplica cobro ni cupos. Conciliación, devoluciones y payout manual auditable.
 7. **Experiencia completa/lanzamiento**: completar reserva, reseña única del viajero, dashboards reales, accesibilidad móvil, emails reales, backup restaurado, observabilidad y prueba de aceptación.
 
-El primer incremento cubre código de 1–3 y la parte de verificación de 4. No declara completados los milestones de reservas/pagos ni las pruebas externas pendientes.
+Esta sección conserva el plan inicial; el código posterior incorporó reservas directas, reseñas y Trust/Support. Los pagos online y las verificaciones externas en staging siguen pendientes.
 
 ## Referencias técnicas consultadas
 

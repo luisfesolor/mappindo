@@ -1,6 +1,6 @@
 # Validación del primer incremento
 
-Actualización: la conexión a PostgreSQL, migraciones, seed, correo y autenticación local ya se verificaron. Consulta [la validación local posterior](local-validation.md). El contenido siguiente conserva el estado inicial de la entrega.
+**Registro histórico del primer incremento (septiembre de 2026).** La conexión a PostgreSQL, migraciones, seed, correo y autenticación local se verificaron después de este corte; consulta [la validación local posterior](local-validation.md). Para el primer VPS usa [el runbook de staging](staging-runbook.md). Las cifras y pendientes siguientes describen exclusivamente el estado inicial, no el estado actual del repositorio.
 
 Este archivo distingue comprobaciones realizadas de las pendientes. No equivale a una certificación de seguridad ni de preparación del marketplace completo.
 
@@ -14,7 +14,7 @@ Este archivo distingue comprobaciones realizadas de las pendientes. No equivale 
 
 ## Preparado, sin ejecutar todavía
 
-- Migraciones y seed sobre PostgreSQL real. La CI los ejecuta con PostgreSQL 17 y seis pruebas adicionales de constraints, con rollback de datos de prueba. Esa CI aún no se ha ejecutado en un repositorio remoto.
+- En aquel corte, migraciones y seed sobre PostgreSQL real seguían pendientes; la CI estaba preparada con PostgreSQL 17 y seis pruebas de constraints, pero aún no se había ejecutado remotamente. Este punto quedó superado por validaciones posteriores.
 - Registro → correo → login → perfil → subida S3 → revisión → publicación como prueba integrada completa.
 - Pruebas HTTP de IDOR/roles, CSRF, sesiones revocadas y rate limiting concurrente.
 - Validación visual y accesibilidad con navegador móvil/teclado.
@@ -22,7 +22,7 @@ Este archivo distingue comprobaciones realizadas de las pendientes. No equivale 
 - S3, enlaces privados expirados, teselas de mapa y entrega de correo externo.
 - Backup remoto y restauración completa con RPO/RTO medidos.
 
-Docker no está instalado en este entorno. También se intentó arrancar PostgreSQL 17 aislado usando binarios del registro npm; Windows impidió crear el token restringido requerido por initdb. No se sustituyó PostgreSQL por almacenamiento en memoria ni se declararon aprobadas esas pruebas.
+En aquel corte Docker no estaba instalado en el entorno. También se intentó arrancar PostgreSQL 17 aislado usando binarios del registro npm; Windows impidió crear el token restringido requerido por initdb. No se sustituyó PostgreSQL por almacenamiento en memoria ni se declararon aprobadas esas pruebas.
 
 ## Alcance entregado y límites
 

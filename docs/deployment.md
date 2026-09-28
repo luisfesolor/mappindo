@@ -1,6 +1,6 @@
 # Despliegue en Hostinger VPS
 
-La configuración está preparada, pero no se ha desplegado ni validado dentro de Docker en este equipo. No apuntar todavía el dominio principal de producción: usar un subdominio de staging y completar los pendientes de `architecture.md`.
+La primera instalación en `staging.mappindo.com` se rige por el [runbook de staging](staging-runbook.md). Este documento conserva contexto de desarrollo y operación; no confirma despliegue en el VPS ni habilita el dominio principal de producción.
 
 ## Desarrollo
 
@@ -24,21 +24,19 @@ S3 no tiene una implementación simulada de producción. Configurar buckets de s
 
 ## VPS y secretos
 
-1. Instalar Docker Engine, Compose v2 y actualizaciones del SO desde sus fuentes oficiales. Crear usuario operativo, usar SSH por clave y firewall. Copiar el repositorio a /opt/mappindo.
+1. Instalar Docker Engine, Compose v2 y actualizaciones del SO desde sus fuentes oficiales. Crear usuario operativo, usar SSH por clave y firewall. Para staging, clonar en `/srv/mappindo-staging` y usar siempre `docker compose -p mappindo-staging`.
 2. Crear `.env` fuera del control de versiones con permisos 0600. DATABASE_URL usa host `db`, nunca localhost dentro del contenedor. URL-encode de la contraseña en la URL. APP_ORIGIN y BETTER_AUTH_URL son `https://<subdominio>`, APP_DOMAIN es solo el nombre DNS.
 3. Configurar SMTP externo con TLS y remitente autorizado. SMTP_SECURE=true usa TLS directo (normalmente puerto 465); para 587 configurar STARTTLS según el proveedor y exigir TLS antes del lanzamiento. No usar Mailpit en producción.
 4. Crear buckets distintos: fotografías públicas, verificaciones privadas y backups privados. Bloquear acceso público al de documentos y backups. Credenciales mínimas por servicio; backups no comparten las credenciales de la app. Activar cifrado, versionado y lifecycle según política acordada. La app necesita Put/Get/Delete para sus prefijos; nunca ACL pública de documentos.
 5. Verificar capacidad del plan contratado. Los límites iniciales de memoria de app y DB son 2 GB cada uno y deben ajustarse tras medir, dejando espacio al SO y al build. Construir fuera del VPS si el build provoca presión de memoria.
 
 ```sh
-docker compose build
-docker compose up -d
-docker compose run --rm migrate pnpm db:seed
-docker compose ps
-curl --fail https://<subdominio>/api/ready
+docker compose -p mappindo-staging --env-file .env config --quiet
+docker compose -p mappindo-staging --env-file .env build migrate app
+# Seguir el orden db → migrate → seed product-safe → app → Caddy del runbook.
 ```
 
-El servicio migrate corre antes de la app. No ejecutar `prisma db push` en producción. El build no recibe contraseñas: las variables de servidor se inyectan al ejecutar. Solo la configuración pública de mapas entra al build.
+El servicio migrate corre antes de la app. No ejecutar `prisma db push` en staging ni producción. El build no recibe contraseñas: las variables de servidor se inyectan al ejecutar. El estilo público de mapas, el origen público de imágenes y la marca de noindex entran al build.
 
 ## Cloudflare, TLS e IP confiable
 
@@ -56,7 +54,7 @@ El proxy de Next genera CSP con nonce. La página es dinámica para que el nonce
 
 ## Primer administrador
 
-Crear una cuenta por el flujo normal y verificar su correo. Un operador autorizado debe asignar ADMIN por una operación SQL parametrizada u otra herramienta de administración segura. No hay contraseña/admin de seed. No conceder el rol usando un email no verificado.
+Crear una cuenta por el flujo normal y verificar su correo. **En una DB nueva, signup depende de Terms/Privacy PUBLISHED y su publicación requiere un usuario preexistente; resolver el bootstrap excepcional y auditable indicado en el runbook antes de este paso.** Un operador autorizado debe asignar ADMIN por una operación SQL parametrizada u otra herramienta de administración segura. No hay contraseña/admin de seed. No conceder el rol usando un email no verificado.
 
 Ejemplo, dentro de una sesión SQL autorizada, sustituyendo el ID comprobado:
 
@@ -73,11 +71,13 @@ La autoaprobación de documentos está bloqueada. El admin necesita ser otra cue
 
 El script `infra/backup.sh` hace pg_dump formato custom, verifica el catálogo, calcula SHA-256 y sube dump y checksum a S3. Cualquier fallo detiene el script. No tiene un mecanismo que borre automáticamente backups remotos; configurar retención (p. ej. 30 diarios, ajustada al negocio) con lifecycle. Configurar versionado o inmutabilidad para proteger frente a borrado accidental. El cifrado en reposo es una condición del bucket y debe comprobarse.
 
-En el host instalar AWS CLI v2, curl y flock. Crear `/etc/mappindo-backup.env` con permisos 0600:
+En el host instalar AWS CLI v2, curl y flock. Para staging, crear `/etc/mappindo-staging-backup.env` con permisos 0600:
 
 ```text
 BACKUP_BUCKET=<bucket-privado>
 BACKUP_ENDPOINT=<endpoint-https>
+MAPPINDO_DEPLOY_DIR=/srv/mappindo-staging
+MAPPINDO_COMPOSE_PROJECT=mappindo-staging
 AWS_ACCESS_KEY_ID=<credencial-especifica-backups>
 AWS_SECRET_ACCESS_KEY=<secreto>
 AWS_DEFAULT_REGION=<region>
@@ -92,7 +92,7 @@ sudo systemctl start mappindo-backup.service
 sudo journalctl -u mappindo-backup.service
 ```
 
-Programación: cada día a las 07:00 UTC (02:00 Bogotá), con hasta cinco minutos de dispersión. Objetivo propuesto RPO ≤24 h; RTO depende del ensayo de recuperación. Una salida exitosa de pg_dump no demuestra que la recuperación de negocio funcione.
+Programación: cada día a las 07:00 UTC (02:00 Bogotá), con hasta cinco minutos de dispersión. RPO/RTO reales permanecen sin medir hasta ejecutar y cronometrar backups y restauraciones en staging. Una salida exitosa de pg_dump no demuestra que la recuperación de negocio funcione.
 
 ## Ensayo de restauración
 
