@@ -32,6 +32,7 @@ import {
   type DiscoveryParams,
 } from "@/modules/tours/discovery";
 import { categoryIds, categoryLabels } from "@/modules/tours/categories";
+import { catalog as operatingCatalog } from "@/modules/platform/operations";
 import { tourPhoto } from "@/modules/tours/presentation";
 import { TourCard } from "./tour-card";
 import { RotatingCity } from "./rotating-city";
@@ -46,11 +47,12 @@ const icons = {
   coffee: Coffee,
 };
 export async function Discovery({ params }: { params: DiscoveryParams }) {
-  const [catalog, home, cities, sources] = await Promise.all([
+  const [catalog, home, cities, sources, operating] = await Promise.all([
     discover(params),
     readHomeContent(),
     availableCities(),
     discoverySources(),
+    operatingCatalog(),
   ]);
   const {
     tours,
@@ -156,7 +158,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
           <Compass size={21} />
           Todos los planes
         </Link>
-        {categoryIds.map((id) => {
+        {operating.categories.map((item) => item.id as (typeof categoryIds)[number]).map((id) => {
           const Icon = icons[id];
           return (
             <Link

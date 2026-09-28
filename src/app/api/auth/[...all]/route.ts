@@ -3,6 +3,7 @@ import { passwordConfirmation } from "@/modules/auth/registration";
 import { failure, jsonInput, mutationOrigin } from "@/lib/http";
 import { trustedAuthHeaders } from "@/lib/client-identity";
 import { signupVersions, validateSignupLegal } from "@/modules/legal/signup";
+import { readOperationalSettings, requireEnabled } from "@/modules/platform/operations";
 const safeRequest = (request: Request) => {
   const body =
     request.method === "GET" || request.method === "HEAD" ? null : request.body;
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
   ) {
     try {
       mutationOrigin(request);
+      requireEnabled((await readOperationalSettings()).registrationsEnabled, "Los nuevos registros están temporalmente pausados.");
       const body = (await jsonInput(request)) as Record<string, unknown>;
       passwordConfirmation.parse(body);
       const versions = await validateSignupLegal(body);

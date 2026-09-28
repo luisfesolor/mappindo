@@ -43,13 +43,28 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")("provider legal p
     const plan = await saveTour(draft);
     tourId = plan.id;
     await saveTour({ ...draft, description: "Borrador editado" }, tourId);
+    await client.platformSettings.update({ where: { id: "platform" }, data: { providerPublishingEnabled: false } });
+    try {
+      await saveTour({ ...draft, description: "Otro cambio en borrador" }, tourId);
+      await expect(changeStatus(tourId, "PUBLISHED")).rejects.toMatchObject({
+        status: 503, message: "La publicación de nuevos planes está temporalmente pausada.",
+      });
+    } finally {
+      await client.platformSettings.update({ where: { id: "platform" }, data: { providerPublishingEnabled: true } });
+    }
     await client.tour.update({ where: { id: tourId }, data: { coverPhotoUrl: "https://example.test/legal-test.jpg" } });
     await expect(changeStatus(tourId, "PUBLISHED")).rejects.toBeInstanceOf(ProviderTermsRequired);
     expect((await client.tour.findUniqueOrThrow({ where: { id: tourId } })).status).toBe("DRAFT");
     await expect(changeStatus(tourId, "PUBLISHED", { versionId: "wrong", accepted: true })).rejects.toBeInstanceOf(ProviderTermsRequired);
     await changeStatus(tourId, "PUBLISHED", { versionId: termsId, accepted: true });
+    await client.platformSettings.update({ where: { id: "platform" }, data: { providerPublishingEnabled: false } });
+    try {
+      await changeStatus(tourId, "PAUSED");
+      await expect(changeStatus(tourId, "PUBLISHED")).rejects.toMatchObject({ status: 503 });
+    } finally {
+      await client.platformSettings.update({ where: { id: "platform" }, data: { providerPublishingEnabled: true } });
+    }
     expect(await client.legalAcceptance.count({ where: { userId, context: "PROVIDER_PUBLISH", legalDocumentVersionId: termsId } })).toBe(1);
-    await changeStatus(tourId, "PAUSED");
     await changeStatus(tourId, "PUBLISHED");
     expect(await client.legalAcceptance.count({ where: { userId, context: "PROVIDER_PUBLISH", legalDocumentVersionId: termsId } })).toBe(1);
     await changeStatus(tourId, "PAUSED");

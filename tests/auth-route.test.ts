@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { DomainError } from "@/lib/errors";
 
 vi.mock("server-only", () => ({}));
-const mocked = vi.hoisted(() => ({ handler: vi.fn() }));
+const mocked = vi.hoisted(() => ({ handler: vi.fn(), registrationsEnabled: true }));
+vi.mock("@/modules/platform/operations", () => ({
+  readOperationalSettings: async () => ({ registrationsEnabled: mocked.registrationsEnabled }),
+  requireEnabled: (enabled: boolean, message: string) => { if (!enabled) throw new DomainError(message, 503); },
+}));
 vi.mock("@/modules/auth/auth", () => ({
   auth: () => ({ handler: mocked.handler }),
 }));
@@ -43,6 +48,7 @@ function requestLike(input: Request): Request {
 }
 
 beforeEach(() => {
+  mocked.registrationsEnabled = true;
   vi.stubEnv("APP_ORIGIN", appOrigin);
   vi.stubEnv("MAPPINDO_DEV_ORIGINS", "");
   vi.stubEnv("MAPPINDO_PROXY_SECRET", proxySecret);
@@ -55,6 +61,16 @@ beforeEach(() => {
   );
 });
 afterEach(() => vi.unstubAllEnvs());
+
+it("pauses only new signup when registrations are disabled", async () => {
+  mocked.registrationsEnabled = false;
+  const signup = await POST(request("sign-up/email", "POST", {}));
+  expect(signup.status).toBe(503);
+  expect((await signup.json()).error).toBe("Los nuevos registros están temporalmente pausados.");
+  expect(mocked.handler).not.toHaveBeenCalled();
+  expect((await POST(request("sign-in/email", "POST", {}))).status).toBe(200);
+  expect((await POST(request("forget-password", "POST", {}))).status).toBe(200);
+});
 
 it("forwards an intact sign-in body and normal headers without trusting forged client IPs", async () => {
   const body = { email: "synthetic@example.test", password: "synthetic-value" };

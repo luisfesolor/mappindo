@@ -16,9 +16,11 @@ import { safeReturnTo } from "@/modules/auth/return-to";
 export function ProviderForm({
   initial,
   returnTo = "/provider",
+  availableTypes = ["LOCAL_HOST", "PROFESSIONAL_GUIDE"],
 }: {
   initial?: Values;
   returnTo?: string;
+  availableTypes?: Values["type"][];
 }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
@@ -93,11 +95,17 @@ export function ProviderForm({
               Mappindo.
             </small>
           </div>
+        ) : availableTypes.length === 1 ? (
+          <div className="profile-type-info">
+            <span>Tipo de perfil</span>
+            <strong>{availableTypes[0] === "LOCAL_HOST" ? "Anfitrión local" : "Guía profesional"}</strong>
+            <input type="hidden" name="type" value={availableTypes[0]} />
+          </div>
         ) : (
-          <MappindoSelect label="Tipo de perfil" name="type" defaultValue="LOCAL_HOST" options={[
+          <MappindoSelect label="Tipo de perfil" name="type" defaultValue={availableTypes[0]} options={[
             { value: "LOCAL_HOST", label: "Anfitrión local" },
             { value: "PROFESSIONAL_GUIDE", label: "Guía profesional" },
-          ]} />
+          ].filter((option) => availableTypes.includes(option.value as Values["type"]))} />
         )}
       </fieldset>
       <fieldset className="profile-form-group">

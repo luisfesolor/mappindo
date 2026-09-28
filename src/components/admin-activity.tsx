@@ -21,7 +21,7 @@ export async function AdminActivity({ targets }: { targets?: string[] }) {
       </section>
     );
   const ids = actions.map((a) => a.targetId);
-  const [users, plans, verifications, documents] = await Promise.all([
+  const [users, plans, verifications, documents, categories, cities] = await Promise.all([
     db().user.findMany({
       where: { id: { in: ids } },
       select: { id: true, name: true },
@@ -51,6 +51,8 @@ export async function AdminActivity({ targets }: { targets?: string[] }) {
         },
       },
     }),
+    db().tourCategory.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }),
+    db().operatingCity.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }),
   ]);
   const now = new Date().getTime();
   const items = actions.map((a) => {
@@ -78,12 +80,18 @@ export async function AdminActivity({ targets }: { targets?: string[] }) {
       VERIFICATION_APPROVED: "aprobó",
       VERIFICATION_REJECTED: "rechazó",
       DOCUMENT_ACCESSED: "consultó un documento privado",
+      PLATFORM_OPERATION_UPDATED: "actualizó los controles de operación de",
+      PROVIDER_ONBOARDING_UPDATED: "actualizó las nuevas altas de creadores de",
+      CATEGORY_STATE_UPDATED: "cambió el estado de la categoría",
+      CATEGORY_ORDER_UPDATED: "cambió el orden de la categoría",
+      CITY_STATE_UPDATED: "cambió el estado de la ciudad",
+      CITY_ORDER_UPDATED: "cambió el orden de la ciudad",
     };
     const commercial = a.action.startsWith("SPONSOR");
-    const label = commercial ? (a.action.endsWith("CREATED") || a.action.endsWith("UPDATED") ? a.note : "Patrocinios") : a.targetId === "home" ? "Home" : v
+    const label = a.targetId === "platform" ? "Mappindo" : categories.find((x) => x.id === a.targetId)?.name || cities.find((x) => x.id === a.targetId)?.name || (commercial ? (a.action.endsWith("CREATED") || a.action.endsWith("UPDATED") ? a.note : "Patrocinios") : a.targetId === "home" ? "Home" : v
       ? `${v.kind === "IDENTITY" ? "identidad" : "credencial profesional"} de ${v.provider.displayName}`
-      : p?.name || u?.name || "";
-    const href = commercial ? "/admin?section=content&tab=sponsorships" : a.targetId === "home" ? "/admin?section=content" : v
+      : p?.name || u?.name || "");
+    const href = a.targetId === "platform" ? "/admin?section=settings&tab=operations" : categories.some((x) => x.id === a.targetId) || cities.some((x) => x.id === a.targetId) ? "/admin?section=settings&tab=catalog" : commercial ? "/admin?section=content&tab=sponsorships" : a.targetId === "home" ? "/admin?section=content" : v
       ? `/admin?section=verifications&id=${encodeURIComponent(v.id)}`
       : p
         ? `/admin?section=plans&id=${encodeURIComponent(p.id)}`

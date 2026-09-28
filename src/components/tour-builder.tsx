@@ -115,6 +115,7 @@ export function TourBuilder({
   publicHref,
   provider,
   account,
+  catalogChoices,
 }: {
   initial?: TourDraft;
   id?: string;
@@ -124,7 +125,14 @@ export function TourBuilder({
   publicHref?: string;
   provider: Provider;
   account: ReactNode;
+  catalogChoices?: { categories: { id: string; active: boolean; sortOrder: number }[]; cities: { name: string; active: boolean; sortOrder: number }[] };
 }) {
+  const selectableCategories = catalogChoices?.categories
+    .filter((item) => item.active || item.id === initial?.categoryId)
+    .map((item) => item.id as (typeof categoryIds)[number]) ?? [...categoryIds];
+  const selectableCities = catalogChoices?.cities
+    .filter((item) => item.active || item.name === initial?.city)
+    .map((item) => item.name) ?? [...cityOptions];
   const router = useRouter();
   const [saved, setSaved] = useState<TourDraft | undefined>(initial);
   const [planHref, setPlanHref] = useState(publicHref);
@@ -135,7 +143,10 @@ export function TourBuilder({
     exit: false,
   });
   const errorBox = useRef<HTMLParagraphElement>(null);
-  const [data, setData] = useState<TourDraft>(() => initialPlanDraft(initial)),
+  const [data, setData] = useState<TourDraft>(() => ({
+    ...initialPlanDraft(initial),
+    ...(!initial ? { city: selectableCities[0] ?? "", categoryId: selectableCategories[0] ?? "culture" } : {}),
+  })),
     [visitedStep, setStep] = useState<number>(),
     [tourId, setTourId] = useState(id),
     [cover, setCover] = useState(coverUrl),
@@ -582,7 +593,7 @@ export function TourBuilder({
                           onChange={(e) => update({ city: e.target.value })}
                         />
                         <datalist id="builder-cities">
-                          {[...new Set([...cityOptions, data.city])]
+                          {[...new Set([...selectableCities, data.city])]
                             .filter(Boolean)
                             .map((c) => (
                               <option key={c} value={c} />
@@ -602,7 +613,7 @@ export function TourBuilder({
                     <fieldset>
                       <legend>¿Qué tipo de plan es?</legend>
                       <div className="category-choices">
-                        {categoryIds.map((c) => {
+                        {selectableCategories.map((c) => {
                           const Icon = icons[c];
                           return (
                             <label

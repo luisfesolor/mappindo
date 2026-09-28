@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { signedInPage } from "@/modules/auth/page-access";
 import { ProviderForm } from "@/components/provider-form";
+import { readOperationalSettings } from "@/modules/platform/operations";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Crea tu perfil",
@@ -19,6 +20,11 @@ export default async function BecomeProvider({
   const user = await signedInPage(returnTo);
   if (user.provider && user.roles.some((r) => r.role === "PROVIDER"))
     redirect(returnTo);
+  const settings = await readOperationalSettings();
+  const availableTypes = [
+    ...(settings.localHostOnboardingEnabled ? ["LOCAL_HOST" as const] : []),
+    ...(settings.professionalGuideOnboardingEnabled ? ["PROFESSIONAL_GUIDE" as const] : []),
+  ];
   return (
     <section className="wrap narrow">
       <p className="eyebrow">CREA TU PERFIL</p>
@@ -28,7 +34,8 @@ export default async function BecomeProvider({
         plan. Puedes guardar borradores mientras verificas tu identidad; la
         verificación es necesaria para publicar.
       </p>
-      <ProviderForm returnTo={returnTo} />
+      {availableTypes.length ? <ProviderForm returnTo={returnTo} availableTypes={availableTypes} />
+        : <p role="status">Las nuevas altas de guías y anfitriones están temporalmente pausadas.</p>}
     </section>
   );
 }
