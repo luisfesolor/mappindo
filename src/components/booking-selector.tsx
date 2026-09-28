@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { departureDate, money } from "@/modules/bookings/domain";
 import { loginPath } from "@/modules/auth/return-to";
 import styles from "./booking.module.css";
+import { DeparturePicker } from "./departure-picker";
 export type AvailableDeparture = {
   id: string;
   startsAt: string;
@@ -80,23 +81,7 @@ export function BookingSelector({
       }}
     >
       <h2>Reserva tu lugar</h2>
-      <label>
-        Fecha y hora
-        <select
-          disabled={busy}
-          value={selected}
-          onChange={(e) => {
-            setSelected(e.target.value);
-            setGuests(minGuests);
-          }}
-        >
-          {departures.map((row) => (
-            <option key={row.id} value={row.id}>
-              {departureDate(row.startsAt, row.timezone)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <DeparturePicker departures={departures} selected={selected} disabled={busy} onChange={(id) => { setSelected(id); setGuests(minGuests); }} />
       {d && (
         <small className={styles.selectedDate}>
           {departureDate(d.startsAt, d.timezone)}
@@ -127,7 +112,7 @@ export function BookingSelector({
       <small>
         Reserva sin pago online. No se realizará ningún cobro en este paso.
       </small>
-      {riskDocumentVersionId ? <label><input type="checkbox" required disabled={busy} /> He leído y acepto el <a href="/legal/riesgos" target="_blank" rel="noreferrer">Reconocimiento de riesgos y seguridad</a> para esta reserva.</label> : <p role="status">Las reservas estarán disponibles cuando se publique el reconocimiento de riesgos.</p>}
+      {riskDocumentVersionId ? <label className={`inline ${styles.riskAcknowledgement}`}><input type="checkbox" required disabled={busy} /><span>He leído y acepto el <a href="/legal/riesgos" target="_blank" rel="noreferrer">Reconocimiento de riesgos y seguridad</a> para esta reserva.</span></label> : <p role="status">Las reservas estarán disponibles cuando se publique el reconocimiento de riesgos.</p>}
       {error && (
         <p className={styles.error} role="alert">
           {error}

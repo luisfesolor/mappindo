@@ -5,9 +5,6 @@ export function pageNumber(value: unknown) {
     ? Number(value)
     : 1;
 }
-export function catalogPageSize(value: unknown): 6 | 9 {
-  return value === "9" ? 9 : 6;
-}
 export function pageWindow(total: number, requested: number, pageSize: number) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(Math.max(1, requested), pages);

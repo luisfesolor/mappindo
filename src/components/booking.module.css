@@ -43,6 +43,12 @@
   min-width: 0;
   min-height: 48px;
 }
+.form .riskAcknowledgement {
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+}
 .form small {
   color: var(--muted);
   line-height: 1.6;
@@ -157,16 +163,104 @@
   color: var(--action);
 }
 .photo {
-  width: 120px;
-  height: 80px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.6;
   object-fit: cover;
-  border-radius: 8px;
-  margin-bottom: 16px;
+  border-radius: calc(var(--radius-card) - 4px);
 }
 .reference {
   color: var(--muted);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+.bookingCard {
+  padding: 24px;
+}
+.identity {
+  display: grid;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+.withPhoto {
+  grid-template-columns: 160px minmax(0, 1fr);
+}
+.planHeading {
+  min-width: 0;
+}
+.planHeading h2 {
+  margin: 0 0 10px;
+  font-size: 23px;
+  line-height: 1.45;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+.compact .planHeading h2 {
+  font-size: 20px;
+}
+.compact .facts {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(
+      0,
+      0.8fr
+    ) minmax(0, 1fr);
+  margin: 20px 0 0;
+  gap: 20px;
+}
+.full .facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bookingCard .facts dd {
+  line-height: 1.6;
+}
+.dateLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dateLabel svg {
+  flex-shrink: 0;
+}
+.secondaryValue {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 4px;
+}
+.totalValue {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+.bookingActions {
+  padding-top: 16px;
+  border-top: var(--narrative-divider);
+}
+.confirmation {
+  border-top: var(--narrative-divider);
+  padding-top: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.confirmation > p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.policy summary {
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+  font-weight: 600;
+}
+.policy summary:focus-visible {
+  outline: 2px solid var(--focus-brand);
+  outline-offset: 3px;
+}
+.policy p {
+  max-width: 72ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 12px 0 0;
 }
 .selectedDate {
   display: none;
@@ -190,5 +284,24 @@
   .actions > * {
     flex: 1 1 auto;
     text-align: center;
+  }
+  .bookingCard {
+    padding: 20px;
+  }
+  .withPhoto,
+  .compact .facts,
+  .full .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .identity {
+    gap: 16px;
+  }
+  .bookingCard .photo {
+    aspect-ratio: 1.9;
+  }
+  .bookingActions > * {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
   }
 }

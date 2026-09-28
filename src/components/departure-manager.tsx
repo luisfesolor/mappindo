@@ -3,6 +3,8 @@ import { Action } from "./action";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { departureDate } from "@/modules/bookings/domain";
+import { bogotaInstant, departureDateLocked, todayInZone, wallTime } from "@/lib/calendar";
+import { CalendarPopover } from "./mappindo-calendar";
 import styles from "./booking.module.css";
 type Departure = {
   id: string;
@@ -13,19 +15,6 @@ type Departure = {
   blocked: boolean;
   _count: { bookings: number };
 };
-// V1 creates Colombia departures. Existing timestamps retain their own timezone.
-function localTime(d: Departure) {
-  const p = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: d.timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(d.startsAt));
-  return p.replace(" ", "T");
-}
 export function DepartureManager({
   tourId,
   departures,
@@ -43,6 +32,7 @@ export function DepartureManager({
   const formRef = useRef<HTMLFormElement>(null);
   const [editing, setEditing] = useState<Departure | null>(null);
   const [startsAt, setStartsAt] = useState("");
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [capacity, setCapacity] = useState(maxGuests);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -99,16 +89,13 @@ export function DepartureManager({
             e.preventDefault();
             const form = new FormData(e.currentTarget);
             // Date editing is offered only for Colombia; preserve other timezones exactly.
-            const date = new Date(`${form.get("startsAt")}:00-05:00`);
-            const lockedDate =
-              editing &&
-              (editing._count.bookings ||
-                editing.timezone !== "America/Bogota");
-            if (!lockedDate && Number.isNaN(date.getTime())) {
+            const instantValue = bogotaInstant(startsAt);
+            const lockedDate = departureDateLocked(editing);
+            if (!lockedDate && !instantValue) {
               setError("Elige una fecha y hora válidas.");
               return;
             }
-            const instant = lockedDate ? editing!.startsAt : date.toISOString();
+            const instant = lockedDate ? editing!.startsAt : instantValue;
             void mutate(editing ? "PATCH" : "POST", editing?.id ?? "", {
               startsAt: instant,
               capacity: Number(form.get("capacity")),
@@ -117,24 +104,21 @@ export function DepartureManager({
         >
           <h2>{editing ? "Editar salida" : "Nueva salida"}</h2>
           {!published && !editing && <p>Publica el plan para añadir fechas.</p>}
-          <label>
-            Fecha y hora
-            <input
-              name="startsAt"
-              type="datetime-local"
-              required
-              value={startsAt}
-              disabled={
-                busy ||
-                Boolean(
-                  editing &&
-                  (editing._count.bookings ||
-                    editing.timezone !== "America/Bogota"),
-                )
-              }
-              onChange={(e) => setStartsAt(e.target.value)}
-            />
-          </label>
+          <CalendarPopover
+            label="Fecha y hora"
+            triggerText={startsAt ? startsAt.replace("T", " · ") || "Selecciona fecha y hora" : "Selecciona fecha y hora"}
+            value={startsAt.slice(0, 10)}
+            onSelect={(date) => setStartsAt(`${date}T${startsAt.split("T")[1] ?? ""}`)}
+            disabledDate={(date) => date < todayInZone("America/Bogota")}
+            disabled={busy || departureDateLocked(editing)}
+            open={calendarOpen}
+            onOpenChange={setCalendarOpen}
+          >
+            <label className="calendar-time">Hora (HH:MM)
+              <input type="text" inputMode="numeric" placeholder="09:30" maxLength={5} value={startsAt.split("T")[1] ?? ""} onChange={(event) => setStartsAt(`${startsAt.slice(0, 10)}T${event.target.value}`)} />
+            </label>
+            <button type="button" className="secondary" disabled={!bogotaInstant(startsAt)} onClick={() => setCalendarOpen(false)}>Listo</button>
+          </CalendarPopover>
           <small>
             {editing?.timezone ?? "America/Bogota"} · La fecha no se puede
             cambiar si hay reservas.
@@ -199,7 +183,8 @@ export function DepartureManager({
                   disabled={busy}
                   onClick={() => {
                     setEditing(d);
-                    setStartsAt(localTime(d));
+                    const wall = wallTime(d.startsAt, d.timezone);
+                    setStartsAt(`${wall.date}T${wall.time}`);
                     setCapacity(d.capacity);
                   }}
                 >

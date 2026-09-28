@@ -13,6 +13,27 @@ import { BookingSelector } from "@/components/booking-selector";
 import { RouteMap } from "@/components/route-map";
 import { SavePlan } from "@/components/save-plan";
 import { safeReturnTo } from "@/modules/auth/return-to";
+function renderBookableSelector(riskDocumentVersionId: string | null) {
+  return renderToStaticMarkup(
+    createElement(BookingSelector, {
+      departures: [
+        {
+          id: "d",
+          startsAt: "2030-01-01T15:00:00Z",
+          timezone: "America/Bogota",
+          capacity: 6,
+          reservedSeats: 1,
+        },
+      ],
+      minGuests: 2,
+      maxGuests: 6,
+      priceCop: 60000,
+      authenticated: true,
+      planPath: "/experiences/bogota/plan",
+      riskDocumentVersionId,
+    }),
+  );
+}
 const departure = () => ({
   startsAt: new Date(Date.now() + 86400000),
   blocked: false,
@@ -92,10 +113,41 @@ describe("bookable plan validation", () => {
       bookingInput.safeParse({
         departureId: "d",
         guests: 2,
+        riskDocumentVersionId: "risk-current",
+        acceptRiskAcknowledgement: true,
         totalCop: 1,
         tourId: "fake",
       }).success,
     ).toBe(false));
+  it.each([
+    ["absent", {}],
+    ["false", { acceptRiskAcknowledgement: false }],
+  ] as const)(
+    "rejects %s risk acceptance even with a document version",
+    (_, consent) => {
+      const result = bookingInput.safeParse({
+        departureId: "d",
+        guests: 2,
+        riskDocumentVersionId: "risk-current",
+        ...consent,
+      });
+      expect(result.success).toBe(false);
+      if (!result.success)
+        expect(result.error.issues.map((issue) => issue.path)).toContainEqual([
+          "acceptRiskAcknowledgement",
+        ]);
+    },
+  );
+  it("accepts an explicit risk acknowledgement with its document version", () => {
+    expect(
+      bookingInput.safeParse({
+        departureId: "d",
+        guests: 2,
+        riskDocumentVersionId: "risk-current",
+        acceptRiskAcknowledgement: true,
+      }).success,
+    ).toBe(true);
+  });
   it("requires timezone-aware valid dates", () =>
     expect(
       departureInput.safeParse({ startsAt: "2030-01-01T12:00", capacity: 6 })
@@ -110,25 +162,7 @@ describe("bookable plan validation", () => {
     ).toBe(false),
   );
   it("renders dates, quantity, total and confirmation", () => {
-    const html = renderToStaticMarkup(
-      createElement(BookingSelector, {
-        departures: [
-          {
-            id: "d",
-            startsAt: "2030-01-01T15:00:00Z",
-            timezone: "America/Bogota",
-            capacity: 6,
-            reservedSeats: 1,
-          },
-        ],
-        minGuests: 2,
-        maxGuests: 6,
-        priceCop: 60000,
-        authenticated: true,
-        planPath: "/experiences/bogota/plan",
-        riskDocumentVersionId: "risk-test",
-      }),
-    );
+    const html = renderBookableSelector("risk-test");
     for (const text of [
       "Fecha y hora",
       "Personas",
@@ -138,6 +172,25 @@ describe("bookable plan validation", () => {
       "No se realizará ningún cobro",
     ])
       expect(html).toContain(text);
+  });
+  it("requires a separate risk checkbox that starts unchecked", () => {
+    const html = renderBookableSelector("risk-test");
+    const checkboxes = html.match(/<input\b[^>]*type="checkbox"[^>]*>/g);
+    expect(checkboxes).toHaveLength(1);
+    expect(checkboxes![0]).toMatch(/\srequired(?:=|\s|>)/);
+    expect(checkboxes![0]).not.toMatch(/\schecked(?:=|\s|>)/);
+    expect(html).toContain('href="/legal/riesgos"');
+  });
+  it("blocks booking without the legal document despite available seats", () => {
+    const html = renderBookableSelector(null);
+    expect(html).toContain("5 cupos disponibles");
+    expect(html).toContain(
+      "Las reservas estarán disponibles cuando se publique el reconocimiento de riesgos.",
+    );
+    const action = html.match(/<button\b[^>]*>Confirmar reserva<\/button>/)?.[0];
+    expect(action).toBeDefined();
+    expect(action).toMatch(/\sdisabled(?:=|\s|>)/);
+    expect(html).not.toContain('type="checkbox"');
   });
   it("renders empty availability", () =>
     expect(

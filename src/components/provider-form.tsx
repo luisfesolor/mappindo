@@ -1,6 +1,7 @@
 "use client";
 import { Action } from "@/components/action";
 import { Language } from "./languages";
+import { MappindoSelect } from "./mappindo-select";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { languages } from "@/modules/providers/schema";
@@ -93,13 +94,10 @@ export function ProviderForm({
             </small>
           </div>
         ) : (
-          <label>
-            Tipo de perfil
-            <select name="type" defaultValue="LOCAL_HOST">
-              <option value="LOCAL_HOST">Anfitrión local</option>
-              <option value="PROFESSIONAL_GUIDE">Guía profesional</option>
-            </select>
-          </label>
+          <MappindoSelect label="Tipo de perfil" name="type" defaultValue="LOCAL_HOST" options={[
+            { value: "LOCAL_HOST", label: "Anfitrión local" },
+            { value: "PROFESSIONAL_GUIDE", label: "Guía profesional" },
+          ]} />
         )}
       </fieldset>
       <fieldset className="profile-form-group">

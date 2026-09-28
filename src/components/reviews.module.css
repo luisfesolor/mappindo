@@ -57,13 +57,30 @@
   background: var(--surface);
   border-color: var(--action);
 }
+.stars label:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.stars input:disabled {
+  cursor: not-allowed;
+}
+.score {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--action);
+  vertical-align: middle;
+}
+.score svg {
+  flex-shrink: 0;
+}
 .summary {
-  width:fit-content;
-  padding:7px 11px;
-  border-radius:8px;
-  background:var(--surface);
-  color:var(--deep);
-  font-size:14px;
+  width: fit-content;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--deep);
+  font-size: 14px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -101,6 +118,35 @@
 .entry {
   margin-top: 24px;
   scroll-margin-top: calc(var(--site-header-height, 84px) + 16px);
+}
+.bookingReview {
+  padding: 24px;
+}
+.entryHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.entryHeading h2 {
+  font-size: 23px;
+  line-height: 1.4;
+  margin: 0;
+}
+.bookingReview .body {
+  max-width: 68ch;
+  margin: 0 0 12px;
+}
+.bookingReview .meta {
+  margin: 0;
+  line-height: 1.6;
+}
+@media (max-width: 720px) {
+  .bookingReview {
+    padding: 20px;
+  }
 }
 
 .pagination {

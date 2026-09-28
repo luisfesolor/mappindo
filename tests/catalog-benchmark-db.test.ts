@@ -118,9 +118,9 @@ describe.skipIf(process.env.MAPPINDO_CATALOG_DB_TEST !== "1")(
         });
         expect(browseTotal).toBe(browseBaseline + total);
         for (const [scenario, params] of [
-          ["browse", { pageSize: "9", page: "2" }],
-          ["search", { q: prefix, pageSize: "9", page: "2" }],
-          ["destination", { destination: city, pageSize: "6", page: "2" }],
+          ["browse", { page: "2" }],
+          ["search", { q: prefix, page: "2" }],
+          ["destination", { destination: city, page: "2" }],
         ] as const) {
           stats.queries = 0;
           stats.candidates = 0;
@@ -131,7 +131,7 @@ describe.skipIf(process.env.MAPPINDO_CATALOG_DB_TEST !== "1")(
           const heapDelta = process.memoryUsage().heapUsed - before;
           const expectedTotal = scenario === "browse" ? browseTotal : total;
           expect(result.total).toBe(expectedTotal);
-          const size = scenario === "destination" ? 6 : 9;
+          const size = 9;
           expect(result.tours.length).toBe(
             Math.min(size, Math.max(0, expectedTotal - size)),
           );

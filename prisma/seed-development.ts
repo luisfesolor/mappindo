@@ -366,6 +366,18 @@ export async function seedDevelopment(db: PrismaClient) {
           update: {},
           create: { userId: "dev-seed-traveler-" + i, role: "USER" },
         });
+        if (i === 1)
+          await tx.account.upsert({
+            where: { id: "dev-seed-account-traveler-1" },
+            update: {},
+            create: {
+              id: "dev-seed-account-traveler-1",
+              userId: "dev-seed-traveler-1",
+              accountId: "dev-seed-traveler-1",
+              providerId: "credential",
+              password,
+            },
+          });
       }
       for (const [key, ratings] of [
         ["candelaria", [5, 4, 5]],

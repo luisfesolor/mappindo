@@ -1,4 +1,6 @@
 import { CompleteBooking } from "./complete-booking";
+import { CalendarDays } from "lucide-react";
+import { Action } from "./action";
 import { canReview } from "@/modules/reviews/domain";
 import Link from "next/link";
 import { Photo } from "./photo";
@@ -12,58 +14,91 @@ export function BookingDetails({
   booking: b,
   traveler,
   confirmation = false,
+  variant = "full",
 }: {
   booking: Booking;
   traveler?: string;
   confirmation?: boolean;
+  variant?: "compact" | "full";
 }) {
   const meeting = b.tour.stops[0];
+  const compact = variant === "compact" && !traveler && !confirmation;
+  const photo = tourPhoto(b.tour);
+  const meetingLabel = meeting
+    ? `${meeting.name}${meeting.address ? ` · ${meeting.address}` : ""}`
+    : "Consulta el recorrido del plan";
   return (
-    <article className={styles.card}>
-      {tourPhoto(b.tour) && (
-        <Photo
-          src={tourPhoto(b.tour)}
-          alt={b.tour.name}
-          className={styles.photo}
-        />
-      )}
-      <h2>{b.tour.name}</h2>
-      <span className="badge">{bookingLabels[b.status]}</span>
+    <article
+      className={`tour-card ${styles.bookingCard} ${compact ? styles.compact : styles.full}`}
+    >
+      <div className={`${styles.identity} ${photo ? styles.withPhoto : ""}`}>
+        {photo && (
+          <Photo
+            src={photo}
+            alt={b.tour.name}
+            className={styles.photo}
+            sizes="(max-width: 720px) 100vw, 160px"
+          />
+        )}
+        <div className={styles.planHeading}>
+          <h2>{b.tour.name}</h2>
+          <span className="badge">{bookingLabels[b.status]}</span>
+        </div>
+      </div>
       <dl className={styles.facts}>
         <div>
-          <dt>Fecha y hora · {b.departure.timezone}</dt>
+          <dt className={styles.dateLabel}>
+            <CalendarDays size={18} aria-hidden="true" />
+            Fecha y hora
+          </dt>
           <dd>{departureDate(b.departure.startsAt, b.departure.timezone)}</dd>
         </div>
+        {!compact && (
+          <div>
+            <dt>Zona horaria</dt>
+            <dd>{b.departure.timezone}</dd>
+          </div>
+        )}
         <div>
-          <dt>Ciudad</dt>
-          <dd>{b.tour.city}</dd>
+          <dt>{compact ? "Lugar de encuentro" : "Ciudad"}</dt>
+          <dd>
+            {b.tour.city}
+            {compact && (
+              <span className={styles.secondaryValue}>{meetingLabel}</span>
+            )}
+          </dd>
         </div>
         <div>
-          <dt>Personas</dt>
+          <dt>Participantes</dt>
           <dd>{b.guests}</dd>
         </div>
         <div>
           <dt>Total de la reserva</dt>
           <dd>
-            {money(b.totalCop)} · {money(b.unitPriceCop)} por persona
+            <strong className={styles.totalValue}>{money(b.totalCop)}</strong>
+            {!compact && (
+              <span className={styles.secondaryValue}>
+                {money(b.unitPriceCop)} por persona
+              </span>
+            )}
           </dd>
         </div>
-        <div>
-          <dt>Tu guía o anfitrión</dt>
-          <dd>
-            <Link href={`/hosts/${b.tour.provider.id}`}>
-              {b.tour.provider.displayName}
-            </Link>
-          </dd>
-        </div>
-        <div>
-          <dt>Punto de encuentro</dt>
-          <dd>
-            {meeting
-              ? `${meeting.name}${meeting.address ? ` · ${meeting.address}` : ""}`
-              : "Consulta el recorrido del plan"}
-          </dd>
-        </div>
+        {!compact && (
+          <>
+            <div>
+              <dt>Tu guía o anfitrión</dt>
+              <dd>
+                <Link href={`/hosts/${b.tour.provider.id}`}>
+                  {b.tour.provider.displayName}
+                </Link>
+              </dd>
+            </div>
+            <div>
+              <dt>Punto de encuentro</dt>
+              <dd>{meetingLabel}</dd>
+            </div>
+          </>
+        )}
         {traveler && (
           <>
             <div>
@@ -81,38 +116,40 @@ export function BookingDetails({
           </>
         )}
       </dl>
-      <p className={styles.reference}>Referencia: {b.id}</p>
+      {!compact && <p className={styles.reference}>Referencia: {b.id}</p>}
       {confirmation && (
-        <>
+        <div className={styles.confirmation}>
           <p>No se ha realizado ningún cobro online.</p>
-          <details>
+          <details className={styles.policy}>
             <summary>Política guardada con tu reserva</summary>
             <p>{b.policySnapshot}</p>
           </details>
-        </>
+        </div>
       )}
-      <div className={styles.actions}>
-        <Link
-          className="button secondary"
+      <div className={`${styles.actions} ${styles.bookingActions}`}>
+        {!traveler && !confirmation && (
+          <Action variant="secondary" href={`/bookings/${b.id}`}>
+            Ver reserva
+          </Action>
+        )}
+        <Action
+          variant={confirmation || traveler ? "secondary" : "text"}
           href={`/experiences/${b.tour.citySlug}/${b.tour.slug}`}
         >
           Ver plan
-        </Link>
-        {!traveler && !confirmation && (
-          <Link
-            href={`/bookings/${b.id}${canReview(b) || b.review ? "#review" : ""}`}
-          >
-            {b.review
-              ? "Reseña enviada"
-              : canReview(b)
-                ? "Dejar una reseña"
-                : "Ver reserva"}
-          </Link>
+        </Action>
+        {!traveler && !confirmation && (canReview(b) || b.review) && (
+          <Action variant="text" href={`/bookings/${b.id}#review`}>
+            {b.review ? "Reseña enviada" : "Dejar una reseña"}
+          </Action>
         )}
         {traveler && (
-          <Link href={`/provider/experiences/${b.tourId}/departures`}>
+          <Action
+            variant="text"
+            href={`/provider/experiences/${b.tourId}/departures`}
+          >
             Fechas y cupos
-          </Link>
+          </Action>
         )}
         {traveler &&
           b.status === "CONFIRMED" &&

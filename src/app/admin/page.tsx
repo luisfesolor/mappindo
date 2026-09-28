@@ -1,5 +1,6 @@
 import { AdminBookings } from "@/components/admin-bookings";
 import { AdminReviews } from "@/components/admin-reviews";
+import { AdminReports } from "@/components/admin-reports";
 import { AdminPaymentSettings } from "@/components/admin-payment-settings";
 import { getPaymentCollectionState } from "@/modules/payments/settings";
 import { AdminHomeContent } from "@/components/admin-home-content";
@@ -45,6 +46,7 @@ const sections = {
   verifications: "Verificaciones",
   providers: "Guías y anfitriones",
   plans: "Planes",
+  reports: "Reportes",
   users: "Usuarios",
 };
 const statuses = {
@@ -138,6 +140,8 @@ export default async function Admin({
     content = <AdminBookings params={params} />;
   } else if (section === "reviews") {
     content = <AdminReviews filter={filter} page={Math.floor(page)} />;
+  } else if (section === "reports") {
+    content = <AdminReports filter={filter} page={Math.floor(page)} />;
   } else if (section === "settings") {
     content = (
       <>
@@ -854,11 +858,11 @@ export default async function Admin({
     <AdminShell
       section={section}
       title={
-        q && section !== "bookings"
+        q && section !== "bookings" && section !== "reports"
           ? "Resultados de búsqueda"
           : sections[section]
       }
-      query={section === "bookings" ? "" : q}
+      query={section === "bookings" || section === "reports" ? "" : q}
       profile={<Person user={viewer} name={viewer.name} />}
     >
       {content}
@@ -867,6 +871,7 @@ export default async function Admin({
         section !== "content" &&
         section !== "settings" &&
         section !== "reviews" &&
+        section !== "reports" &&
         section !== "bookings" &&
         !id && (
           <nav className={styles.nav} aria-label="Paginación">
