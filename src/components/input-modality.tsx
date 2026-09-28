@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { keyboardNavigationKey } from "@/lib/input-modality";
 
 export function InputModality() {
   useEffect(() => {
@@ -8,7 +9,7 @@ export function InputModality() {
       root.dataset.inputModality = "pointer";
     };
     const keyboard = (event: KeyboardEvent) => {
-      if (event.key === "Tab" || event.key === "Enter" || event.key === " ")
+      if (keyboardNavigationKey(event.key))
         root.dataset.inputModality = "keyboard";
     };
     window.addEventListener("pointerdown", pointer, true);

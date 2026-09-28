@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { bookingsForAccount } from "@/modules/bookings/queries";
 import { BookingDetails } from "./booking-details";
+import { Action } from "./action";
 import styles from "./booking.module.css";
 export async function BookingList({
   received = false,
@@ -20,10 +21,10 @@ export async function BookingList({
   return (
     <section className={`wrap ${styles.page}`}>
       <header className={`catalog-heading ${styles.header}`}>
-        <Link className="text-action" href={received ? "/provider#tours" : "/"}>
+        <Action variant="text" href={received ? "/provider#tours" : "/"}>
           <ArrowLeft size={18} aria-hidden="true" />
           {received ? "Mis planes" : "Explorar planes"}
-        </Link>
+        </Action>
         <div>
           <h1>{received ? "Reservas recibidas" : "Mis reservas"}</h1>
           <p>
@@ -46,6 +47,7 @@ export async function BookingList({
           <BookingDetails
             key={b.id}
             booking={b}
+            variant={received ? "full" : "compact"}
             traveler={
               received && "user" in b
                 ? (b.user as { name: string }).name
@@ -66,24 +68,27 @@ export async function BookingList({
               ? "Cuando alguien reserve uno de tus planes, lo verás aquí."
               : "Encuentra un plan y elige la fecha que más te guste."}
           </p>
-          <Link
-            className="button secondary"
-            href={received ? "/provider#tours" : "/"}
-          >
+          <Action variant="secondary" href={received ? "/provider#tours" : "/"}>
             {received ? "Ver mis planes" : "Explorar planes"}
-          </Link>
+          </Action>
         </div>
       )}
       <nav className={styles.actions} aria-label="Páginas de reservas">
         {page > 0 && (
-          <Link href={`${path}?past=${past ? 1 : 0}&page=${page - 1}`}>
+          <Action
+            variant="text"
+            href={`${path}?past=${past ? 1 : 0}&page=${page - 1}`}
+          >
             Anterior
-          </Link>
+          </Action>
         )}
         {bookings.length > 20 && (
-          <Link href={`${path}?past=${past ? 1 : 0}&page=${page + 1}`}>
+          <Action
+            variant="text"
+            href={`${path}?past=${past ? 1 : 0}&page=${page + 1}`}
+          >
             Siguiente
-          </Link>
+          </Action>
         )}
       </nav>
     </section>

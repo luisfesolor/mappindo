@@ -1,5 +1,5 @@
 import "server-only";
-import { catalogPageSize, pageNumber, pageWindow } from "@/lib/pagination";
+import { pageNumber, pageWindow } from "@/lib/pagination";
 import { avatarSelect } from "@/modules/auth/avatars";
 import { db } from "@/lib/db";
 import { categoryIds } from "./categories";
@@ -10,7 +10,6 @@ export type DiscoveryParams = {
   category?: string;
   sort?: string;
   page?: string;
-  pageSize?: string;
 };
 export async function discover(params: DiscoveryParams) {
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
@@ -52,7 +51,7 @@ export async function discover(params: DiscoveryParams) {
     WHERE r.status = 'VISIBLE' GROUP BY b."tourId"`
       : [];
   const reputationById = new Map(reputations.map((r) => [r.id, r]));
-  const size = catalogPageSize(params.pageSize);
+  const size = 9;
   const requested = pageNumber(params.page);
   let best: ReturnType<typeof rankPlans<SearchPlan>> = [];
   let pagination;

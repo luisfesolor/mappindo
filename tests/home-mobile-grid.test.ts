@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { catalogPageSize } from "@/lib/pagination";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 
@@ -27,8 +26,8 @@ it("sets one column below 480px, two at 480px and three on desktop", () => {
     /\.home-tour-grid\s*\{\s*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
   );
   expect(css).not.toMatch(/\.discovery \.discovery-grid\s*\{/);
-  expect(catalogPageSize(undefined)).toBe(6);
-  expect(catalogPageSize("9")).toBe(9);
+  const discovery = readFileSync(new URL("../src/modules/tours/discovery.ts", import.meta.url), "utf8");
+  expect(discovery).toContain("const size = 9;");
 });
 
 it("uses the Home grid master for Saved without a separate mobile breakpoint", () => {

@@ -32,7 +32,7 @@ it("exposes review action only for completed unreviewed bookings", () => {
   expect(canReview({ status: "COMPLETED", completedAt: new Date() })).toBe(
     true,
   );
-  for (const status of ["CONFIRMED", "CANCELLED", "EXPIRED"])
+  for (const status of ["PENDING_PAYMENT", "CONFIRMED", "CANCELLED", "EXPIRED"])
     expect(canReview({ status, completedAt: new Date() })).toBe(false);
   expect(canReview({ status: "COMPLETED", completedAt: null })).toBe(false);
   expect(

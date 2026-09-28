@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { approximateDuration } from "@/modules/tours/format";
 import { SavePlan } from "@/components/save-plan";
+import { ReportPlan } from "@/components/report-plan";
 import { savedPlans } from "@/modules/tours/saved";
 import { Languages } from "@/components/languages";
 import Image from "next/image";
@@ -229,6 +230,11 @@ export default async function Detail({ params, searchParams }: Props) {
           <Link className="summary-host" href={`/hosts/${t.provider.id}`}>
             Conoce a tu anfitrión <ArrowRight size={18} aria-hidden="true" />
           </Link>
+          <ReportPlan
+            id={t.id}
+            planPath={`/experiences/${city}/${slug}`}
+            authenticated={saved.authenticated}
+          />
         </aside>
       </div>
     </section>

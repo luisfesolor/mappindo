@@ -9,7 +9,7 @@ vi.mock("@/lib/db", () => ({
   db: () => ({ tour: mock, $queryRaw: mock.reputation }),
 }));
 import { discover } from "@/modules/tours/discovery";
-import { catalogPageSize, pageNumber, paginationItems } from "@/lib/pagination";
+import { pageNumber, paginationItems } from "@/lib/pagination";
 const plan = (i: number) => ({
   id: String(i).padStart(3, "0"),
   name: "Café local",
@@ -23,8 +23,8 @@ const plan = (i: number) => ({
 beforeEach(() => vi.resetAllMocks());
 describe("catalog pages", () => {
   for (const total of [0, 1, 5, 6, 7, 8, 9, 10, 18, 19, 67]) {
-    for (const size of [6, 9])
-      it(`${total} rows, size ${size}: complete access without duplicate rows`, async () => {
+    const size = 9;
+      it(`${total} rows, size 9: complete access without duplicate rows`, async () => {
         const rows = Array.from({ length: total }, (_, i) => plan(i));
         mock.count.mockResolvedValue(total);
         mock.findMany.mockImplementation(async (args) =>
@@ -40,7 +40,6 @@ describe("catalog pages", () => {
         ) {
           const result = await discover({
             page: String(page),
-            pageSize: String(size),
           });
           expect(result.total).toBe(total);
           expect(result.page).toBe(page);
@@ -60,17 +59,16 @@ describe("catalog pages", () => {
       q: "cafe",
       destination: "Bogota",
       sort: "price",
-      page: "11",
-      pageSize: "6",
+      page: "8",
     });
     expect(result.total).toBe(67);
     expect(result.tours.map((p) => p.id)).toEqual(
-      rows.slice(60, 66).map((p) => p.id),
+      rows.slice(63, 67).map((p) => p.id),
     );
     const relationQuery = mock.findMany.mock.calls.find(
       ([arg]) => arg.include,
     )![0];
-    expect(relationQuery.where.id.in).toHaveLength(6);
+    expect(relationQuery.where.id.in).toHaveLength(4);
     expect(relationQuery.images).toBeUndefined();
     expect(mock.count).not.toHaveBeenCalled();
   });
@@ -81,7 +79,6 @@ describe("catalog pages", () => {
       category: "coffee",
       sort: "price",
       page: "99",
-      pageSize: "9",
     });
     expect(result.page).toBe(2);
     const args = mock.findMany.mock.calls[0][0];
@@ -105,9 +102,6 @@ describe("catalog pages", () => {
     ])
       expect(pageNumber(value)).toBe(1);
     expect(pageNumber("12")).toBe(12);
-    expect(catalogPageSize("9")).toBe(9);
-    for (const value of [undefined, "6", "100", ["9"]])
-      expect(catalogPageSize(value)).toBe(6);
     expect(paginationItems(50, 100)).toEqual([
       1,
       "gap",

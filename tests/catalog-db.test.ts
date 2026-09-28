@@ -36,10 +36,10 @@ describe.skipIf(process.env.MAPPINDO_CATALOG_DB_TEST !== "1")("isolated catalog 
     await client.$disconnect();
   });
   it("counts all matches, preserves stable order and exposes rows beyond 60", async () => {
-    for (const size of [6, 9]) {
+    for (const size of [9]) {
       const seen: string[] = [];
       for (let n = 1; n <= Math.ceil(67 / size); n++) {
-        const page = await discover({ destination: city, q: "cafe", sort: "price", pageSize: String(size), page: String(n) });
+        const page = await discover({ destination: city, q: "cafe", sort: "price", page: String(n) });
         expect(page.total).toBe(67);
         seen.push(...page.tours.map(t => t.id));
       }

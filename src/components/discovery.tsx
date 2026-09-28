@@ -1,4 +1,3 @@
-import { CatalogPageSize } from "./catalog-page-size";
 import { Pagination } from "./pagination";
 import { redirect } from "next/navigation";
 import { Action } from "./action";
@@ -37,6 +36,7 @@ import { tourPhoto } from "@/modules/tours/presentation";
 import { TourCard } from "./tour-card";
 import { RotatingCity } from "./rotating-city";
 import { PlanSearchInput } from "./plan-search-input";
+import { MappindoSelect } from "./mappindo-select";
 const icons = {
   culture: Landmark,
   food: Utensils,
@@ -61,7 +61,6 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
     relatedOnly,
     page,
     pages,
-    pageSize,
     total,
   } = catalog;
   const { copy } = home;
@@ -81,7 +80,6 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
     if (destination) s.set("destination", destination);
     if (id) s.set("category", id);
     if (sort !== "relevance") s.set("sort", sort);
-    s.set("pageSize", String(pageSize));
     return "/?" + s.toString() + "#planes";
   }
   function pageHref(next: number) {
@@ -89,10 +87,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
     url.searchParams.set("page", String(next));
     return url.pathname + url.search + url.hash;
   }
-  if (
-    (params.page && params.page !== String(page)) ||
-    (params.pageSize && !["6", "9"].includes(params.pageSize))
-  )
+  if (params.page && params.page !== String(page))
     redirect(pageHref(page));
   const results = tours.length ? (
     <div className="home-tour-grid">
@@ -150,7 +145,6 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
         </label>
         <input type="hidden" name="category" value={category} />
         <input type="hidden" name="sort" value={sort} />
-        <input type="hidden" name="pageSize" value={pageSize} />
         <Action>Buscar planes</Action>
       </form>
       <CategoryStrip>
@@ -197,19 +191,15 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
               </p>
             </div>
             <form className="sort-form" action="/#planes">
-              <input type="hidden" name="pageSize" value={pageSize} />
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="destination" value={destination} />
               <input type="hidden" name="category" value={category} />
-              <label>
-                <span className="sr-only">Ordenar planes</span>
-                <select name="sort" defaultValue={sort}>
-                  {q && <option value="relevance">Más relevantes</option>}
-                  <option value="recent">Más recientes</option>
-                  <option value="rated">Mejores rankeados</option>
-                  <option value="price">Menor precio</option>
-                </select>
-              </label>
+              <MappindoSelect className="sort-select" label="Ordenar planes" name="sort" defaultValue={sort} options={[
+                ...(q ? [{ value: "relevance", label: "Más relevantes" }] : []),
+                { value: "recent", label: "Más recientes" },
+                { value: "rated", label: "Mejores rankeados" },
+                { value: "price", label: "Menor precio" },
+              ]} />
               <button className="secondary">Ordenar</button>
             </form>
           </div>
@@ -218,18 +208,8 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
               También encontramos planes que pueden gustarte.
             </p>
           )}
-          {!params.pageSize && !tours.length && (
-            <CatalogPageSize pending={false} />
-          )}
           {tours.length ? (
-            params.pageSize ? (
-              results
-            ) : (
-              <>
-                <CatalogPageSize />
-                <noscript>{results}</noscript>
-              </>
-            )
+            results
           ) : (
             <div className="empty">
               <h3>

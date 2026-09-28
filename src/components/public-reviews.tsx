@@ -3,6 +3,7 @@ import { ProviderAvatar } from "./provider-avatar";
 import { publicImage } from "@/modules/storage/s3";
 import styles from "./reviews.module.css";
 import { Pagination } from "./pagination";
+import { ReviewRating } from "./review-rating";
 export function PublicReviews({
   rows,
   pagination,
@@ -37,9 +38,8 @@ export function PublicReviews({
                 />
                 <strong>{r.booking.user.name}</strong>
               </div>
-              <p aria-label={`${r.rating} de 5 estrellas`}>
-                {"★".repeat(r.rating)}
-                {"☆".repeat(5 - r.rating)}
+              <p>
+                <ReviewRating rating={r.rating} />
               </p>
               <p className={styles.body}>{r.body}</p>
               <div className={styles.meta}>

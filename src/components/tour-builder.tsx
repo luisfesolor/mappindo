@@ -12,6 +12,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { MeetingPlaceSearch } from "./meeting-place-search";
+import { MappindoSelect } from "./mappindo-select";
 import { AccentEnding } from "./accent-dot";
 import { hasLocation, placePatch } from "@/modules/maps/types";
 import {
@@ -526,25 +527,12 @@ export function TourBuilder({
               </li>
             ))}
           </ol>
-          <label className={styles.mobileProgress}>
-            <span>Etapa del plan</span>
-            <select
-              aria-label="Etapa del plan"
-              value={step}
-              disabled={disabled}
-              onChange={(e) => move(Number(e.target.value))}
-            >
-              {planSteps.map((name, i) => (
-                <option
-                  key={name}
-                  value={i}
-                  disabled={!canNavigatePlanStep(i, step, data, savedStatus)}
-                >
-                  {i + 1} de 6 · {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className={styles.mobileProgress}>
+            <MappindoSelect label="Etapa del plan" value={String(step)} disabled={disabled} onValueChange={(value) => move(Number(value))} options={planSteps.map((name, i) => ({
+              value: String(i), label: `${i + 1} de 6 · ${name}`,
+              disabled: !canNavigatePlanStep(i, step, data, savedStatus),
+            }))} />
+          </div>
         </nav>
         <div className={styles.grid}>
           <section
