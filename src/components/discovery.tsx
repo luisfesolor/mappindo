@@ -13,17 +13,10 @@ import { FeaturedPlans } from "./featured-plans";
 import { CategoryStrip } from "./category-strip";
 import Link from "next/link";
 import {
-  Plus,
   ArrowDown,
   MapPin,
   Search,
   Compass,
-  Utensils,
-  Beer,
-  Palette,
-  Mountain,
-  Coffee,
-  Landmark,
 } from "lucide-react";
 import {
   availableCities,
@@ -32,20 +25,13 @@ import {
   type DiscoveryParams,
 } from "@/modules/tours/discovery";
 import { categoryIds, categoryLabels } from "@/modules/tours/categories";
+import { categoryIcons as icons } from "@/modules/tours/category-icons";
 import { catalog as operatingCatalog } from "@/modules/platform/operations";
 import { tourPhoto } from "@/modules/tours/presentation";
 import { TourCard } from "./tour-card";
 import { RotatingCity } from "./rotating-city";
 import { PlanSearchInput } from "./plan-search-input";
 import { MappindoSelect } from "./mappindo-select";
-const icons = {
-  culture: Landmark,
-  food: Utensils,
-  nightlife: Beer,
-  art: Palette,
-  nature: Mountain,
-  coffee: Coffee,
-};
 export async function Discovery({ params }: { params: DiscoveryParams }) {
   const [catalog, home, cities, sources, operating] = await Promise.all([
     discover(params),
@@ -241,16 +227,8 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
                   ))}
                 </div>
               )}
-              <Link href={q || destination || category ? "/" : "/provider"}>
-                {q || destination || category
-                  ? "Ver todos los planes"
-                  : "Comparte tu primer recorrido"}{" "}
-                {q || destination || category ? (
-                  <Compass size={18} aria-hidden="true" />
-                ) : (
-                  <Plus size={18} aria-hidden="true" />
-                )}
-              </Link>
+              {q || destination || category ? <Link href="/">Ver todos los planes <Compass size={18} aria-hidden="true" /></Link>
+                : <CreatePlanCTA label="Comparte tu primer recorrido" variant="text" />}
             </div>
           )}
           <Pagination page={page} pages={pages} href={pageHref} />
@@ -264,7 +242,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
               </h2>
               <p>{copy.creatorText}</p>
             </div>
-            <CreatePlanCTA href={copy.creatorHref} />
+            <CreatePlanCTA />
           </aside>
         )}
       </div>

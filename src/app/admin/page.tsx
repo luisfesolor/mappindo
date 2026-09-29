@@ -1,4 +1,5 @@
 import { AdminBookings } from "@/components/admin-bookings";
+import { categoryLabel } from "@/modules/tours/categories";
 import { AdminReviews } from "@/components/admin-reviews";
 import { AdminReports } from "@/components/admin-reports";
 import { AdminPaymentSettings } from "@/components/admin-payment-settings";
@@ -659,7 +660,7 @@ export default async function Admin({
                 <h2>{p.name}</h2>
                 <p>{p.provider.displayName}</p>
                 <p>
-                  {p.city} · {p.category.name}
+                  {p.city} · {categoryLabel(p.category.id, p.category.name)}
                 </p>
                 <p>{p.priceCop.toLocaleString("es-CO")} COP / persona</p>
               </div>

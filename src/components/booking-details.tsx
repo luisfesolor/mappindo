@@ -1,5 +1,5 @@
 import { CompleteBooking } from "./complete-booking";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, MapPin, Users } from "lucide-react";
 import { Action } from "./action";
 import { canReview } from "@/modules/reviews/domain";
 import Link from "next/link";
@@ -60,7 +60,10 @@ export function BookingDetails({
           </div>
         )}
         <div>
-          <dt>{compact ? "Lugar de encuentro" : "Ciudad"}</dt>
+          <dt className={styles.dateLabel}>
+            <MapPin size={18} aria-hidden="true" />
+            {compact ? "Lugar de encuentro" : "Ciudad"}
+          </dt>
           <dd>
             {b.tour.city}
             {compact && (
@@ -69,7 +72,10 @@ export function BookingDetails({
           </dd>
         </div>
         <div>
-          <dt>Participantes</dt>
+          <dt className={styles.dateLabel}>
+            <Users size={18} aria-hidden="true" />
+            Participantes
+          </dt>
           <dd>{b.guests}</dd>
         </div>
         <div>

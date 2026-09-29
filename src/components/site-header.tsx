@@ -1,5 +1,5 @@
 import { publicProviderType } from "@/modules/providers/public-type";
-import Image from "next/image";
+import { HeaderBrand } from "./header-brand";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { CreatePlanCTA } from "./create-plan-cta";
@@ -26,15 +26,7 @@ export async function SiteHeader() {
     : null;
   return (
     <StickySiteHeader>
-      <Link className="brand-link" href="/" aria-label="Mappindo, inicio">
-        <Image
-          src="/brand/mappindo-logo-primary.svg"
-          alt="Mappindo"
-          width={180}
-          height={(180 * 242.61) / 1004.13}
-          priority
-        />
-      </Link>
+      <HeaderBrand />
       <HeaderNav />
       <div className="header-actions">
         <CreatePlanCTA />

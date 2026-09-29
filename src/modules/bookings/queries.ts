@@ -51,6 +51,7 @@ export async function bookingsForAccount(
   received: boolean,
   past: boolean,
   page: number,
+  cancelled = false,
 ) {
   const user = received ? await providerActor() : await actor();
   return db().booking.findMany({
@@ -58,14 +59,21 @@ export async function bookingsForAccount(
       ...(received
         ? { tour: { providerId: user.provider!.id } }
         : { userId: user.id }),
-      departure: { startsAt: past ? { lt: new Date() } : { gte: new Date() } },
+      ...(cancelled
+        ? { status: "CANCELLED" }
+        : {
+            status: { not: "CANCELLED" },
+            departure: {
+              startsAt: past ? { lt: new Date() } : { gte: new Date() },
+            },
+          }),
     },
     include: {
       ...bookingInclude,
       ...(received ? { user: { select: { name: true } } } : {}),
     },
     orderBy: [
-      { departure: { startsAt: past ? "desc" : "asc" } },
+      { departure: { startsAt: past || cancelled ? "desc" : "asc" } },
       { id: "asc" },
     ],
     take: 21,

@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./booking.module.css";
+import { Action } from "./action";
 export function CancelBooking({ id, name }: { id: string; name: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -13,8 +14,9 @@ export function CancelBooking({ id, name }: { id: string; name: string }) {
     return <p role="status">Reserva cancelada. Tus cupos se han liberado.</p>;
   return (
     <div className={styles.actions}>
-      <button
-        className="owner-delete-confirm"
+      <Action
+        type="button"
+        variant="destructive-quiet"
         ref={trigger}
         onClick={() => {
           setError("");
@@ -22,7 +24,7 @@ export function CancelBooking({ id, name }: { id: string; name: string }) {
         }}
       >
         Cancelar reserva
-      </button>
+      </Action>
       <dialog
         ref={dialog}
         className="polish-dialog"
@@ -54,8 +56,9 @@ export function CancelBooking({ id, name }: { id: string; name: string }) {
           >
             Conservar reserva
           </button>
-          <button
-            className="owner-delete-confirm"
+          <Action
+            type="button"
+            variant="destructive-quiet"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -80,7 +83,7 @@ export function CancelBooking({ id, name }: { id: string; name: string }) {
             }}
           >
             {busy ? "Cancelando…" : "Cancelar reserva"}
-          </button>
+          </Action>
         </div>
       </dialog>
     </div>

@@ -110,6 +110,19 @@ it("accepts only the configured proxy identity and removes its credential", asyn
   expect(forwarded.headers).not.toHaveProperty("x-mappindo-proxy-secret");
 });
 
+it("requires the application origin for verification resend before forwarding the intact request", async () => {
+  const body = { email: "synthetic@example.test", callbackURL: "/email-verified?returnTo=%2Fprofile" };
+  const forbidden = await POST(request("send-verification-email", "POST", body, { origin: "https://evil.test" }));
+  expect(forbidden.status).toBe(403);
+  expect(mocked.handler).not.toHaveBeenCalled();
+  const missing = await POST(request("send-verification-email", "POST", body, { origin: "" }));
+  expect(missing.status).toBe(403);
+  expect(mocked.handler).not.toHaveBeenCalled();
+  const accepted = await POST(requestLike(request("send-verification-email", "POST", body)));
+  expect(accepted.status).toBe(200);
+  expect(JSON.parse((await accepted.json()).body)).toEqual(body);
+});
+
 it("validates confirmation and strips it before Better Auth receives sign-up", async () => {
   const body = {
     name: "Synthetic User",

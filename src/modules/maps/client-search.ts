@@ -11,6 +11,7 @@ export function parsePlaces(payload: unknown): MapPlace[] {
         typeof p.name === "string" &&
         typeof p.address === "string" &&
         (p.kind === undefined || ["address", "road", "poi"].includes(p.kind)) &&
+        (p.match === undefined || p.match === "approximate") &&
         hasLocation(p),
     )
   ) {
@@ -28,5 +29,8 @@ export async function fetchPlaces(
     { signal, cache: "no-store" },
   );
   if (!response.ok) throw new Error("La búsqueda no está disponible.");
-  return parsePlaces(await response.json());
+  const payload = await response.json();
+  // Covers adapters that finish parsing after cancellation or ignore fetch's signal.
+  signal.throwIfAborted();
+  return parsePlaces(payload);
 }

@@ -1,14 +1,15 @@
 "use client";
 import { useId, useState } from "react";
 import { normalizeSearch, rankPlan } from "@/modules/tours/search";
+import { categoryLabels } from "@/modules/tours/categories";
 type Suggestion = { name: string; categoryId: string };
 const topics: Suggestion[] = [
-  { name: "Café", categoryId: "coffee" },
-  { name: "Cerveza", categoryId: "nightlife" },
-  { name: "Gastronomía", categoryId: "food" },
-  { name: "Cultura e historia", categoryId: "culture" },
-  { name: "Arte", categoryId: "art" },
-  { name: "Naturaleza", categoryId: "nature" },
+  { name: categoryLabels.coffee, categoryId: "coffee" },
+  { name: categoryLabels.nightlife, categoryId: "nightlife" },
+  { name: categoryLabels.food, categoryId: "food" },
+  { name: categoryLabels.culture, categoryId: "culture" },
+  { name: categoryLabels.art, categoryId: "art" },
+  { name: categoryLabels.nature, categoryId: "nature" },
 ];
 export function PlanSearchInput({
   initialQuery,

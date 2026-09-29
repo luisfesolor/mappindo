@@ -33,9 +33,9 @@ it.each([
   expect(response.status).toBe(200);
   expect(mock.limit).toHaveBeenCalledWith(expect.any(Request), "contact-message", 3, 30);
   expect(mock.sendMail).toHaveBeenCalledOnce();
-  expect(mock.sendMail).toHaveBeenCalledWith(to, `[Mappindo · Contacto] ${label}`, expect.stringContaining(valid.message));
-  expect(mock.sendMail.mock.calls[0][2]).toContain(valid.email);
-  expect(mock.sendMail.mock.calls[0][2]).toContain(valid.name);
+  expect(mock.sendMail).toHaveBeenCalledWith(to, expect.objectContaining({ subject: `[Mappindo · Contacto] ${label}`, text: expect.stringContaining(valid.message) }));
+  expect(mock.sendMail.mock.calls[0][1].text).toContain(valid.email);
+  expect(mock.sendMail.mock.calls[0][1].text).toContain(valid.name);
 });
 
 it("rejects a client recipient or subject and malformed fields", async () => {

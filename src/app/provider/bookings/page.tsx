@@ -7,7 +7,7 @@ export const metadata = {
 export default async function Bookings({
   searchParams,
 }: {
-  searchParams: Promise<{ past?: string; page?: string }>;
+  searchParams: Promise<{ past?: string; page?: string; status?: string }>;
 }) {
   await providerPage("/provider/bookings");
   return <BookingList received search={await searchParams} />;

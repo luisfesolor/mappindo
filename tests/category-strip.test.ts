@@ -1,5 +1,18 @@
 import { expect, it, vi } from "vitest";
 import { scrollCategoryWheel } from "@/components/category-strip";
+import { PartyPopper } from "lucide-react";
+import { categoryIcons } from "@/modules/tours/category-icons";
+import { categoryIds, categoryLabel, categoryLabels } from "@/modules/tours/categories";
+
+it("keeps category IDs while sharing current labels and the nightlife icon", () => {
+  expect(categoryIds).toEqual(["culture", "food", "nightlife", "nature", "art", "coffee"]);
+  expect(categoryIds.map(id => categoryLabels[id])).toEqual([
+    "Cultura e historia", "Gastronomía", "Vida nocturna",
+    "Naturaleza y aire libre", "Arte y creatividad", "Café",
+  ]);
+  expect(categoryLabel("nightlife", "Cerveza y noche")).toBe("Vida nocturna");
+  expect(categoryIcons.nightlife).toBe(PartyPopper);
+});
 function run(left = 0, width = 400, event: Partial<WheelEvent> = {}) {
   const element = {
     scrollLeft: left,

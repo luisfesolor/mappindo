@@ -8,11 +8,13 @@ export function MeetingPlaceSearch({
   city,
   disabled,
   onSelect,
+  onManual,
   confirmed = "",
 }: {
   city: string;
   disabled: boolean;
-  onSelect: (place: MapPlace) => void;
+  onSelect: (place: MapPlace, query: string) => void;
+  onManual?: (query: string) => void;
   confirmed?: string;
 }) {
   const id = useId();
@@ -31,7 +33,7 @@ export function MeetingPlaceSearch({
       list.current?.children[active]?.scrollIntoView({ block: "nearest" });
   }, [active, open]);
   useEffect(() => {
-    if (!open || query.trim().length < 3) return;
+    if (!open || disabled || query.trim().length < 3) return;
     const abort = new AbortController();
     controller.current = abort;
     const timer = setTimeout(async () => {
@@ -48,7 +50,7 @@ export function MeetingPlaceSearch({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [query, city, open, retry]);
+  }, [query, city, open, retry, disabled]);
   function close() {
     controller.current?.abort();
     setOpen(false);
@@ -59,7 +61,7 @@ export function MeetingPlaceSearch({
     setQuery("");
     setResults([]);
     setState("idle");
-    onSelect(place);
+    onSelect(place, query);
   }
   return (
     <div
@@ -168,14 +170,18 @@ export function MeetingPlaceSearch({
                   {place.kind && (
                     <>
                       {
-                        { address: "Dirección", road: "Calle", poi: "Lugar" }[
-                          place.kind
-                        ]
+                        {
+                          address: "Dirección",
+                          road: "Calle aproximada",
+                          poi: "Negocio o lugar",
+                        }[place.kind]
                       }{" "}
                       ·{" "}
                     </>
                   )}
                   {place.address}
+                  {place.match === "approximate" &&
+                    " · Confirma el pin en el mapa"}
                 </span>
               </button>
             </li>
@@ -196,6 +202,19 @@ export function MeetingPlaceSearch({
             {state === "error" &&
               "La búsqueda no está disponible. Puedes usar el mapa o volver a intentarlo."}
           </div>
+          {onManual && query.trim().length >= 3 && state !== "loading" && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={disabled}
+              onClick={() => {
+                close();
+                onManual(query.trim());
+              }}
+            >
+              Usar lo escrito y ubicar el pin
+            </button>
+          )}
           {state === "error" && (
             <button
               type="button"

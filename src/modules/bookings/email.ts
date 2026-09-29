@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { logger } from "@/lib/logger";
 import { departureDate, money } from "./domain";
+import { bookingMail } from "@/lib/mail-content";
 export async function notifyBooking(
   id: string,
   event: "CONFIRMED" | "CANCELLED" = "CONFIRMED",
@@ -27,19 +28,11 @@ export async function notifyBooking(
     const results = await Promise.allSettled([
       sendMail(
         b.user.email,
-        cancelled
-          ? "Reserva cancelada · Mappindo"
-          : "Reserva confirmada · Mappindo",
-        `${details}\n${cancelled ? "Reserva cancelada. Tus cupos se han liberado." : "Reserva confirmada."} No se ha realizado ningún cobro online.\n\n${process.env.APP_ORIGIN}/bookings/${b.id}`,
-        { label: "Ver mi reserva", url: `${process.env.APP_ORIGIN}/bookings/${b.id}` },
+        bookingMail({ cancelled, creator: false, details, url: `${process.env.APP_ORIGIN}/bookings/${b.id}` }),
       ),
       sendMail(
         b.tour.provider.user.email,
-        cancelled
-          ? "Cancelación de reserva · Mappindo"
-          : "Nueva reserva · Mappindo",
-        `${details}\n${cancelled ? "Reserva cancelada. Los cupos vuelven a estar disponibles." : "Reserva confirmada."} No se ha realizado ningún cobro online.\n\n${process.env.APP_ORIGIN}/provider/bookings`,
-        { label: "Ver reservas de mis planes", url: `${process.env.APP_ORIGIN}/provider/bookings` },
+        bookingMail({ cancelled, creator: true, details, url: `${process.env.APP_ORIGIN}/provider/bookings` }),
       ),
     ]);
     if (results.some((r) => r.status === "rejected"))

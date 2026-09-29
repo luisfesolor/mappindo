@@ -18,6 +18,17 @@ it.each([
   ["Calle 64 4a - 85", "Calle 64 # 4a-85"],
   ["Calle 64 Bis Sur 4a – 85", "Calle 64 Bis Sur # 4a-85"],
   ["Carrera 7a Norte # 12b — 30", "Carrera 7a Norte # 12b-30"],
+  ["Calle107#51-14", "Calle 107 # 51-14"],
+  ["cl.107 #51-14", "Calle 107 # 51-14"],
+  ["CR 7 # 12-30", "Carrera 7 # 12-30"],
+  ["kr7A bis sur 12b-30", "Carrera 7A bis sur # 12b-30"],
+  ["dg. 40 # 7-12", "Diagonal 40 # 7-12"],
+  ["tv24 # 60-15", "Transversal 24 # 60-15"],
+  ["trv. 24 Norte # 60-15", "Transversal 24 Norte # 60-15"],
+  ["Av. Cra. 19 # 107-15", "Avenida Carrera 19 # 107-15"],
+  ["avenida cl 26 68b-20", "Avenida Calle 26 # 68b-20"],
+  ["Calle 107 B bis Sur # 51 A-14", "Calle 107B bis Sur # 51A-14"],
+  ["Carrerra 107 # 51-14", "Carrerra 107 # 51-14"],
 ])("preserves letters and qualifiers: %s", (input, expected) => {
   expect(normalizeAddressQuery(input)).toBe(expected);
 });
@@ -163,7 +174,9 @@ describe("server geocoding boundary", () => {
       types: "address,road,poi",
     });
     expect(options.cache).toBe("no-store");
-    expect(options.headers).toEqual({ Origin: "https://mappindo.example.test" });
+    expect(options.headers).toEqual({
+      Origin: "https://mappindo.example.test",
+    });
     expect(options.signal).toBeInstanceOf(AbortSignal);
   });
   it.each(["", "file:///tmp/app", "not-a-url"])(
@@ -172,9 +185,12 @@ describe("server geocoding boundary", () => {
       vi.stubEnv("APP_ORIGIN", value);
       const fetcher = vi.fn();
       vi.stubGlobal("fetch", fetcher);
-      await expect(searchPlaces({ query: "Plaza", city: city.name })).rejects.toMatchObject({
+      await expect(
+        searchPlaces({ query: "Plaza", city: city.name }),
+      ).rejects.toMatchObject({
         status: 503,
-        message: "Servicio temporalmente no disponible. Puedes ubicar el punto en el mapa.",
+        message:
+          "Servicio temporalmente no disponible. Puedes ubicar el punto en el mapa.",
       });
       expect(fetcher).not.toHaveBeenCalled();
     },
@@ -274,6 +290,93 @@ const exactAddress = {
   center: [-74.061264, 4.696529],
 };
 describe("Colombian addresses", () => {
+  // Provider-shaped synthetic fixtures. Live coverage is opt-in in maps-provider.integration.test.ts.
+  it("matches abbreviations without exchanging street, letter or door numbers", () => {
+    for (const query of ["Calle107#51-14", "CL. 107 # 51-14", "cl 107 51-14"]) {
+      expect(
+        normalizePlaces({ features: [exactAddress] }, bogota, query)[0],
+      ).toMatchObject({ name: "Calle 107 # 51-14", kind: "address" });
+    }
+    expect(
+      normalizePlaces(
+        { features: [exactAddress] },
+        bogota,
+        "Calle 170 # 51-14",
+      ),
+    ).toEqual([]);
+    expect(
+      normalizePlaces(
+        { features: [exactAddress] },
+        bogota,
+        "Calle 107a # 51-14",
+      ),
+    ).toEqual([]);
+    expect(
+      normalizePlaces(
+        { features: [exactAddress] },
+        bogota,
+        "Calle 107 # 51-41",
+      )[0],
+    ).toMatchObject({ match: "approximate", name: "Calle 107 # 51-14" });
+  });
+  it("rejects administrative centroids and unrelated business fallbacks", () => {
+    const features = [
+      {
+        text: "Bogotá",
+        place_type: ["municipality"],
+        center: [-74.061264, 4.696529],
+      },
+      {
+        text: "Café desconocido",
+        place_type: ["poi"],
+        center: [-74.061264, 4.696529],
+      },
+      {
+        text: "Café San Alberto",
+        place_type: ["poi"],
+        center: [-74.061264, 4.696529],
+      },
+      {
+        text: "Café San Alberto",
+        place_type: ["poi"],
+        center: [-75.061264, 4.696529],
+      },
+    ];
+    expect(
+      normalizePlaces({ features }, bogota, "Café San Alberto, Bogotá"),
+    ).toMatchObject([{ name: "Café San Alberto", kind: "poi" }]);
+    expect(normalizePlaces({ features }, bogota, "Café inexistente")).toEqual(
+      [],
+    );
+  });
+  it("accepts the observed dotted business spelling without admitting unrelated Andres results", () => {
+    // Names/types/coordinates observed on 2026-09-29; the reduced collection is a regression fixture.
+    const features = [
+      {
+        text: "Andrés D.C.",
+        place_name: "Andrés D.C., Colombia",
+        place_type: ["poi"],
+        center: [-74.05396867543459, 4.6660780517485945],
+        relevance: 1,
+      },
+      {
+        text: "La Plaza de Andrés",
+        place_type: ["poi"],
+        center: [-74.1026309877634, 4.645909572310954],
+        relevance: 0.675,
+      },
+    ];
+    expect(
+      normalizePlaces({ features }, bogota, "Andrés DC, Bogotá"),
+    ).toMatchObject([
+      {
+        name: "Andrés D.C.",
+        kind: "poi",
+        latitude: 4.6660780517485945,
+        longitude: -74.05396867543459,
+      },
+    ]);
+  });
   it.each([
     "Calle 107 # 51 - 14",
     "Calle 107 # 51-14",
@@ -359,6 +462,8 @@ describe("Colombian addresses", () => {
     "Calle 107 # 51 - 14",
     "Calle 107 # 51-14, Bogotá",
     "Calle 107 # 51-14, Bogotá, Colombia",
+    "Calle107#51-14 Bogotá",
+    "CL. 107 # 51-14 Bogotá",
   ])("uses a single exact request when provider resolves %s", async (query) => {
     const fetcher = vi
       .fn()

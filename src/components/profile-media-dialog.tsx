@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { X } from "lucide-react";
+import { Camera, X } from "lucide-react";
 import { Action } from "./action";
 const MediaDialogContext = createContext<{
   saved: () => void;
@@ -75,7 +75,7 @@ export function ProfileMediaDialog({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={show}
-      />
+      ><Camera size={24} aria-hidden="true" /></button>
       <button
         id={`profile-${kind}`}
         ref={trigger}

@@ -4,7 +4,7 @@ import {
   reorderStops,
   removeStop,
 } from "@/modules/maps/stop-editor";
-import { placePatch } from "@/modules/maps/types";
+import { manualPlacePatch, placePatch } from "@/modules/maps/types";
 import { blankPlan } from "@/modules/tours/wizard";
 const keys = ["meeting", "second", "third"];
 const stops = keys.map((_, i) => ({
@@ -71,4 +71,75 @@ it("deleting the active stop selects a surviving neighbor and rejects stale keys
   expect(
     removeStop([stops[0]], [keys[0]], keys[0], keys[0]).stops,
   ).toHaveLength(1);
+});
+it("changes the previous automatic business name together with its address and pin", () => {
+  const place = {
+    id: "next",
+    kind: "poi" as const,
+    name: "Café de prueba dos",
+    address: "Café de prueba dos, Bogotá, Colombia",
+    latitude: 4.7,
+    longitude: -74.08,
+  };
+  expect(
+    placePatch(
+      "Café de prueba uno",
+      place,
+      "Café de prueba uno, Bogotá, Colombia",
+    ),
+  ).toEqual({
+    name: place.name,
+    address: place.address,
+    latitude: place.latitude,
+    longitude: place.longitude,
+  });
+  expect(
+    placePatch(
+      "Entrada elegida por mí",
+      place,
+      "Café de prueba uno, Bogotá, Colombia",
+    ),
+  ).not.toHaveProperty("name");
+});
+it("keeps the written door address but requires manual confirmation for a street centroid", () => {
+  const place = {
+    id: "road",
+    kind: "road" as const,
+    match: "approximate" as const,
+    name: "Calle 64",
+    address: "Calle 64, Bogotá",
+    latitude: 4.65,
+    longitude: -74.06,
+  };
+  expect(placePatch("", place, "", "Calle 64 # 4a-85")).toEqual({
+    name: "Calle 64 # 4a-85",
+    address: "Calle 64 # 4a-85",
+    latitude: null,
+    longitude: null,
+  });
+});
+it("replaces an old business name on manual fallback and preserves a personalized meeting name", () => {
+  expect(
+    manualPlacePatch(
+      "Andrés D.C.",
+      "Andrés D.C., Colombia",
+      "Calle 64 # 4a-85",
+    ),
+  ).toEqual({
+    name: "Calle 64 # 4a-85",
+    address: "Calle 64 # 4a-85",
+    latitude: null,
+    longitude: null,
+  });
+  expect(
+    manualPlacePatch(
+      "Entrada elegida por mí",
+      "Andrés D.C., Colombia",
+      "Calle 64 # 4a-85",
+    ),
+  ).toEqual({
+    address: "Calle 64 # 4a-85",
+    latitude: null,
+    longitude: null,
+  });
 });

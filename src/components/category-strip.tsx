@@ -34,6 +34,12 @@ export function CategoryStrip({ children }: { children: ReactNode }) {
       className="category-chips"
       aria-label="Categorías"
       tabIndex={0}
+      onFocusCapture={(event) => {
+        const target = event.target;
+        if (target instanceof HTMLAnchorElement && target.matches(":focus-visible")) {
+          target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+        }
+      }}
     >
       {children}
     </nav>

@@ -17,9 +17,10 @@ type Props = {
   required?: boolean;
   error?: string;
   className?: string;
+  portalContainer?: HTMLElement | null;
 };
 
-export function MappindoSelect({ label, options, name, value, defaultValue, onValueChange, placeholder = "Selecciona una opción", disabled, required, error, className = "" }: Props) {
+export function MappindoSelect({ label, options, name, value, defaultValue, onValueChange, placeholder = "Selecciona una opción", disabled, required, error, className = "", portalContainer }: Props) {
   const id = useId();
   const errorId = `${id}-error`;
   return (
@@ -30,7 +31,7 @@ export function MappindoSelect({ label, options, name, value, defaultValue, onVa
           <Select.Value placeholder={placeholder} />
           <Select.Icon><ChevronDown size={18} aria-hidden="true" /></Select.Icon>
         </Select.Trigger>
-        <Select.Portal>
+        <Select.Portal container={portalContainer ?? undefined}>
           <Select.Content className="mappindo-select-content" position="popper" sideOffset={6} align="start" collisionPadding={12}>
             <Select.Viewport className="mappindo-select-viewport">
               {options.map((option) => (

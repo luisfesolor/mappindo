@@ -1,8 +1,10 @@
+import { addressKey, firstAddressPart } from "./address";
 export type MapPlace = {
   id: string;
   name: string;
   address: string;
   kind?: "address" | "road" | "poi";
+  match?: "approximate";
   latitude: number;
   longitude: number;
 };
@@ -19,13 +21,48 @@ export function hasLocation(
     Math.abs(value.longitude) <= 180
   );
 }
-export function placePatch(name: string, place: MapPlace) {
+function automaticPlaceName(name: string, previousAddress: string) {
+  return (
+    !name.trim() ||
+    name.trim() === "Punto de encuentro" ||
+    (!!previousAddress &&
+      addressKey(name) === addressKey(firstAddressPart(previousAddress)))
+  );
+}
+
+export function manualPlacePatch(
+  name: string,
+  previousAddress: string,
+  query: string,
+) {
+  const address = query.trim().slice(0, 500);
   return {
-    latitude: place.latitude,
-    longitude: place.longitude,
+    latitude: null,
+    longitude: null,
+    address,
+    ...(automaticPlaceName(name, previousAddress)
+      ? { name: firstAddressPart(address).slice(0, 100) }
+      : {}),
+  };
+}
+
+export function placePatch(
+  name: string,
+  place: MapPlace,
+  previousAddress = "",
+  query = "",
+) {
+  const approximate = place.match === "approximate" || place.kind === "road";
+  if (approximate && query.trim())
+    return manualPlacePatch(name, previousAddress, query);
+  return {
+    latitude: approximate ? null : place.latitude,
+    longitude: approximate ? null : place.longitude,
     address: place.address,
-    ...(!name.trim() || name.trim() === "Punto de encuentro"
-      ? { name: place.name.slice(0, 100) }
+    ...(automaticPlaceName(name, previousAddress)
+      ? {
+          name: place.name.slice(0, 100),
+        }
       : {}),
   };
 }

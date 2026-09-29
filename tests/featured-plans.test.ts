@@ -2,6 +2,9 @@ import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FeaturedPlans, startFeaturedAutoplay, featuredSwipeDirection } from "@/components/featured-plans";
+vi.mock("@/components/create-plan-entry", () => ({
+  useCreatePlanEntry: () => ({ open: vi.fn(), pending: false }),
+}));
 const plans = Array.from({length:4},(_,i)=>({id:String(i),name:"Plan "+i,host:"Ana",city:"Bogotá",href:"/experiences/bogota/plan-"+i}));
 it("uses at most three real links and keeps inactive slides inert",()=>{
  const html=renderToStaticMarkup(createElement(FeaturedPlans,{plans}));
@@ -19,12 +22,12 @@ it("handles zero, one and two plans without requiring images",()=>{
  expect(empty).not.toContain('featured-ambient');
  expect(empty).toContain('class="featured-atmosphere"');
  expect(empty).toContain('/travel/cartagena.webp');
- expect(empty).toContain('href="/provider/experiences/new"');
+ expect(empty).toContain('type="button"');
  expect(empty).toContain('Crear un plan');
  expect(empty).toMatch(/class="[^"]*primary-action[^"]*create-plan-cta[^"]*"/);
  expect(empty).toContain('Crea un plan<span class="featured-title-dot">.</span>');
  expect(empty).not.toContain('tabindex="0"');
- expect(empty).not.toContain('<button');
+ expect(empty).toContain('<button');
  const single=renderToStaticMarkup(createElement(FeaturedPlans,{plans:plans.slice(0,1)}));
  expect(single).toContain("Conoce este plan"); expect(single).not.toContain("Pausar presentación");
  expect(renderToStaticMarkup(createElement(FeaturedPlans,{plans:plans.slice(0,2)}))).toContain("2 de 2");
