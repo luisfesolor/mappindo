@@ -23,10 +23,16 @@ export default async function Confirmation({
   await signedInPage(`/bookings/${id}`);
   const booking = await myBooking(id);
   if (!booking) notFound();
+  const bookingsPath =
+    booking.status === "CANCELLED"
+      ? "/bookings?status=cancelled"
+      : booking.departure.startsAt < new Date()
+        ? "/bookings?past=1"
+        : "/bookings";
   return (
     <section className={`wrap ${styles.page}`}>
       <header className={`catalog-heading ${styles.header}`}>
-        <Action variant="text" href="/bookings">
+        <Action variant="text" href={bookingsPath}>
           <ArrowLeft size={18} aria-hidden="true" />
           Mis reservas
         </Action>

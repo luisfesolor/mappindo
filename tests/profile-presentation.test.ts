@@ -1,6 +1,9 @@
 import { expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+vi.mock("@/components/create-plan-entry", () => ({
+  useCreatePlanEntry: () => ({ open: vi.fn(), pending: false }),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/components/provider-form", () => ({
   ProviderForm: () => createElement("form", { "aria-label": "Editar datos" }),
@@ -15,7 +18,7 @@ vi.mock("@/modules/tours/presentation", () => ({
   providerPhoto: () => "/avatar.svg",
   tourPhoto: () => "",
 }));
-const mock = vi.hoisted(() => ({ providerPage: vi.fn() }));
+const mock = vi.hoisted(() => ({ providerPage: vi.fn(), verificationRows: [{ kind: "IDENTITY", status: "APPROVED", documents: [] }] as { kind: string; status: string; documents: never[] }[] }));
 vi.mock("@/modules/auth/page-access", () => ({
   providerPage: mock.providerPage,
 }));
@@ -23,9 +26,7 @@ vi.mock("@/lib/db", () => ({
   db: () => ({
     tour: { findMany: async () => [] },
     providerVerification: {
-      findMany: async () => [
-        { kind: "IDENTITY", status: "APPROVED", documents: [] },
-      ],
+      findMany: async () => mock.verificationRows,
     },
   }),
 }));
@@ -121,4 +122,24 @@ it("editing remains gated by the authenticated provider and explicit edit mode",
   await expect(
     Provider({ searchParams: Promise.resolve({ edit: "1" }) }),
   ).rejects.toThrow("Access denied");
+});
+it.each([
+  ["LOCAL_HOST", ["IDENTITY"], false],
+  ["PROFESSIONAL_GUIDE", ["IDENTITY", "PROFESSIONAL"], true],
+] as const)("empty provider state has concise copy for %s", async (type, kinds, professional) => {
+  mock.verificationRows = kinds.map((kind) => ({ kind, status: "NOT_STARTED", documents: [] }));
+  mock.providerPage.mockResolvedValue({
+    id: "owner",
+    provider: { ...provider, type },
+    roles: [{ role: "PROVIDER" }],
+    avatarPresetId: "avatar_01",
+    avatarMode: "PRESET",
+  });
+  const html = renderToStaticMarkup(await Provider({ searchParams: Promise.resolve({}) }));
+  const empty = html.match(/<div class="panel provider-plans-empty">([\s\S]*?)<\/div>/)?.[1] ?? "";
+  expect(empty).toContain("Aún no tienes planes publicados.");
+  expect(empty).toContain("Puedes crear tu primer borrador cuando quieras.");
+  expect(empty).toContain("Para publicar, primero verificaremos tu identidad.");
+  expect(empty.includes("acreditación profesional")).toBe(professional);
+  expect(empty).not.toContain(";");
 });

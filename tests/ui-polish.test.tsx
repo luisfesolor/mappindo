@@ -152,9 +152,8 @@ it("renders accessible host autocomplete and confirmed meeting selection", () =>
 });
 it("escapes mail content and CTA attributes, with inline logo and text hierarchy", () => {
   const html = mailTemplate(
-    "<script>bad</script>",
-    '<img onerror="bad">\nReserva confirmada',
-    { label: "Ver reserva", url: 'https://mappindo.test/bookings/1?x="bad"' },
+    { type: "booking-confirmed-traveler", subject: "<script>bad</script>", title: "<script>bad</script>", text: '<img onerror="bad">\nReserva confirmada', action: { label: "Ver reserva", url: 'https://mappindo.test/bookings/1?x="bad"' } },
+    "https://mappindo.test",
   );
   expect(html).not.toContain("<script>");
   expect(html).toContain("&lt;img");
@@ -165,10 +164,7 @@ it("escapes mail content and CTA attributes, with inline logo and text hierarchy
 });
 it("does not render unsafe CTA protocols", () => {
   expect(
-    mailTemplate("Hola", "Mensaje", {
-      label: "Unsafe",
-      url: "javascript:alert(1)",
-    }),
+    mailTemplate({ type: "verification", subject: "Hola", title: "Hola", text: "Mensaje", action: { label: "Unsafe", url: "javascript:alert(1)" } }, "https://mappindo.test"),
   ).not.toContain("javascript:");
 });
 

@@ -441,7 +441,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         0,
       );
       expect(m.sendMail).toHaveBeenCalledTimes(2);
-      expect(m.sendMail.mock.calls[0][2]).toContain("Entrada principal");
+      expect(m.sendMail.mock.calls[0][1].text).toContain("Entrada principal");
     });
     it("does not oversell concurrent transactions", async () => {
       m.actor.mockResolvedValueOnce(traveler).mockResolvedValueOnce(other);
@@ -635,13 +635,22 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       await cancelBooking(b.id);
       expect((await myBooking(b.id))?.status).toBe("CANCELLED");
       expect(
-        (await bookingsForAccount(true, false, 0)).find(
+        (await bookingsForAccount(true, false, 0)).some((row) => row.id === b.id),
+      ).toBe(false);
+      expect(
+        (await bookingsForAccount(true, false, 0, true)).find(
           (row) => row.id === b.id,
         )?.status,
       ).toBe("CANCELLED");
+      m.actor.mockResolvedValue(other);
+      expect(
+        (await bookingsForAccount(false, false, 0, true)).some(
+          (row) => row.id === b.id,
+        ),
+      ).toBe(false);
       expect(m.sendMail).toHaveBeenCalledTimes(2);
-      expect(m.sendMail.mock.calls[0][1]).toContain("cancelada");
-      expect(m.sendMail.mock.calls[1][2]).not.toContain("Reserva confirmada");
+      expect(m.sendMail.mock.calls[0][1].subject).toContain("cancelada");
+      expect(m.sendMail.mock.calls[1][1].text).not.toContain("Reserva confirmada");
     });
     it("rejects another traveler's cancellation", async () => {
       const b = await reserve({ departureId, guests: 2 });

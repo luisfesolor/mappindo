@@ -1,4 +1,5 @@
 import { AuthForm } from "@/components/auth-form";
+import { AuthShell } from "@/components/auth-shell";
 export const metadata = { robots: { index: false, follow: false } };
 import { safeReturnTo } from "@/modules/auth/return-to";
 export default async function Page({
@@ -8,10 +9,8 @@ export default async function Page({
 }) {
   const returnTo = safeReturnTo((await searchParams).returnTo);
   return (
-    <section className="wrap narrow">
-      <p className="eyebrow">¡Hola!</p>
-      <h1>Qué bueno verte :)</h1>
+    <AuthShell eyebrow="¡Hola!" title="Qué bueno verte :)" accentSuffix=":)">
       <AuthForm mode="login" returnTo={returnTo} />
-    </section>
+    </AuthShell>
   );
 }

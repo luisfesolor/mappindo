@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-export function StickySiteHeader({ children }: { children: ReactNode }) {
+export function StickySiteHeader({ children, variant = "public" }: { children: ReactNode; variant?: "public" | "creator" }) {
   const [scrolled, setScrolled] = useState(false);
   const header = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -24,7 +24,7 @@ export function StickySiteHeader({ children }: { children: ReactNode }) {
     };
   }, []);
   return (
-    <header ref={header} className="site-header" data-scrolled={scrolled}>
+    <header ref={header} className="site-header" data-variant={variant} data-scrolled={scrolled}>
       {children}
     </header>
   );

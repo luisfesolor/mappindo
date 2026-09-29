@@ -42,6 +42,26 @@ it("does not expose provider error payloads", async () => {
     fetchPlaces("museo", "Bogotá", new AbortController().signal),
   ).rejects.toThrow("La búsqueda no está disponible.");
 });
+it("rejects a late response even when the transport ignores cancellation", async () => {
+  let finish!: (response: Response) => void;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    ),
+  );
+  const previous = new AbortController();
+  const pending = fetchPlaces("lugar anterior", "Bogotá", previous.signal);
+  const rejected = expect(pending).rejects.toMatchObject({
+    name: "AbortError",
+  });
+  previous.abort();
+  finish(Response.json([place]));
+  await rejected;
+});
 function source() {
   const events = new Map<string, Set<() => void>>();
   return {

@@ -258,7 +258,12 @@ describe("booking list consumers", () => {
     const html = renderToStaticMarkup(
       await BookingList({ search: { past: "1", page: "2" } }),
     );
-    expect(queries.bookingsForAccount).toHaveBeenCalledWith(false, true, 2);
+    expect(queries.bookingsForAccount).toHaveBeenCalledWith(
+      false,
+      true,
+      2,
+      false,
+    );
     expect(html.match(/>Ver reserva<\/a>/g)).toHaveLength(20);
     const activeTab = html.match(
       /<a\b[^>]*aria-current="page"[^>]*>Anteriores<\/a>/,
@@ -276,7 +281,12 @@ describe("booking list consumers", () => {
     const html = renderToStaticMarkup(
       await BookingList({ received: true, search: {} }),
     );
-    expect(queries.bookingsForAccount).toHaveBeenCalledWith(true, false, 0);
+    expect(queries.bookingsForAccount).toHaveBeenCalledWith(
+      true,
+      false,
+      0,
+      false,
+    );
     for (const detail of [
       "Reservas recibidas",
       "Viajero QA",
@@ -298,8 +308,32 @@ describe("booking list consumers", () => {
       );
       expect(html).toContain("No hay reservas anteriores");
       expect(html).toContain(received ? "Ver mis planes" : "Explorar planes");
+      if (!received)
+        expect(html.match(/>Explorar planes<\/a>/g)).toHaveLength(1);
     },
   );
+
+  it("keeps cancelled bookings in their own tab and preserves its pagination", async () => {
+    queries.bookingsForAccount.mockResolvedValue(
+      Array.from({ length: 21 }, (_, i) =>
+        booking({ id: `cancelled-${i}`, status: "CANCELLED" }),
+      ),
+    );
+    const html = renderToStaticMarkup(
+      await BookingList({
+        search: { status: "cancelled", past: "1", page: "1" },
+      }),
+    );
+    expect(queries.bookingsForAccount).toHaveBeenCalledWith(
+      false,
+      false,
+      1,
+      true,
+    );
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>Canceladas<\/a>/);
+    expect(html).toContain('href="/bookings?status=cancelled&amp;page=2"');
+    expect(html).toContain('href="/profile"');
+  });
 });
 
 describe("booking detail and submitted review", () => {

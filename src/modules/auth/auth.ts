@@ -6,17 +6,11 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { trustedAppOrigins } from "@/lib/development-origins";
 import { recordSignupLegal } from "@/modules/legal/signup";
+import { authenticationMail } from "@/lib/mail-content";
+import { initialAvatarPreset } from "./initial-avatar";
 let instance: ReturnType<typeof createAuth> | undefined;
 function createAuth() {
   const config = env();
-  async function mail(to: string, subject: string, url: string) {
-    await sendMail(
-      to,
-      subject,
-      `${subject}\n\n${url}\n\nSi no solicitaste este mensaje, puedes ignorarlo.`,
-      { label: subject.startsWith("Recupera") ? "Recuperar mi acceso" : "Verificar mi correo", url },
-    );
-  }
   return betterAuth({
     appName: "Mappindo",
     baseURL: config.APP_ORIGIN,
@@ -30,13 +24,13 @@ function createAuth() {
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) =>
-        mail(user.email, "Recupera tu acceso a Mappindo", url),
+        sendMail(user.email, authenticationMail("password-reset", url)),
     },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: false,
       sendVerificationEmail: async ({ user, url }) =>
-        mail(user.email, "Verifica tu correo en Mappindo", url),
+        sendMail(user.email, authenticationMail("verification", url)),
     },
     rateLimit: {
       enabled: true,
@@ -47,6 +41,7 @@ function createAuth() {
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-up/email": { window: 60, max: 3 },
         "/request-password-reset": { window: 60, max: 3 },
+        "/send-verification-email": { window: 60, max: 1 },
       },
     },
     advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
@@ -54,6 +49,17 @@ function createAuth() {
       user: {
         create: {
           after: async (user) => {
+            const initialAvatar = initialAvatarPreset(user.name, user.id);
+            if (initialAvatar) {
+              try {
+                await db().user.update({
+                  where: { id: user.id },
+                  data: { avatarPresetId: initialAvatar },
+                });
+              } catch {
+                // The database default remains the general-pool fallback.
+              }
+            }
             await recordSignupLegal(user.id);
           },
         },

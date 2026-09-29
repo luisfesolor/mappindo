@@ -1,6 +1,6 @@
 "use client";
 import { Action } from "./action";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ImageIcon, Camera, FileText } from "lucide-react";
 import { ImageCrop } from "./image-crop";
@@ -46,6 +46,7 @@ export function Upload({
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
   const [source, setSource] = useState<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -54,6 +55,8 @@ export function Upload({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const privateFile = kind === "IDENTITY" || kind === "PROFESSIONAL";
   const label =
     kind === "COVER"
@@ -69,10 +72,54 @@ export function Upload({
     },
     [preview],
   );
+  function selectFile(selected: File) {
+    setMessage("");
+    setHasError(false);
+    setPreview("");
+    setFile(null);
+    setSource(null);
+    if (selected.size > (privateFile ? MAX_UPLOAD_BYTES : MAX_SOURCE_IMAGE_BYTES) || !selected.size) {
+      onSelectionPending?.(false);
+      setMessage(!selected.size ? "El archivo está vacío." : privateFile ? MAX_UPLOAD_MESSAGE : SOURCE_IMAGE_MESSAGE);
+      setHasError(true);
+      return;
+    }
+    if (![...(privateFile ? imageTypes : sourceImageTypes), ...(privateFile ? ["application/pdf"] : [])].includes(selected.type)) {
+      onSelectionPending?.(false);
+      setMessage("Formato no permitido. Usa JPG, PNG, WebP" + (privateFile ? " o PDF." : " o HEIC."));
+      setHasError(true);
+      return;
+    }
+    onSelectionPending?.(true);
+    if (!privateFile) {
+      setSource(selected);
+      return;
+    }
+    setFile(selected);
+    if (selected.type.startsWith("image/")) setPreview(URL.createObjectURL(selected));
+  }
+  function onPhotoDrag(event: DragEvent<HTMLElement>, phase: "enter" | "leave" | "over" | "drop") {
+    if (privateFile || busy || source) return;
+    if (phase === "leave") {
+      dragDepth.current = Math.max(0, dragDepth.current - 1);
+      setDragOver(dragDepth.current > 0);
+      return;
+    }
+    if (!Array.from(event.dataTransfer.types).includes("Files")) return;
+    event.preventDefault();
+    if (phase === "enter") dragDepth.current += 1;
+    if (phase === "drop") {
+      dragDepth.current = 0;
+      const selected = event.dataTransfer.files[0];
+      if (selected) selectFile(selected);
+    }
+    setDragOver(dragDepth.current > 0 && phase !== "drop");
+  }
   async function upload(prepared: File | null = file) {
     const file = prepared;
     if (!file) return;
     setBusy(true);
+    setHasError(false);
     onBusy?.(true);
     setMessage("Preparando carga…");
     setProgress(0);
@@ -121,6 +168,7 @@ export function Upload({
       await onUploaded?.(data.id, data.url ?? "");
       if (kind !== "PHOTO") router.refresh();
     } catch (error) {
+      setHasError(true);
       setMessage(
         error instanceof Error ? error.message : "No pudimos subir el archivo.",
       );
@@ -134,6 +182,12 @@ export function Upload({
       className={`uploader ${kind === "AVATAR" ? "avatar-uploader" : ""} ${kind === "COVER" ? "cover-uploader" : ""} ${kind === "PHOTO" ? "uploader-photo" : ""}`}
       aria-label={label}
       aria-busy={busy}
+      data-drag-over={dragOver || undefined}
+      data-error={hasError || undefined}
+      onDragEnter={(event) => onPhotoDrag(event, "enter")}
+      onDragLeave={(event) => onPhotoDrag(event, "leave")}
+      onDragOver={(event) => onPhotoDrag(event, "over")}
+      onDrop={(event) => onPhotoDrag(event, "drop")}
     >
       {source && !privateFile && (
         <ImageCrop
@@ -269,51 +323,8 @@ export function Upload({
           onChange={(e) => {
             const selected = e.target.files?.[0];
             if (!selected) return;
-            setMessage("");
-            setPreview("");
-            setFile(null);
-            setSource(null);
-            if (
-              selected.size >
-                (privateFile ? MAX_UPLOAD_BYTES : MAX_SOURCE_IMAGE_BYTES) ||
-              !selected.size
-            ) {
-              setFile(null);
-              onSelectionPending?.(false);
-              setMessage(
-                !selected.size
-                  ? "El archivo está vacío."
-                  : privateFile
-                    ? MAX_UPLOAD_MESSAGE
-                    : SOURCE_IMAGE_MESSAGE,
-              );
-              return;
-            }
-            if (
-              ![
-                ...(privateFile ? imageTypes : sourceImageTypes),
-                ...(privateFile ? ["application/pdf"] : []),
-              ].includes(selected.type)
-            ) {
-              setFile(null);
-              onSelectionPending?.(false);
-              setMessage(
-                "Formato no permitido. Usa JPG, PNG, WebP" +
-                  (privateFile ? " o PDF." : " o HEIC."),
-              );
-              return;
-            }
-            setMessage("");
-            setPreview("");
-            onSelectionPending?.(true);
-            if (!privateFile) {
-              setSource(selected);
-              e.target.value = "";
-              return;
-            }
-            setFile(selected);
-            if (selected.type.startsWith("image/"))
-              setPreview(URL.createObjectURL(selected));
+            selectFile(selected);
+            if (!privateFile) e.target.value = "";
           }}
         />
       </label>
@@ -347,12 +358,13 @@ export function Upload({
         <div className="profile-media-asset-actions">
           <Action
             type="button"
-            variant="destructive"
+            variant="destructive-quiet"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
               onBusy?.(true);
               try {
+                setHasError(false);
                 const r = await fetch("/api/uploads", {
                   method: "DELETE",
                   headers: { "Content-Type": "application/json" },
@@ -370,6 +382,7 @@ export function Upload({
                 );
                 router.refresh();
               } catch (e) {
+                setHasError(true);
                 setMessage(
                   e instanceof Error
                     ? e.message
@@ -395,6 +408,7 @@ export function Upload({
               setFile(null);
               setPreview("");
               setMessage("");
+              setHasError(false);
               onSelectionPending?.(false);
               if (input.current) input.current.value = "";
             }}
@@ -405,7 +419,7 @@ export function Upload({
         {kind === "PHOTO" && saved && onRemove && (
           <Action
             type="button"
-            variant="destructive"
+            variant="destructive-quiet"
             disabled={busy}
             onClick={() => {
               setSaved("");
@@ -446,9 +460,11 @@ export function Upload({
               setBusy(true);
               onBusy?.(true);
               setMessage("");
+              setHasError(false);
               try {
                 await onActivateExisting();
               } catch (e) {
+                setHasError(true);
                 setMessage(
                   e instanceof Error
                     ? e.message

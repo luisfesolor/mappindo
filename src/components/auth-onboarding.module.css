@@ -1,0 +1,2 @@
+.hint { color: var(--neutral-text); font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; margin-top: 20px; }

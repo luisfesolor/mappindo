@@ -134,11 +134,13 @@ export default async function Provider({
           ))}
         </div>
       ) : (
-        <div className="panel">
-          <p>
-            Aún no has creado planes. Define el recorrido, precio y capacidad;
-            puedes guardarlo antes de publicar.
-          </p>
+        <div className="panel provider-plans-empty">
+          <h3>Aún no tienes planes publicados.</h3>
+          <p>Puedes crear tu primer borrador cuando quieras.</p>
+          {!verified && <p>Para publicar, primero verificaremos tu identidad.</p>}
+          {p.type === "PROFESSIONAL_GUIDE" && !professional && (
+            <p>También verificaremos tu acreditación profesional antes de publicar.</p>
+          )}
           <CreatePlanCTA />
         </div>
       )}

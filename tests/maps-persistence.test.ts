@@ -9,11 +9,15 @@ import { PrismaClient, type Prisma } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { saveTour, changeStatus } from "@/modules/tours/service";
 import { blankPlan } from "@/modules/tours/wizard";
+import { manualPlacePatch, placePatch } from "@/modules/maps/types";
 it.skipIf(process.env.MAPPINDO_MAPS_DB_TEST !== "1")(
   "real saveTour persists nullable and confirmed meeting points, rolls fixtures back",
   async () => {
     const url = new URL(process.env.DATABASE_URL!);
     expect(["localhost", "127.0.0.1"]).toContain(url.hostname);
+    expect(url.pathname).toMatch(
+      /^\/(?:mappindo_.*qa_\d|mappindo_e1b_test_[a-f0-9]{12}$)/,
+    );
     expect(process.env.NODE_ENV).toBe("test");
     const client = new PrismaClient({
       adapter: new PrismaPg({
@@ -90,6 +94,107 @@ it.skipIf(process.env.MAPPINDO_MAPS_DB_TEST !== "1")(
             expect(
               await tx.tourStop.count({ where: { tourId: plan.id } }),
             ).toBe(1);
+            // Synthetic business fixtures: this verifies storage, not provider coverage.
+            const firstBusiness = {
+              id: "synthetic-one",
+              kind: "poi" as const,
+              name: "Café de prueba uno",
+              address: "Café de prueba uno, Medellín, Colombia",
+              latitude: 6.25,
+              longitude: -75.57,
+            };
+            const nextBusiness = {
+              ...firstBusiness,
+              id: "synthetic-two",
+              name: "Café de prueba dos",
+              address: "Café de prueba dos, Medellín, Colombia",
+              latitude: 6.26,
+            };
+            let selected = {
+              ...draft.stops[0],
+              ...placePatch("", firstBusiness),
+            };
+            await saveTour({ ...draft, stops: [selected] }, plan.id);
+            const previouslySaved = await tx.tourStop.findFirstOrThrow({
+              where: { tourId: plan.id },
+            });
+            selected = {
+              ...selected,
+              ...placePatch(
+                previouslySaved.name,
+                nextBusiness,
+                previouslySaved.address,
+              ),
+            };
+            await saveTour({ ...draft, stops: [selected] }, plan.id);
+            expect(
+              await tx.tourStop.findFirstOrThrow({
+                where: { tourId: plan.id },
+              }),
+            ).toMatchObject({
+              name: nextBusiness.name,
+              address: nextBusiness.address,
+              latitude: nextBusiness.latitude,
+              longitude: nextBusiness.longitude,
+            });
+            const manualAfterBusiness = {
+              ...selected,
+              ...manualPlacePatch(
+                selected.name,
+                selected.address,
+                "Calle 64 # 4a-85",
+              ),
+            };
+            await saveTour({ ...draft, stops: [manualAfterBusiness] }, plan.id);
+            expect(
+              await tx.tourStop.findFirstOrThrow({
+                where: { tourId: plan.id },
+              }),
+            ).toMatchObject({
+              name: "Calle 64 # 4a-85",
+              address: "Calle 64 # 4a-85",
+              latitude: null,
+              longitude: null,
+            });
+            const approximate = {
+              ...firstBusiness,
+              kind: "road" as const,
+              name: "Calle 64",
+              address: "Calle 64, Medellín",
+              match: "approximate" as const,
+            };
+            const manual = {
+              ...draft.stops[0],
+              name: "Entrada de prueba",
+              ...placePatch(
+                "Entrada de prueba",
+                approximate,
+                "",
+                "Calle 64 # 4a-85",
+              ),
+            };
+            await saveTour({ ...draft, stops: [manual] }, plan.id);
+            expect(
+              await tx.tourStop.findFirstOrThrow({
+                where: { tourId: plan.id },
+              }),
+            ).toMatchObject({
+              name: "Entrada de prueba",
+              address: "Calle 64 # 4a-85",
+              latitude: null,
+              longitude: null,
+            });
+            const manuallyConfirmed = {
+              ...manual,
+              latitude: 6.254,
+              longitude: -75.568,
+            };
+            await saveTour({ ...draft, stops: [manuallyConfirmed] }, plan.id);
+            expect(
+              await tx.tourStop.findFirstOrThrow({
+                where: { tourId: plan.id },
+              }),
+            ).toMatchObject(manuallyConfirmed);
             const multi = [
               located.stops[0],
               {

@@ -26,9 +26,19 @@ if (publicImageOrigin) {
   });
 }
 const config: NextConfig = {
+  devIndicators: false,
+  logging: {
+    incomingRequests: {
+      // Better Auth verification/reset URLs and the reset page contain secrets.
+      ignore: [
+        /^\/api\/auth\/(?:verify-email|reset-password)(?:[/?]|$)/,
+        /^\/reset-password(?:[/?]|$)/,
+      ],
+    },
+  },
   allowedDevOrigins: developmentOrigins().map((origin) => new URL(origin).hostname),
   outputFileTracingIncludes: {
-    "/*": ["./public/brand/logo-email.png"],
+    "/*": ["./public/brand/logo-email.png", "./public/brand/email-landscape.png"],
     "/api/maps/worker/*": [
       "./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs",
       "./node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs",

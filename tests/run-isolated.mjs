@@ -25,6 +25,8 @@ const env = {
   MAPPINDO_RUN_SEED_TEST: "1",
   // Real R2 runs are explicit and separate from the deterministic complete suite.
   MAPPINDO_STORAGE_R2_TEST: process.argv.includes("--r2") ? "1" : "0",
+  // URL-reference audits need an origin, but deterministic QA must not depend on a real bucket.
+  S3_PUBLIC_ORIGIN: process.argv.includes("--r2") ? process.env.S3_PUBLIC_ORIGIN : "https://assets.example.test",
 };
 const tests = process.argv.slice(2).filter((arg) => arg !== "--r2");
 const run = (args) =>

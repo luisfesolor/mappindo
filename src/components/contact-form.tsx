@@ -53,7 +53,7 @@ export function ContactForm() {
       <label>Nombre<input name="name" autoComplete="name" minLength={2} maxLength={100} required disabled={busy} /></label>
       <label>Correo electrónico<input name="email" type="email" autoComplete="email" maxLength={254} required disabled={busy} /></label>
       <MappindoSelect label="Motivo" name="reason" value={reason} onValueChange={setReason} required disabled={busy} placeholder="Selecciona un motivo" options={contactReasons.map(([value, label]) => ({ value, label }))} />
-      <label>Mensaje<textarea name="message" rows={6} minLength={10} maxLength={4000} required disabled={busy} /></label>
+      <label>Mensaje<textarea name="message" rows={4} minLength={10} maxLength={4000} required disabled={busy} /></label>
       {error && <p role="alert">{error}</p>}
       {sent && <p role="status">Recibimos tu mensaje.</p>}
       <Action disabled={busy}>{busy ? "Enviando…" : "Enviar mensaje"}</Action>

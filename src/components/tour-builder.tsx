@@ -8,13 +8,14 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { HeaderBrand } from "./header-brand";
+import { StickySiteHeader } from "./sticky-site-header";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { MeetingPlaceSearch } from "./meeting-place-search";
 import { MappindoSelect } from "./mappindo-select";
 import { AccentEnding } from "./accent-dot";
-import { hasLocation, placePatch } from "@/modules/maps/types";
+import { hasLocation, manualPlacePatch, placePatch, type MapPlace } from "@/modules/maps/types";
 import {
   patchStop,
   reorderStops,
@@ -33,12 +34,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Landmark,
-  Utensils,
-  Beer,
-  Mountain,
-  Palette,
-  Coffee,
   MapPin,
   Plus,
   Trash2,
@@ -59,6 +54,7 @@ import { ProviderTermsPrompt } from "./provider-terms-prompt";
 import { Language, Languages } from "./languages";
 import { languages } from "@/modules/providers/schema";
 import { categoryIds, categoryLabels } from "@/modules/tours/categories";
+import { categoryIcons as icons } from "@/modules/tours/category-icons";
 import {
   initialPlanDraft,
   blankPlan,
@@ -73,14 +69,6 @@ const MeetingPointMap = dynamic(() => import("./meeting-point-map"), {
   ssr: false,
   loading: () => <p role="status">Cargando mapa…</p>,
 });
-const icons = {
-  culture: Landmark,
-  food: Utensils,
-  nightlife: Beer,
-  nature: Mountain,
-  art: Palette,
-  coffee: Coffee,
-};
 const intros = [
   "Ponle nombre, elige el lugar y dale una primera imagen.",
   "Cuenta cómo será el plan y cuánto tiempo compartirán.",
@@ -182,6 +170,7 @@ export function TourBuilder({
   );
   const nextStopKey = useRef(stopKeys.length);
   const [activeKey, setActiveKey] = useState(stopKeys[0] ?? "");
+  const [suggestedPlaces, setSuggestedPlaces] = useState<Record<string, MapPlace>>({});
   const mapPanel = useRef<HTMLElement>(null);
   const stopCards = useRef(new Map<string, HTMLLIElement>());
   function activate(key: string, source: "card" | "pin" | "locate" = "card") {
@@ -325,6 +314,13 @@ export function TourBuilder({
   }
   function stopChange(i: number, patch: Partial<StopInput>) {
     activate(stopKeys[i]);
+    if ("latitude" in patch || "longitude" in patch || "address" in patch) {
+      setSuggestedPlaces((old) => {
+        const next = { ...old };
+        delete next[`${data.city}:${stopKeys[i]}`];
+        return next;
+      });
+    }
     update({ stops: patchStop(data.stops, stopKeys, stopKeys[i], patch) });
   }
 
@@ -434,22 +430,12 @@ export function TourBuilder({
   );
   return (
     <div className={styles.shell} aria-busy={busy}>
-      <div className={styles.headerChrome}>
-        <header className={styles.header}>
-          <div className={styles.brand}>
-            <Link href="/" aria-label="Mappindo, inicio">
-              <Image
-                src="/brand/mappindo-logo-primary.svg"
-                alt="Mappindo"
-                width={180}
-                height={(180 * 242.61) / 1004.13}
-              />
-            </Link>
-          </div>
-          <div className={styles.headerActions}>
+        <StickySiteHeader variant="creator">
+          <HeaderBrand />
+          <div className="header-actions">
             {!published && (
               <button
-                className="secondary"
+                className="button secondary"
                 disabled={disabled}
                 onClick={() => save(undefined, false, undefined, true)}
               >
@@ -458,8 +444,7 @@ export function TourBuilder({
             )}
             {account}
           </div>
-        </header>
-      </div>
+        </StickySiteHeader>
       <div className={styles.studio}>
         <div className={styles.title}>
           <Link
@@ -781,15 +766,23 @@ export function TourBuilder({
                                 : "Ubicar en el mapa"}
                             </button>
                             <MeetingPlaceSearch
-                              key={data.city}
+                              key={`${data.city}:${s.latitude}:${s.longitude}:${s.address}`}
                               city={data.city}
                               confirmed={
                                 hasLocation(s) ? s.address || s.name : ""
                               }
                               disabled={busy}
-                              onSelect={(place) =>
-                                stopChange(i, placePatch(s.name, place))
-                              }
+                              onSelect={(place, query) => {
+                                stopChange(i, placePatch(s.name, place, s.address, query));
+                                if (place.match === "approximate" || place.kind === "road") {
+                                  setSuggestedPlaces((old) => ({ ...old, [`${data.city}:${stopKeys[i]}`]: place }));
+                                  activate(stopKeys[i], "locate");
+                                }
+                              }}
+                              onManual={(query) => {
+                                stopChange(i, manualPlacePatch(s.name, s.address, query));
+                                activate(stopKeys[i], "locate");
+                              }}
                             />
                             <label>
                               {i === 0
@@ -1040,6 +1033,8 @@ export function TourBuilder({
                               </strong>
                               {i === 0 ? " · Punto de encuentro" : ""}
                               <p>{s.description}</p>
+                              {s.address && <p>{s.address}</p>}
+                              <p>{hasLocation(s) ? "Ubicación confirmada en el mapa" : "Ubicación por confirmar"}</p>
                               <small>{s.durationMinutes} min</small>
                             </li>
                           ))}
@@ -1161,6 +1156,7 @@ export function TourBuilder({
                     key: stopKeys[i],
                   }))}
                   activeKey={activeKey}
+                  suggestion={!hasLocation(data.stops[stopKeys.indexOf(activeKey)] ?? { latitude: null, longitude: null }) ? suggestedPlaces[`${data.city}:${activeKey}`] : undefined}
                   onSelect={(key) => activate(key, "pin")}
                   disabled={busy}
                   onChange={(key, point) => {

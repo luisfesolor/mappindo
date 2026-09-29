@@ -5,25 +5,6 @@
   color: var(--ink);
   --control-height: 52px;
 }
-.header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 24px;
-  padding: 8px 0 28px;
-  border-bottom: 1px solid var(--border);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.brand img {
-  width: var(--site-logo-width, 180px);
-  max-width: 100%;
-  height: auto;
-}
-.brand a,
 .backToPlans {
   display: flex;
   gap: 8px;
@@ -720,15 +701,6 @@
     max-width: 540px;
     margin: auto;
   }
-  .header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 16px;
-  }
-  .headerActions {
-    grid-column: 2;
-    grid-row: 1;
-    justify-content: flex-end;
-  }
   .progress li {
     flex-direction: column;
     align-items: flex-start;
@@ -741,43 +713,8 @@
   .studio :global(.wizard-review) > .preview {
     display: block;
   }
-  .headerChrome .header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-  }
-  .headerChrome .headerActions {
-    grid-column: 2;
-    grid-row: 1;
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .headerChrome .brand {
-    min-width: 0;
-  }
-  .headerChrome .brand img {
-    width: min(140px, 100%);
-    height: auto;
-  }
-  .headerChrome .headerActions > button:not(:global(.account-trigger)) {
-    padding-inline: 8px;
-    font-size: 12px;
-  }
-  .headerChrome .headerActions :global(.account-trigger) {
-    width: 44px;
-    height: 44px;
-  }
   .studio {
     padding-top: 16px;
-  }
-  .header {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
   }
   .title h1 {
     font-size: 28px;
@@ -847,24 +784,6 @@
   }
 }
 
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.headerActions > button {
-  white-space: nowrap;
-  min-height: 48px;
-}
-.headerActions :global(.account-trigger) {
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-}
-.headerActions :global(.account-trigger .provider-avatar) {
-  width: 40px;
-  height: 40px;
-}
 .macro {
   gap: 12px;
   text-align: center;
@@ -1018,15 +937,6 @@
   padding: 8px 12px;
 }
 @media (max-width: 640px) {
-  .headerActions {
-    grid-column: 1;
-    grid-row: auto;
-    justify-content: space-between;
-  }
-  .headerActions > button {
-    min-height: 44px;
-    font-size: 13px;
-  }
   .title h1 {
     font-size: 24px;
   }
@@ -1191,17 +1101,6 @@
 .shell {
   --control-height: 52px;
   color: var(--ink);
-}
-.headerChrome {
-  background: white;
-  border-bottom: 1px solid var(--border);
-}
-.headerChrome .header {
-  max-width: 1280px;
-  margin: auto;
-  width: 100%;
-  border: 0;
-  padding: 24px clamp(16px, 3vw, 40px);
 }
 .shell .studio {
   padding-top: 0;

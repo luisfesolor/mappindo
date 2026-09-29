@@ -1,11 +1,14 @@
 "use client";
 import { Action } from "@/components/action";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { PasswordField } from "./password-field";
+import { AuthSecondaryNav } from "./auth-secondary-nav";
+import { ArrowLeft, KeyRound, MailCheck, UserPlus } from "lucide-react";
 import { authClient } from "@/modules/auth/client";
-import { safeReturnTo } from "@/modules/auth/return-to";
+import { safeReturnTo, CREATE_PLAN_PATH } from "@/modules/auth/return-to";
+import { onboardingPath, verificationCallback } from "@/modules/auth/onboarding";
 const subscribe = () => () => {};
 export function AuthForm({
   mode,
@@ -28,13 +31,25 @@ export function AuthForm({
   const [emailValue, setEmailValue] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const navigating = useRef(false);
+  const [passwordRevision, setPasswordRevision] = useState(0);
+  const [complete, setComplete] = useState(false);
+  if (complete) return <div className="stack" role="status">
+    <p>{mode === "forgot" ? "Si ese correo tiene una cuenta, recibirá un enlace para crear una nueva contraseña. Revisa también spam." : "Tu contraseña está actualizada. Inicia sesión para volver a tus planes."}</p>
+    <Action href="/login">Volver a entrar</Action>
+    {mode === "forgot" && <Action variant="text" onClick={() => { setComplete(false); submitting.current = false; }}>Usar otro correo</Action>}
+  </div>;
   return (
     <form
       method="post"
-      className="stack"
+      className="stack auth-form"
       onInput={() => setInvalid(false)}
       onSubmit={async (e) => {
         e.preventDefault();
+        if (submitting.current) return;
+        submitting.current = true;
+        const form = e.currentTarget;
         setBusy(true);
         setMessage("");
         setInvalid(false);
@@ -46,6 +61,7 @@ export function AuthForm({
           setInvalid(true);
           setMessage("Las contraseñas no coinciden.");
           setBusy(false);
+          submitting.current = false;
           return;
         }
         try {
@@ -63,7 +79,7 @@ export function AuthForm({
                     acceptPrivacyPolicy: f.get("acceptPrivacyPolicy") === "on",
                     userTermsVersionId: legalVersions?.termsId,
                     privacyPolicyVersionId: legalVersions?.privacyId,
-                    callbackURL: "/login",
+                    callbackURL: verificationCallback(returnTo),
                   }),
                 }).then(async (r) => ({ error: r.ok ? null : await r.json() }))
               : mode === "login"
@@ -84,23 +100,34 @@ export function AuthForm({
                 ? "No pudimos iniciar sesión. Revisa tus datos y verifica tu correo."
                 : mode === "register" && typeof result.error === "object" && result.error !== null && "error" in result.error && typeof result.error.error === "string"
                   ? result.error.error
-                  : "No pudimos completar la solicitud. Revisa los datos o inténtalo más tarde.",
+                  : mode === "reset"
+                    ? "Este enlace ya no es válido o ha expirado. Solicita uno nuevo para crear tu contraseña."
+                    : "No pudimos completar la solicitud. Revisa los datos o inténtalo más tarde.",
             );
           } else if (mode === "login") {
-            router.replace(safeReturnTo(returnTo));
+            router.replace(safeReturnTo(returnTo) === CREATE_PLAN_PATH ? "/?createPlan=1" : safeReturnTo(returnTo));
             router.refresh();
-          } else
-            setMessage(
-              mode === "register"
-                ? "Revisa tu correo para verificar la cuenta."
-                : mode === "forgot"
-                  ? "Si la cuenta existe, recibirás un correo para recuperar el acceso."
-                  : "Contraseña actualizada. Ya puedes entrar.",
-            );
+          } else {
+            form.reset();
+            setEmailValue("");
+            // PasswordField is controlled: remounting clears both its value and
+            // visibility, as well as clearing native autofilled form controls.
+            setPasswordRevision(value => value + 1);
+            if (mode === "register") {
+              navigating.current = true;
+              router.replace(onboardingPath(returnTo));
+              return;
+            }
+            setComplete(true);
+            if (mode === "reset") window.history.replaceState(null, "", "/reset-password");
+          }
         } catch {
           setMessage("No pudimos conectar. Inténtalo de nuevo.");
         } finally {
-          setBusy(false);
+          if (!navigating.current) {
+            setBusy(false);
+            submitting.current = false;
+          }
         }
       }}
     >
@@ -134,6 +161,7 @@ export function AuthForm({
       )}
       {mode !== "forgot" && (
         <PasswordField
+          key={`password-${passwordRevision}`}
           name="password"
           label="Contraseña"
           login={mode === "login"}
@@ -142,14 +170,15 @@ export function AuthForm({
       )}
       {mode === "register" && (
         <PasswordField
+          key={`confirmation-${passwordRevision}`}
           name="confirmPassword"
           label="Confirmar contraseña"
           invalid={invalid}
         />
       )}
       {mode === "register" && (legalVersions ? <>
-        <label><input type="checkbox" name="acceptUserTerms" required /> He leído y acepto los <Link href="/legal/terminos" target="_blank">Términos de uso</Link></label>
-        <label><input type="checkbox" name="acceptPrivacyPolicy" required /> Autorizo el tratamiento de mis datos conforme a la <Link href="/legal/privacidad" target="_blank">Política de Privacidad</Link></label>
+        <label className="legal-consent"><input type="checkbox" name="acceptUserTerms" required /><span>He leído y acepto los <Link href="/legal/terminos" target="_blank" rel="noopener noreferrer">Términos de uso</Link></span></label>
+        <label className="legal-consent"><input type="checkbox" name="acceptPrivacyPolicy" required /><span>Autorizo el tratamiento de mis datos conforme a la <Link href="/legal/privacidad" target="_blank" rel="noopener noreferrer">Política de Privacidad</Link></span></label>
       </> : <p role="status">El registro estará disponible cuando se publiquen los documentos legales requeridos.</p>)}
       <Action variant="primary" disabled={busy || !ready || (mode === "register" && !legalVersions)}>
         {busy
@@ -158,7 +187,7 @@ export function AuthForm({
               login: "Entrar",
               register: "Crear cuenta",
               forgot: "Enviar enlace",
-              reset: "Guardar contraseña",
+              reset: "Guardar nueva contraseña",
             }[mode]}
       </Action>
       <p id="auth-feedback" role="status">
@@ -167,12 +196,12 @@ export function AuthForm({
       <noscript>
         Activa JavaScript para iniciar sesión de forma segura.
       </noscript>
-      <Link href={mode === "login" ? "/register" : "/login"}>
-        {mode === "login" ? "Crear una cuenta" : "Volver a entrar"}
-      </Link>
-      {mode === "login" && (
-        <Link href="/forgot-password">Olvidé mi contraseña</Link>
-      )}
+      {mode === "reset" && invalid && <Link href="/forgot-password">Solicitar un nuevo enlace</Link>}
+      <AuthSecondaryNav items={mode === "login" ? [
+        { href: `/register?returnTo=${encodeURIComponent(safeReturnTo(returnTo, "/profile"))}`, label: "Crear cuenta", icon: UserPlus },
+        { href: "/forgot-password", label: "Olvidé mi contraseña", icon: KeyRound },
+        { href: onboardingPath(returnTo), label: "Verificar mi correo", icon: MailCheck },
+      ] : [{ href: `/login?returnTo=${encodeURIComponent(safeReturnTo(returnTo, "/profile"))}`, label: "Volver a entrar", icon: ArrowLeft }]} />
     </form>
   );
 }

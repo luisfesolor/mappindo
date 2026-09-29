@@ -11,6 +11,7 @@ type Props = {
   city: string;
   stops: Stop[];
   activeKey: string;
+  suggestion?: Location;
   disabled: boolean;
   onSelect: (key: string) => void;
   onChange: (key: string, value: Location) => void;
@@ -109,6 +110,11 @@ export default function MeetingPointMap(props: Props) {
     };
   }, []);
   useEffect(() => {
+    const context = cityContext(props.city);
+    if (context && !latest.current.stops.some(hasLocation))
+      map.current?.jumpTo({ center: context.center, zoom: 12 });
+  }, [props.city]);
+  useEffect(() => {
     const instance = map.current;
     if (!instance) return;
     const valid = props.stops.filter(hasLocation);
@@ -189,6 +195,16 @@ export default function MeetingPointMap(props: Props) {
   }, [props.stops, props.activeKey, props.disabled, props.city]);
   const index = props.stops.findIndex((s) => s.key === props.activeKey);
   const active = props.stops[index];
+  useEffect(() => {
+    if (!props.suggestion || !hasLocation(props.suggestion)) return;
+    map.current?.easeTo({
+      center: [props.suggestion.longitude, props.suggestion.latitude],
+      zoom: 16,
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : 280,
+    });
+  }, [props.suggestion]);
   return (
     <div className={styles.meetingMap}>
       <h3>Tu recorrido en el mapa</h3>
@@ -202,6 +218,12 @@ export default function MeetingPointMap(props: Props) {
         Selecciona un pin para editar esa parada. Haz clic en el mapa o arrastra
         el pin activo para ubicarla.
       </p>
+      {props.suggestion && (
+        <p role="status">
+          Encontramos una ubicación aproximada. La dirección escrita se
+          conserva; pulsa el punto correcto del mapa para confirmar el pin.
+        </p>
+      )}
       {loadState === "loading" && <p role="status">Cargando mapa…</p>}
       {loadState === "fatal" && (
         <p role="status">

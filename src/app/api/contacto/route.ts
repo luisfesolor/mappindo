@@ -3,6 +3,7 @@ import { sendMail } from "@/lib/mail";
 import { limitPublicRequest } from "@/lib/rate-limit";
 import { siteContact } from "@/lib/site-contact";
 import { contactInput, contactReasons } from "@/modules/contact/domain";
+import { contactMail } from "@/lib/mail-content";
 
 export async function POST(request: Request) {
   try {
@@ -13,8 +14,7 @@ export async function POST(request: Request) {
     const label = contactReasons.find(([reason]) => reason === input.reason)![1];
     await sendMail(
       to,
-      `[Mappindo · Contacto] ${label}`,
-      `Motivo: ${label}\nNombre: ${input.name}\nCorreo electrónico: ${input.email}\n\nMensaje:\n${input.message}`,
+      contactMail(input, label),
     );
     return Response.json({ sent: true });
   } catch (error) {

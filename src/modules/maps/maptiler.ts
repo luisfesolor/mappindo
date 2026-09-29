@@ -3,6 +3,13 @@ import { z } from "zod";
 import { DomainError } from "@/lib/errors";
 import { cityContext, type CityContext } from "./city-context";
 import { type MapPlace, hasLocation } from "./types";
+import {
+  addressKey as normalize,
+  firstAddressPart as firstPart,
+  isNumberedAddress as numbered,
+  normalizeAddressQuery,
+} from "./address";
+export { normalizeAddressQuery } from "./address";
 const searchInput = z.object({
   query: z.string().trim().min(3).max(120),
   city: z.string().trim().min(2).max(100),
@@ -38,31 +45,27 @@ const feature = z.object({
     })
     .optional(),
 });
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
-// Normalize separators only. Never infer a street or door number.
-export function normalizeAddressQuery(value: string) {
-  return value
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/\s*[-–—]\s*/g, "-")
-    .replace(/\s*#\s*/g, " # ")
-    .replace(
-      /^((?:calle|carrera|avenida|av|cra|kr|cl|diagonal|transversal)\.?\s+\d+[a-z]?(?:\s+(?:bis|sur|norte|este|oeste))*)\s+(\d+[a-z]?-\d+[a-z]?)/i,
-      "$1 # $2",
-    );
+function localQuery(query: string, city: CityContext) {
+  // A typed city/country suffix scopes the query; it is not part of a business name.
+  const parts = query
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  while (
+    parts.length > 1 &&
+    [normalize(city.name), "colombia"].includes(normalize(parts.at(-1)!))
+  )
+    parts.pop();
+  const text = parts.join(", ");
+  const suffix = new RegExp(
+    `\\s+${normalize(city.name).replace(/ /g, "\\s+")}$`,
+    "i",
+  );
+  const folded = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const match = suffix.exec(folded);
+  if (match) return text.slice(0, match.index).trim();
+  return text;
 }
-const streetPattern =
-  /^(?:calle|carrera|avenida|av|cra|kr|cl|diagonal|transversal)\b/i;
-const firstPart = (value: string) => normalizeAddressQuery(value.split(",")[0]);
-const numbered = (value: string) =>
-  streetPattern.test(value) && /\d+[a-z]?\s*-\s*\d+[a-z]?/i.test(value);
 
 export function normalizePlaces(
   payload: unknown,
@@ -75,7 +78,7 @@ export function normalizePlaces(
   if (!collection.success) return [];
   const candidates: { place: MapPlace; score: number; relevance: number }[] =
     [];
-  const wanted = firstPart(query);
+  const wanted = firstPart(localQuery(query, city));
   const specific = numbered(wanted);
   const wantedStreet = normalize(wanted.split("#")[0]);
   for (const raw of collection.data.features) {
@@ -112,6 +115,8 @@ export function normalizePlaces(
         : f.place_type?.includes("poi")
           ? "poi"
           : undefined;
+    // Administrative centroids are never a street address or a found business.
+    if (f.place_type?.length && !kind) continue;
     const name =
       kind === "address"
         ? numbered(fullLabel)
@@ -137,6 +142,12 @@ export function normalizePlaces(
     ].map((v) => normalize(firstPart(v)));
     const exact = normalize(firstPart(name)) === normalize(wanted);
     const sameStreet = normalize(street) === wantedStreet;
+    const wantedKey = normalize(wanted);
+    const matchingName = aliases.some(
+      (alias) =>
+        ` ${alias} `.includes(` ${wantedKey} `) ||
+        (wantedKey.length >= 3 && alias.startsWith(wantedKey)),
+    );
     const score = specific
       ? kind === "address" && exact
         ? 50
@@ -144,17 +155,19 @@ export function normalizePlaces(
           ? 40
           : kind === "road" && sameStreet
             ? 30
-            : kind === "poi" &&
-                aliases.some(
-                  (v) => v === wantedStreet || v.startsWith(wantedStreet + " "),
-                )
-              ? 20
-              : 0
-      : aliases.some((v) => v === normalize(wanted))
+            : 0
+      : aliases.some((v) => v === wantedKey)
         ? 20
-        : 10;
+        : matchingName || !wantedKey
+          ? 10
+          : 0;
     // A numbered address must not be padded with unrelated provider fallbacks.
-    if (specific && score === 0) continue;
+    if (score === 0) continue;
+    if (
+      query &&
+      (kind === "road" || (kind === "address" && specific && !exact))
+    )
+      place.match = "approximate";
     candidates.push({ place, score, relevance: f.relevance ?? 0 });
   }
   candidates.sort((a, b) => b.score - a.score || b.relevance - a.relevance);
@@ -203,10 +216,9 @@ export async function searchPlaces(input: {
     throw unavailable();
   }
   const normalized = normalizeAddressQuery(query);
-  const specific = numbered(firstPart(normalized));
-  const scoped = specific
-    ? firstPart(normalized) + ", " + context.name + ", Colombia"
-    : normalized;
+  const local = localQuery(normalized, context);
+  const specific = numbered(firstPart(local));
+  const scoped = local + ", " + context.name + ", Colombia";
   const request = async (exact: boolean): Promise<unknown[]> => {
     const url = new URL(
       "https://api.maptiler.com/geocoding/" +
@@ -242,7 +254,7 @@ export async function searchPlaces(input: {
       initial.some(
         (p) =>
           p.kind === "address" &&
-          normalize(firstPart(p.name)) === normalize(firstPart(normalized)),
+          normalize(firstPart(p.name)) === normalize(firstPart(local)),
       )
     )
       return initial;

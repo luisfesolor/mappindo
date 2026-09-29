@@ -227,7 +227,7 @@ export function DepartureManager({
                     </button>
                     <button
                       type="button"
-                      className="owner-delete-confirm"
+                      className="button destructive-quiet"
                       disabled={busy}
                       onClick={() => void mutate("DELETE", d.id)}
                     >

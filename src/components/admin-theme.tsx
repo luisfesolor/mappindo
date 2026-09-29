@@ -26,7 +26,7 @@ export function AdminTheme({
   }
   return (
     <ThemeContext.Provider value={{ theme, toggle }}>
-      <div className={styles.shell} data-admin-theme={theme}>
+      <div className={styles.shell} data-admin-shell data-admin-theme={theme}>
         {children}
       </div>
     </ThemeContext.Provider>

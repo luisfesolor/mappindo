@@ -16,9 +16,20 @@ const safeRequest = (request: Request) => {
 };
 export const GET = (request: Request) => auth().handler(safeRequest(request));
 export async function POST(request: Request) {
+  const pathname = new URL(request.url).pathname.replace(/\/$/, "");
+  if (pathname === "/api/auth/send-verification-email") {
+    try {
+      // This is a public mail-triggering action: require our origin even without
+      // a session cookie. Better Auth still validates input and owns the token,
+      // generic response and database rate limit.
+      mutationOrigin(request);
+      return await auth().handler(safeRequest(request));
+    } catch (error) {
+      return failure(error);
+    }
+  }
   if (
-    new URL(request.url).pathname.replace(/\/$/, "") ===
-    "/api/auth/sign-up/email"
+    pathname === "/api/auth/sign-up/email"
   ) {
     try {
       mutationOrigin(request);

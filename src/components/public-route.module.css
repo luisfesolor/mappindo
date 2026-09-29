@@ -25,12 +25,11 @@
   margin-top: 8px;
 }
 .summary {
-  border-bottom: var(--narrative-divider);
-  margin-bottom: 16px;
+  margin-bottom: 32px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
-  padding: 16px 0;
+  padding: 12px 0 0;
   font-size: 14px;
   color: var(--muted);
 }
@@ -124,6 +123,7 @@
   }
   .summary {
     gap: 6px 14px;
+    margin-bottom: 26px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

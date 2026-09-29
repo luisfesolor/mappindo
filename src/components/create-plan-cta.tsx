@@ -1,14 +1,20 @@
+"use client";
 import { Action } from "./action";
 import { Plus } from "lucide-react";
+import { useCreatePlanEntry } from "./create-plan-entry";
+import { CREATE_PLAN_PATH } from "@/modules/auth/return-to";
 export function CreatePlanCTA({
-  href = "/provider/experiences/new",
+  label = "Crear un plan",
+  variant = "primary",
 }: {
-  href?: string;
+  label?: string;
+  variant?: "primary" | "text";
 }) {
+  const { open, pending } = useCreatePlanEntry();
   return (
-    <Action className="create-plan-cta" href={href}>
+    <Action type="button" variant={variant} className={variant === "primary" ? "create-plan-cta" : "create-plan-empty-entry"} disabled={pending} onClick={(event) => void open(CREATE_PLAN_PATH, event.currentTarget)} attention={variant === "primary" ? "create-plan" : undefined}>
       <Plus size={18} aria-hidden="true" />
-      <span>Crear un plan</span>
+      <span>{label}</span>
     </Action>
   );
 }
