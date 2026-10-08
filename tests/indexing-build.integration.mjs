@@ -157,6 +157,7 @@ for (const scenario of cases) {
     SMTP_USER: "",
     SMTP_PASS: "",
     SMTP_PASSWORD: "",
+    EMAIL_FROM: "Mappindo indexing QA <qa@example.test>",
     S3_ENDPOINT: "",
     S3_ACCESS_KEY_ID: "",
     S3_SECRET_ACCESS_KEY: "",
