@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { siteIndexingAllowed } from "@/lib/site-indexing";
 export const dynamic = "force-dynamic";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      ...(process.env.MAPPINDO_NOINDEX === "1"
+      ...(!siteIndexingAllowed()
         ? { disallow: "/" }
         : {
             allow: "/",
@@ -15,8 +16,17 @@ export default function robots(): MetadataRoute.Robots {
               "/account",
               "/bookings",
               "/saved",
+              "/profile",
+              "/login",
+              "/register",
+              "/forgot-password",
+              "/reset-password",
+              "/welcome",
+              "/email-verified",
+              "/become-provider",
             ],
           }),
     },
+    ...(siteIndexingAllowed() ? { sitemap: new URL("/sitemap.xml", process.env.APP_ORIGIN).toString() } : {}),
   };
 }

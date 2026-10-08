@@ -3,6 +3,15 @@ import { describe, expect, it } from "vitest";
 import { LegalArticle } from "@/components/legal-article";
 
 describe("public legal presentation", () => {
+  it("resolves publication placeholders using actual metadata, without changing preview text", () => {
+    const version = { title: "Términos", body: "Versión [VERSIÓN PUBLICABLE] | Vigente desde [FECHA DE VIGENCIA]", publicVersion: "1.2", effectiveAt: "2026-10-07" };
+    const html = renderToStaticMarkup(<LegalArticle version={version} publicView />);
+    expect(html).not.toContain("[VERSIÓN PUBLICABLE]");
+    expect(html).not.toContain("[FECHA DE VIGENCIA]");
+    expect(html).toContain("1.2");
+    expect(html).toContain("7 de octubre de 2026");
+    expect(renderToStaticMarkup(<LegalArticle version={version} preview />)).toContain("[VERSIÓN PUBLICABLE]");
+  });
   it("keeps the document shell and neutral state without exposing draft content", () => {
     const html = renderToStaticMarkup(<LegalArticle version={null} title="Términos de uso" publicView />);
     expect(html).toContain("Información legal");

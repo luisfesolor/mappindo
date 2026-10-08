@@ -3,7 +3,10 @@ import { siteContact } from "@/lib/site-contact";
 import { AccentEnding } from "@/components/accent-dot";
 import { Mail } from "lucide-react";
 
-export const metadata = { title: "Ayuda y contacto" };
+import { publicMetadata } from "@/lib/site-metadata";
+export function generateMetadata() {
+  return publicMetadata("Ayuda y contacto", "Contacta con Mappindo para consultas sobre tu cuenta, planes, reservas, soporte y privacidad.", "/contacto");
+}
 
 export default function Contacto() {
   return (

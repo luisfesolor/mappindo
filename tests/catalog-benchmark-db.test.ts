@@ -81,7 +81,7 @@ describe.skipIf(process.env.MAPPINDO_CATALOG_DB_TEST !== "1")(
     it("measures browse, search and destination across 12, 60, 300 and 1000 plans", async () => {
       let existing = 0;
       const browseBaseline = await client.tour.count({
-        where: { status: "PUBLISHED", provider: { user: { suspendedAt: null } } },
+        where: { status: "PUBLISHED", moderationBlockedAt: null, provider: { user: { suspendedAt: null } } },
       });
       for (const total of [12, 60, 300, 1000]) {
         await client.tour.createMany({
@@ -114,7 +114,7 @@ describe.skipIf(process.env.MAPPINDO_CATALOG_DB_TEST !== "1")(
         existing = total;
         // Browse intentionally includes published plans left by other test fixtures.
         const browseTotal = await client.tour.count({
-          where: { status: "PUBLISHED", provider: { user: { suspendedAt: null } } },
+          where: { status: "PUBLISHED", moderationBlockedAt: null, provider: { user: { suspendedAt: null } } },
         });
         expect(browseTotal).toBe(browseBaseline + total);
         for (const [scenario, params] of [

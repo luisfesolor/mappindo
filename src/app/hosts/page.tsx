@@ -16,7 +16,13 @@ import { providerPhoto, profileCover } from "@/modules/tours/presentation";
 import { Languages } from "@/components/languages";
 import { Photo } from "@/components/photo";
 import { HostType, IdentityStatus } from "@/components/host-status";
-export const metadata = { title: "Guías y anfitriones locales" };
+import { publicMetadata } from "@/lib/site-metadata";
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ q?: string | string[]; page?: string }> }) {
+  const params = await searchParams;
+  const page = pageNumber(params.page);
+  const metadata = publicMetadata("Guías y anfitriones locales", "Conoce a quienes comparten su ciudad. Descubre guías locales, sus planes y las reseñas de viajeros.", `/hosts${page > 1 ? `?page=${page}` : ""}`);
+  return { ...metadata, ...(params.q ? { robots: { index: false, follow: true } } : {}) };
+}
 export default async function Hosts({
   searchParams,
 }: {

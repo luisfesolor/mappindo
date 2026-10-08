@@ -30,4 +30,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
-      - run: pnpm build
+      - name: Build production without runtime origin (Docker contract)
+        run: env -u APP_ORIGIN -u BETTER_AUTH_URL MAPPINDO_NOINDEX=0 pnpm build
+      - name: Verify production manifest and effective indexing headers
+        run: node tests/indexing-build.integration.mjs 0
+      - name: Build staging without runtime origin (Docker contract)
+        run: env -u APP_ORIGIN -u BETTER_AUTH_URL MAPPINDO_NOINDEX=1 pnpm build
+      - name: Verify staging manifest and effective indexing headers
+        run: node tests/indexing-build.integration.mjs 1

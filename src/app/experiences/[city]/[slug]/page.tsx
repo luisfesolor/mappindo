@@ -35,6 +35,8 @@ import { publicImage } from "@/modules/storage/s3";
 import { Photo } from "@/components/photo";
 import { ProviderAvatar } from "@/components/provider-avatar";
 import { tourPhoto, providerPhoto } from "@/modules/tours/presentation";
+import { publicMetadata } from "@/lib/site-metadata";
+import { StructuredData } from "@/components/structured-data";
 type Props = {
   params: Promise<{ city: string; slug: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -43,19 +45,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: Props) {
   const { city, slug } = await params;
   const t = await publicTour(city, slug);
-  if (!t) return { title: "Plan no encontrado" };
+  if (!t) return { title: "Plan no encontrado", robots: { index: false, follow: false } };
   const url = `${process.env.APP_ORIGIN}/experiences/${city}/${slug}`;
-  return {
-    title: t.name,
-    description: t.description.slice(0, 160),
-    alternates: { canonical: url },
-    openGraph: {
-      title: t.name,
-      description: t.description.slice(0, 160),
-      url,
-      images: tourPhoto(t) ? [tourPhoto(t)] : [],
-    },
-  };
+  return publicMetadata(t.name, t.description.slice(0, 160), url, tourPhoto(t) || undefined);
 }
 export default async function Detail({ params, searchParams }: Props) {
   const { city, slug } = await params;
@@ -82,6 +74,7 @@ export default async function Detail({ params, searchParams }: Props) {
   };
   return (
     <section className="wrap plan-detail">
+      <StructuredData data={{ "@context": "https://schema.org", "@type": "TouristTrip", name: t.name, description: t.description, url: new URL(`/experiences/${encodeURIComponent(city)}/${encodeURIComponent(slug)}`, process.env.APP_ORIGIN || "http://localhost:3000").toString(), ...(tourPhoto(t) ? { image: tourPhoto(t) } : {}), touristType: "Viajeros", provider: { "@type": "Person", name: t.provider.displayName } }} />
       <Link className="plan-back" href="/experiences">
         <ArrowLeft size={17} />
         Explorar planes

@@ -137,9 +137,9 @@ export default async function Provider({
         <div className="panel provider-plans-empty">
           <h3>Aún no tienes planes publicados.</h3>
           <p>Puedes crear tu primer borrador cuando quieras.</p>
-          {!verified && <p>Para publicar, primero verificaremos tu identidad.</p>}
+          {!verified && <p className="provider-empty-note">Para publicar, primero verificaremos tu identidad.</p>}
           {p.type === "PROFESSIONAL_GUIDE" && !professional && (
-            <p>También verificaremos tu acreditación profesional antes de publicar.</p>
+            <p className="provider-empty-note">También verificaremos tu acreditación profesional antes de publicar.</p>
           )}
           <CreatePlanCTA />
         </div>

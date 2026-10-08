@@ -29,7 +29,7 @@ export async function discover(params: DiscoveryParams) {
             ? "relevance"
             : "recent";
   const where = {
-    status: "PUBLISHED" as const,
+    status: "PUBLISHED" as const, moderationBlockedAt: null,
     provider: { user: { suspendedAt: null } },
     ...(category ? { categoryId: category } : {}),
   };
@@ -140,7 +140,7 @@ export type DiscoveryTour = Awaited<
 
 export async function availableCities() {
   const rows = await db().tour.findMany({
-    where: { status: "PUBLISHED", provider: { user: { suspendedAt: null } } },
+    where: { status: "PUBLISHED", moderationBlockedAt: null, provider: { user: { suspendedAt: null } } },
     select: { city: true },
     distinct: ["city"],
     orderBy: { city: "asc" },
@@ -150,7 +150,7 @@ export async function availableCities() {
 
 export async function discoverySources() {
   const where = {
-    status: "PUBLISHED" as const,
+    status: "PUBLISHED" as const, moderationBlockedAt: null,
     provider: { user: { suspendedAt: null } },
   };
   const [featured, suggestions] = await Promise.all([

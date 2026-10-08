@@ -36,9 +36,11 @@ const config: NextConfig = {
       ],
     },
   },
-  allowedDevOrigins: developmentOrigins().map((origin) => new URL(origin).hostname),
+  allowedDevOrigins: developmentOrigins().map(
+    (origin) => new URL(origin).hostname,
+  ),
   outputFileTracingIncludes: {
-    "/*": ["./public/brand/logo-email.png", "./public/brand/email-landscape.png"],
+    "/*": ["./public/brand/logo-email.png"],
     "/api/maps/worker/*": [
       "./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs",
       "./node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs",
@@ -65,6 +67,8 @@ const config: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          // Next serializes these headers at build time; APP_ORIGIN is runtime-only in Docker.
+          // Domain protection remains in proxy.ts, metadata, robots and sitemap.
           ...(process.env.MAPPINDO_NOINDEX === "1"
             ? [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }]
             : []),

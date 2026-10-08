@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
 import { admin } from "@/modules/auth/authorization";
+import { isPublicProductionHost } from "@/lib/site-indexing";
 import { legalKey, legalKeys, pendingFields, type LegalKey } from "./constants";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -53,6 +54,8 @@ export async function publishLegalDraft(id: string, confirmPendingFields: boolea
     if (!current || current.status !== "DRAFT") throw new DomainError("El borrador ya no está disponible.", 409);
     if (!current.publicVersion?.trim() || !current.effectiveAt || !current.title.trim() || !current.body.trim())
       throw new DomainError("Completa versión pública, fecha efectiva y contenido antes de publicar.", 422);
+    if (pendingFields(current.body).length && isPublicProductionHost())
+      throw new DomainError("Resuelve los campos pendientes antes de publicar en producción.", 409);
     if (pendingFields(current.body).length && !confirmPendingFields)
       throw new DomainError("Este documento contiene campos pendientes. Confirma expresamente la publicación.", 409);
     await tx.legalDocumentVersion.updateMany({ where: { documentKey: current.documentKey, status: "PUBLISHED" }, data: { status: "ARCHIVED" } });

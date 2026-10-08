@@ -8,6 +8,7 @@ export const publicTour = cache(async (city: string, slug: string) =>
       citySlug: city,
       slug,
       status: "PUBLISHED",
+      moderationBlockedAt: null,
       provider: { user: { suspendedAt: null } },
     },
     include: {

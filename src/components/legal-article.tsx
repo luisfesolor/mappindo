@@ -7,7 +7,12 @@ export type LegalArticleVersion = {
   effectiveAt: Date | string | null;
 };
 export function LegalArticle({ version, title, preview = false, publicView = false }: { version: LegalArticleVersion | null; title?: string; preview?: boolean; publicView?: boolean }) {
-  const parts = version?.body.trim().split(/\n\s*\n/) ?? [];
+  // Resolve only publication metadata from the actual version, never invent legal facts.
+  const body = publicView && version
+    ? version.body.replaceAll("[VERSIÓN PUBLICABLE]", version.publicVersion || "versión pendiente")
+      .replaceAll("[FECHA DE VIGENCIA]", version.effectiveAt ? new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeZone: "UTC" }).format(new Date(version.effectiveAt)) : "fecha pendiente")
+    : version?.body;
+  const parts = body?.trim().split(/\n\s*\n/) ?? [];
   if (version && parts[0] === `# ${version.title}`) parts.shift();
   return <article className={`${styles.article} ${publicView ? styles.publicView : ""}`}>
     {preview && <p className={styles.preview}>Vista previa · Borrador no publicado</p>}

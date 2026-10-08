@@ -7,6 +7,7 @@ import nextConfig from "../next.config";
 import { metadata as adminMetadata } from "@/app/admin/layout";
 afterEach(() => vi.unstubAllEnvs());
 it("keeps Admin private to crawlers and covers all staging responses", async () => {
+  vi.stubEnv("APP_ORIGIN", "https://mappindo.com");
   vi.stubEnv("MAPPINDO_NOINDEX", "0");
   expect(adminMetadata.robots).toEqual({
     index: false,
@@ -42,7 +43,7 @@ it("keeps exact public metadata and localhost support", () => {
     "Descubre guías locales y planes para vivir cada destino desde una perspectiva más cercana, auténtica y humana. Encuentra tu próxima historia en Mappindo.",
   );
   expect(new URL(String(m.metadataBase)).origin).toBe("http://localhost:3000");
-  expect(m.robots).toEqual({ index: true, follow: true });
+  expect(m.robots).toEqual({ index: false, follow: false });
   expect(m.openGraph).toMatchObject({
     title: siteTitle,
     description: siteDescription,

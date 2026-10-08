@@ -21,7 +21,7 @@ it("handles zero, one and two plans without requiring images",()=>{
  expect(empty).toContain('featured-shell featured-static');
  expect(empty).not.toContain('featured-ambient');
  expect(empty).toContain('class="featured-atmosphere"');
- expect(empty).toContain('/travel/cartagena.webp');
+ expect(empty).toContain('/_next/image?url=%2Ftravel%2Fcartagena.webp');
  expect(empty).toContain('type="button"');
  expect(empty).toContain('Crear un plan');
  expect(empty).toMatch(/class="[^"]*primary-action[^"]*create-plan-cta[^"]*"/);

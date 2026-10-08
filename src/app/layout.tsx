@@ -1,4 +1,5 @@
 import { PublicChrome } from "@/components/public-chrome";
+import type { Viewport } from "next";
 import { InputModality } from "@/components/input-modality";
 import { RouteScroll } from "@/components/route-scroll";
 import { siteMetadata } from "@/lib/site-metadata";
@@ -14,6 +15,11 @@ import "@fontsource/plus-jakarta-sans/800.css";
 import "./globals.css";
 import "./ui-polish.css";
 export const dynamic = "force-dynamic";
+export const viewport: Viewport = {
+  themeColor: "#f5fbfb",
+  colorScheme: "light",
+  viewportFit: "cover",
+};
 export function generateMetadata() {
   return siteMetadata();
 }

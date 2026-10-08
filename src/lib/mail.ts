@@ -35,7 +35,6 @@ export async function sendMail(
         path: join(process.cwd(), "public/brand/logo-email.png"),
         cid: "mappindo-logo",
       },
-      { filename: "mappindo-email-landscape.png", path: join(process.cwd(), "public/brand/email-landscape.png"), cid: "mappindo-email-landscape" },
     ],
   });
 }

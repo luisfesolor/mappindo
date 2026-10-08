@@ -138,7 +138,10 @@ it("traveler presentation keeps its identity, own activity navigation and a seco
   expect(html).toContain('href="/bookings"');
   expect(html).toContain("Comparte tu ciudad con viajeros");
   expect(html).toContain("Crea planes con tus lugares favoritos y acompaña a otros a descubrirlos.");
-  expect(html).not.toContain("<dialog");
+  expect(html.match(/<dialog/g)).toHaveLength(2);
+  expect(html).toContain("Cambiar portada");
+  expect(html).toContain("Cambiar foto");
+  expect(html).toContain("traveler-own-media");
   expect(html).not.toContain("<details>");
   expect(html).toContain("Crear mi perfil de guía o anfitrión");
   expect(html).not.toContain('aria-label="Alta de guía o anfitrión"');
@@ -151,8 +154,6 @@ it("traveler presentation keeps its identity, own activity navigation and a seco
     "host-language-block",
     "host-reputation",
     "Staff Mappindo",
-    "Cambiar portada",
-    "Cambiar foto",
   ])
     expect(html).not.toContain(privateOrProviderContent);
 });

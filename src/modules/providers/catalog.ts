@@ -25,7 +25,7 @@ export async function hostSuggestions(query: string) {
     where: {
       id: { in: ranked.map((h) => h.id) },
       user: { suspendedAt: null },
-      tours: { some: { status: "PUBLISHED" } },
+      tours: { some: { status: "PUBLISHED", moderationBlockedAt: null } },
     },
     select: { id: true, displayName: true, user: { select: avatarSelect } },
   });
@@ -57,7 +57,7 @@ export async function rankedHostReputations(query = "") {
       WHERE r.status = 'VISIBLE' GROUP BY t."providerId"
     ), plans AS (
       SELECT "providerId", COUNT(*)::int AS count FROM "Tour"
-      WHERE status = 'PUBLISHED' GROUP BY "providerId"
+      WHERE status = 'PUBLISHED' AND "moderationBlockedAt" IS NULL GROUP BY "providerId"
     )
     SELECT p.id, p."displayName", r.average, COALESCE(r.count, 0)::int AS count,
       plans.count AS "publishedPlans",
@@ -82,7 +82,7 @@ export async function publicHostCatalog(query = "", requested = 1) {
     where: {
       id: { in: ranked.map((h) => h.id) },
       user: { suspendedAt: null },
-      tours: { some: { status: "PUBLISHED" } },
+      tours: { some: { status: "PUBLISHED", moderationBlockedAt: null } },
     },
     include: {
       user: { select: avatarSelect },

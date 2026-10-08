@@ -18,7 +18,7 @@ it("loads cities only from published plans with active creators", async () => {
   expect(await availableCities()).toEqual(["Bogotá"]);
   expect(findMany).toHaveBeenCalledWith(
     expect.objectContaining({
-      where: { status: "PUBLISHED", provider: { user: { suspendedAt: null } } },
+      where: { status: "PUBLISHED", moderationBlockedAt: null, provider: { user: { suspendedAt: null } } },
       select: { city: true },
       distinct: ["city"],
     }),

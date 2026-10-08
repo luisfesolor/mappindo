@@ -30,7 +30,7 @@ export function TravelerProfilePresentation({
   children: ReactNode;
 }) {
   return (
-    <section className="public-host page-shell">
+    <section className="public-host traveler-own-media page-shell">
       <div className="host-cover-media">
         <div className="host-hero">
           <Photo
@@ -40,17 +40,15 @@ export function TravelerProfilePresentation({
             priority
           />
         </div>
-        {editing && (
-          <ProfileMediaDialog kind="cover">
-            <CoverPicker
-              embedded
-              selected={user.coverPresetId}
-              mode={user.coverMode}
-              url={profileCover(user)}
-              customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
-            />
-          </ProfileMediaDialog>
-        )}
+        <ProfileMediaDialog kind="cover">
+          <CoverPicker
+            embedded
+            selected={user.coverPresetId}
+            mode={user.coverMode}
+            url={profileCover(user)}
+            customUrl={user.coverKey ? publicImage(user.coverKey) : ""}
+          />
+        </ProfileMediaDialog>
       </div>
       <div className="wrap host-profile-content">
         <div className="host-profile-avatar">
@@ -60,15 +58,13 @@ export function TravelerProfilePresentation({
             presetId={user.avatarPresetId}
             large
           />
-          {editing && (
-            <ProfileMediaDialog kind="avatar">
-              <AvatarPicker
-                selected={user.avatarPresetId}
-                mode={user.avatarMode}
-                photoUrl={user.photoKey ? publicImage(user.photoKey) : ""}
-              />
-            </ProfileMediaDialog>
-          )}
+          <ProfileMediaDialog kind="avatar">
+            <AvatarPicker
+              selected={user.avatarPresetId}
+              mode={user.avatarMode}
+              photoUrl={user.photoKey ? publicImage(user.photoKey) : ""}
+            />
+          </ProfileMediaDialog>
         </div>
         <div className="host-profile-intro">
           <div>
