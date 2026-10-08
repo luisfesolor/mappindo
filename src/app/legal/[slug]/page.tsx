@@ -5,12 +5,19 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import styles from "./legal-public.module.css";
+import { publicMetadata } from "@/lib/site-metadata";
 
 export const dynamic = "force-dynamic";
 const routes: Record<string, LegalKey> = {
   terminos: "USER_TERMS", privacidad: "PRIVACY_POLICY",
   proveedores: "PROVIDER_TERMS", riesgos: "RISK_ACKNOWLEDGEMENT",
 };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const key = routes[(await params).slug];
+  if (!key) return { robots: { index: false, follow: false } };
+  const version = await publishedLegal(key);
+  return { ...publicMetadata(legalDocuments[key].label, `Consulta ${legalDocuments[key].label.toLowerCase()} de Mappindo y las condiciones aplicables a la plataforma.`, legalDocuments[key].path), ...(!version ? { robots: { index: false, follow: false } } : {}) };
+}
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const key = routes[slug];

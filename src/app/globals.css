@@ -616,10 +616,10 @@ small {
   overflow: hidden;
   background: radial-gradient(ellipse at 92% 18%, rgb(0 164 190 / 13%), transparent 62%), linear-gradient(112deg, #062b3b, #073b4d 66%, #084859);
   color: var(--cyan-selected);
-  padding: 100px var(--content-gutter) 96px;
+  padding: 64px var(--content-gutter) 96px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   font-size: 14px;
 }
-.site-footer::before { content: ""; position: absolute; inset: -2px 0 auto; height: 58px; pointer-events: none; background: url("/brand/footer-edge.svg") center / 100% 100% no-repeat; }
 .footer-relief { position: absolute; inset: auto 0 0; z-index: 0; width: 100%; height: clamp(138px, 9vw, 158px); pointer-events: none; overflow: hidden; contain: paint; }
 /* The SVGs extend below the clipping edge, so breathing never exposes their bottom seam. */
 .footer-relief svg { position: absolute; left: -3px; bottom: -34px; width: calc(100% + 6px); height: calc(100% + 56px); opacity: .62; transform-origin: bottom center; animation: footer-breathe 9.8s cubic-bezier(.45, 0, .55, 1) infinite; animation-play-state: paused; }
@@ -648,13 +648,11 @@ small {
 .site-footer .footer-secondary { text-align: center; margin-top: 26px; transform: translateY(40px); }
 .site-footer .footer-secondary small { color: #b0cbd2; font-size: 12px; font-weight: 400; }
 @media (min-width: 2200px) {
-  .site-footer::before { background-image: url("/brand/footer-edge-wide.svg"); }
   .footer-relief .footer-relief-standard { display: none; }
   .footer-relief .footer-relief-wide { display: block; }
 }
 @media (max-width: 760px) {
-  .site-footer { padding-top: 76px; padding-bottom: 88px; }
-  .site-footer::before { height: 42px; }
+  .site-footer { padding-top: 44px; padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   .site-footer .footer-columns { grid-template-columns: minmax(0, 1fr); gap: 28px; max-width: 330px; }
   .site-footer .footer-columns h2 { margin-bottom: 8px; }
   .site-footer .footer-contact { grid-column: auto; }
@@ -3201,7 +3199,7 @@ html body[data-scroll-locked] {
 .site-header nav a:hover,
 .site-header nav a:focus-visible,
 .site-header nav a[aria-current="page"] {
-  color: var(--brand-cyan);
+  color: var(--cyan-deep);
 }
 @media (prefers-reduced-motion: reduce) {
   .site-header nav a,

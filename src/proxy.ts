@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { siteIndexingAllowed } from "./lib/site-indexing";
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = [
@@ -20,7 +21,7 @@ export function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", csp);
-  if (process.env.MAPPINDO_NOINDEX === "1")
+  if (!siteIndexingAllowed())
     response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   return response;
 }

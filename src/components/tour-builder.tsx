@@ -48,6 +48,7 @@ import {
   Route,
 } from "lucide-react";
 import { DurationControl, PriceControl, GroupControl } from "./tour-controls";
+import { DurationFields } from "./duration-fields";
 import { Upload } from "./upload";
 import { StatusButton } from "./status-button";
 import { ProviderTermsPrompt } from "./provider-terms-prompt";
@@ -810,22 +811,8 @@ export function TourBuilder({
                                   }
                                 />
                               </label>
-                              <label>
-                                Tiempo en esta parada · minutos
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  value={s.durationMinutes}
-                                  maxLength={4}
-                                  onChange={(e) =>
-                                    stopChange(i, {
-                                      durationMinutes: Number(
-                                        e.target.value.replace(/\D/g, ""),
-                                      ),
-                                    })
-                                  }
-                                />
-                              </label>
+                              <DurationFields label="Tiempo en esta parada" value={s.durationMinutes}
+                                onChange={(durationMinutes) => stopChange(i, { durationMinutes })} />
                               <>
                                 <label>
                                   Dirección o referencia · opcional

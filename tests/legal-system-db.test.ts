@@ -47,6 +47,10 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")("legal versions a
     await saveLegalDraft(draft.id, { title: "Términos de prueba", revisionLabel: "TEST-2", publicVersion: "test-2", effectiveAt: "2026-09-24", body: "# Términos de prueba\n\nTexto [PENDIENTE]." });
     await expect(publishLegalDraft(draft.id, false)).rejects.toThrow(/campos pendientes/i);
     expect((await publishedLegal("USER_TERMS"))?.id).toBe(original?.id);
+    vi.stubEnv("APP_ORIGIN", "https://mappindo.com");
+    vi.stubEnv("MAPPINDO_NOINDEX", "1");
+    await expect(publishLegalDraft(draft.id, true)).rejects.toThrow(/campos pendientes antes de publicar en producción/i);
+    vi.unstubAllEnvs();
     const published = await publishLegalDraft(draft.id, true);
     expect((await publishedLegal("USER_TERMS"))?.id).toBe(published.id);
     expect((await client.legalDocumentVersion.findUniqueOrThrow({ where: { id: original!.id } })).status).toBe("ARCHIVED");

@@ -27,13 +27,13 @@
   border-left: 2px solid transparent;
   border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
-.desktopNav a:hover, .mobileLinks a:hover { background: var(--cyan-soft); }
+.desktopNav a:hover, .mobileLinks a:hover { background: var(--neutral-surface); }
 .desktopNav a[aria-current="page"], .mobileLinks a[aria-current="page"] {
   color: var(--ink);
-  background: var(--cyan-selected);
+  background: var(--neutral-surface);
   font-weight: 700;
 }
-.desktopNav a[aria-current="page"] { border-left-color: var(--cyan-strong); }
+.desktopNav a[aria-current="page"] { border-left-color: var(--ink); }
 .mobileNav { display: none; }
 .desktopNav a:focus-visible, .mobileLinks a:focus-visible, .mobileNav summary:focus-visible {
   outline: 2px solid var(--focus-brand);

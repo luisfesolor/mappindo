@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { developmentOrigins } from "./src/lib/development-origins";
+import { siteIndexingAllowed } from "./src/lib/site-indexing";
 const publicImageOrigin = process.env.S3_PUBLIC_ORIGIN?.trim();
 const remotePatterns: NonNullable<
   NonNullable<NextConfig["images"]>["remotePatterns"]
@@ -38,7 +39,7 @@ const config: NextConfig = {
   },
   allowedDevOrigins: developmentOrigins().map((origin) => new URL(origin).hostname),
   outputFileTracingIncludes: {
-    "/*": ["./public/brand/logo-email.png", "./public/brand/email-landscape.png"],
+    "/*": ["./public/brand/logo-email.png"],
     "/api/maps/worker/*": [
       "./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs",
       "./node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs",
@@ -65,7 +66,7 @@ const config: NextConfig = {
       {
         source: "/(.*)",
         headers: [
-          ...(process.env.MAPPINDO_NOINDEX === "1"
+          ...(!siteIndexingAllowed()
             ? [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }]
             : []),
           { key: "X-Content-Type-Options", value: "nosniff" },

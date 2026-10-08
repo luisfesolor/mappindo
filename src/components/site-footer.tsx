@@ -56,7 +56,7 @@ export function SiteFooter() {
     <div className="footer-inner">
       <div className="footer-columns">
         <nav aria-label="Mappindo"><h2><Compass size={17} aria-hidden="true" />Explora</h2>
-          <Link href="/hosts">Guías locales</Link><Link href="/saved">Guardados</Link><Link href="/contacto">Ayuda y contacto</Link>
+          <Link href="/hosts">Guías locales</Link><Link href="/saved">Guardados</Link>
         </nav>
         <nav aria-label="Documentos legales"><h2><ShieldCheck size={17} aria-hidden="true" />Legal</h2>
           <Link href={legalDocuments.USER_TERMS.path}>Términos de uso</Link>
@@ -65,6 +65,7 @@ export function SiteFooter() {
           <Link href={legalDocuments.RISK_ACKNOWLEDGEMENT.path}>Reconocimiento de riesgos y seguridad</Link>
         </nav>
         <div className="footer-contact"><h2><Mail size={17} aria-hidden="true" />Contacto</h2>
+          <Link href="/contacto">Ayuda y contacto</Link>
           <span>Contacto general</span><a href={`mailto:${siteContact.general}`}><Mail size={15} aria-hidden="true" />{siteContact.general}</a>
           <span>Soporte · Privacidad · PQR</span><a href={`mailto:${siteContact.support}`}><Mail size={15} aria-hidden="true" />{siteContact.support}</a>
         </div>

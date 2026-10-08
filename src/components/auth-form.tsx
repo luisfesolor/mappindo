@@ -35,8 +35,8 @@ export function AuthForm({
   const navigating = useRef(false);
   const [passwordRevision, setPasswordRevision] = useState(0);
   const [complete, setComplete] = useState(false);
-  if (complete) return <div className="stack" role="status">
-    <p>{mode === "forgot" ? "Si ese correo tiene una cuenta, recibirá un enlace para crear una nueva contraseña. Revisa también spam." : "Tu contraseña está actualizada. Inicia sesión para volver a tus planes."}</p>
+  if (complete) return <div className="stack auth-complete" role="status">
+    <p>{mode === "forgot" ? "Si hay una cuenta asociada, recibirás el correo. Revisa spam." : "Contraseña actualizada. Ya puedes volver a entrar."}</p>
     <Action href="/login">Volver a entrar</Action>
     {mode === "forgot" && <Action variant="text" onClick={() => { setComplete(false); submitting.current = false; }}>Usar otro correo</Action>}
   </div>;

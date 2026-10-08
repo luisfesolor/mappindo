@@ -12,7 +12,7 @@ it("keeps default and legacy Home URLs canonical without viewport state", () => 
   expect(homePath({ q: "cafe", destination: "Bogotá", category: "food", sort: "price", page: "2", pageSize: "6" }))
     .toBe("/?q=cafe&destination=Bogot%C3%A1&category=food&sort=price&page=2");
   const home = source("../src/app/page.tsx");
-  expect(home).toContain('canonical: homePath(await searchParams)');
+  expect(home).toContain('publicMetadata(siteTitle, siteDescription, homePath(params))');
   expect(home).toContain('if ("pageSize" in params) redirect(homePath(params))');
 });
 

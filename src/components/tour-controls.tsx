@@ -3,6 +3,7 @@ import { useState, type CSSProperties } from "react";
 import { Check } from "lucide-react";
 import styles from "./plan-studio.module.css";
 import { groupRange } from "@/modules/tours/wizard";
+import { DurationFields } from "./duration-fields";
 export function DurationControl({
   value,
   onChange,
@@ -54,19 +55,7 @@ export function DurationControl({
         </label>
       </div>
       {custom && (
-        <label>
-          Duración total en minutos
-          <input
-            type="text"
-            inputMode="numeric"
-            value={value || ""}
-            maxLength={4}
-            onChange={(e) =>
-              onChange(Number(e.target.value.replace(/\D/g, "")))
-            }
-          />
-          <small>Entre 15 y 1.440 minutos.</small>
-        </label>
+        <DurationFields value={value} onChange={onChange} label="Duración total" minimum={15} />
       )}
     </fieldset>
   );

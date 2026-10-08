@@ -10,3 +10,8 @@ allowBuilds:
 saveExact: true
 overrides:
   mysql2: 3.23.1
+  # Security fixes for transitive dependencies; validated with Prisma and the full suite.
+  deepmerge-ts: 8.0.2
+  fast-uri: 3.1.8
+  source-map-js: 1.2.2
+  sharp: 0.35.5

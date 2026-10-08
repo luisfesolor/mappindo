@@ -25,7 +25,7 @@ export function Photo({
       {src && failed !== src ? (
         <Image
           unoptimized={
-            !src.startsWith("/profile-covers/") && !src.startsWith("/demo/")
+            !src.startsWith("/profile-covers/") && !src.startsWith("/demo/") && !src.startsWith("/travel/")
           }
           src={src}
           alt={alt}

@@ -36,7 +36,8 @@ it("shows one editorial empty state and one explore action", async () => {
     "Guarda los planes que te llamen la atención y encuéntralos aquí.",
   );
   expect(html.match(/href="\/#planes"/g)).toHaveLength(1);
-  expect(html).not.toContain("saved-continuation");
+  expect(html).toContain('class="saved-continuation"');
+  expect(html).toContain("Seguir explorando planes");
 });
 it("distinguishes unavailable saved relations without returning their private content", async () => {
   mock.count.mockResolvedValue(2);
@@ -64,6 +65,9 @@ it("keeps the master grid for available plans and explains partially unavailable
     "Algunos de tus planes guardados ya no están disponibles.",
   );
   expect(html).not.toContain("saved-empty");
+  expect(html).not.toContain("saved-single");
+  expect(html).toContain('class="saved-continuation"');
+  expect(html).toContain("Seguir explorando planes");
 });
 it("does not read saved content before the account guard succeeds", async () => {
   mock.signedInPage.mockRejectedValue(new Error("Verifica tu correo"));
