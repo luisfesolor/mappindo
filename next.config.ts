@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
 import { developmentOrigins } from "./src/lib/development-origins";
-import { siteIndexingAllowed } from "./src/lib/site-indexing";
 const publicImageOrigin = process.env.S3_PUBLIC_ORIGIN?.trim();
 const remotePatterns: NonNullable<
   NonNullable<NextConfig["images"]>["remotePatterns"]
@@ -37,7 +36,9 @@ const config: NextConfig = {
       ],
     },
   },
-  allowedDevOrigins: developmentOrigins().map((origin) => new URL(origin).hostname),
+  allowedDevOrigins: developmentOrigins().map(
+    (origin) => new URL(origin).hostname,
+  ),
   outputFileTracingIncludes: {
     "/*": ["./public/brand/logo-email.png"],
     "/api/maps/worker/*": [
@@ -66,7 +67,9 @@ const config: NextConfig = {
       {
         source: "/(.*)",
         headers: [
-          ...(!siteIndexingAllowed()
+          // Next serializes these headers at build time; APP_ORIGIN is runtime-only in Docker.
+          // Domain protection remains in proxy.ts, metadata, robots and sitemap.
+          ...(process.env.MAPPINDO_NOINDEX === "1"
             ? [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }]
             : []),
           { key: "X-Content-Type-Options", value: "nosniff" },

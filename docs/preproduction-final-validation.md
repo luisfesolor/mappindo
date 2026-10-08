@@ -50,7 +50,7 @@ El helper versionado `tools/preview-transactional-mail.ts` permite volver a gene
 ## Schema, migraciones y entorno
 
 - **Sin cambios de schema, migraciones nuevas o seed frente a main.** No hay que reinicializar ni restaurar ninguna base.
-- **Sin variables de entorno nuevas.** Cambia la interpretación de indexación: exige `APP_ORIGIN` HTTPS en `mappindo.com` o `www.mappindo.com`, y `MAPPINDO_NOINDEX=1` siempre prevalece. Staging/local quedan noindex aun sin bandera.
+- **Sin variables de entorno nuevas.** Los headers estáticos globales dependen exclusivamente de `MAPPINDO_NOINDEX=1` durante el build. Docker no recibe `APP_ORIGIN` al compilar; esa ausencia no debe fijar un `noindex` global en el artefacto de producción. En runtime, proxy, metadata, robots y sitemap conservan la validación de `APP_ORIGIN` HTTPS en `mappindo.com` o `www.mappindo.com`; staging/local mantienen bloqueada la indexación de páginas aun sin bandera. Usar la bandera de build y runtime en staging para cubrir también archivos estáticos y rutas fuera del proxy.
 - En un futuro staging autorizado, conservar `MAPPINDO_NOINDEX=1` y los valores del entorno staging. Comprobar el lockfile y las dependencias actualizadas mediante instalación frozen, typecheck/lint/tests y build estándar. No hay paso manual de datos añadido por este PR.
 - QA activa: PostgreSQL17.11 nativo ICU en loopback5434 y Mailpit nativo1025/8025 sin relay. Mappindo en localhost3000. Históricos, volúmenes y respaldos conservados; no depende de Docker.
 
@@ -58,7 +58,27 @@ El helper versionado `tools/preview-transactional-mail.ts` permite volver a gene
 
 - **APROBABLE LOCALMENTE:** UI/masters/código/pruebas, master email/Mailpit y SEO técnico. Aprobación visual ya recibida.
 - **REQUIERE VALIDACIÓN EN STAGING:** Safari físico, VoiceOver, teclado/barras/safe-area; Gmail/Apple Mail/Outlook e inversión de colores; R2/S3, cargas/lecturas, SMTP/TLS/SPF/DKIM/DMARC e infraestructura de destino.
-- **BLOQUEANTE DE PRODUCCIÓN:** aprobación jurídica de textos definitivos/versiones/fechas (B-02), y aprobación de configuración operativa: secretos, HTTPS/cookies/proxy/HSTS, backups/restore, observabilidad y ausencia efectiva de demo. No se certifican desde localhost.
+- **B-02 — SEGURIDAD CLOUDFLARE/CADDY:** verificación real en VPS de identidad/IP confiable, saneamiento de headers, rechazo del acceso directo al origen y rate limits por cliente. Código remediado; verificación del despliegue pendiente según [staging-runbook.md](staging-runbook.md#b-02--pending-real-staging-execution). No corresponde al pendiente jurídico ni puede cerrarse desde localhost.
+- **BLOQUEANTES DE PRODUCCIÓN ADICIONALES:** aprobación jurídica de textos definitivos/versiones/fechas y aprobación de configuración operativa: secretos, HTTPS/cookies/HSTS, backups/restore, observabilidad y ausencia efectiva de demo. No se certifican desde localhost.
 - No bloqueantes posteriores: Core Web Vitals de campo, Search Console, contenido original útil para ciudades/categorías y escalabilidad de búsqueda. No se añadieron landings ni datos estructurados ficticios.
 
 El PR debe activar `Validate` (`push` y `pull_request`). Su resultado remoto se informa por separado después de abrirlo; no se confunde con el build local. Este PR se detiene antes de merge y deploy.
+
+## Corrección de indexación pre-merge del PR #24
+
+La revisión detectó que `siteIndexingAllowed()` en `next.config.ts` evaluaba un dominio disponible solo en runtime, dejando `noindex` serializado durante el build Docker de producción. Se restauró la bandera explícita de build; la validación de dominio en runtime se conserva sin cambios.
+
+Regresión reproducible: `tests/indexing-build.integration.mjs <0|1> [directorio-del-build]` verifica `routes-manifest.json`, su copia en standalone y los headers HTTP efectivos del artefacto arrancado en un puerto loopback libre. Comprueba robots, una página HTML pública y un recurso estático fuera del proxy, además de las reglas noindex administrativas. Las peticiones son locales, de lectura; no ejecuta migraciones, seed ni operaciones remotas.
+
+GitHub Actions compila Mappindo dos veces, sin `APP_ORIGIN` ni `BETTER_AUTH_URL`, con `MAPPINDO_NOINDEX=0` y `1`, y ejecuta la regresión sobre cada artefacto standalone. Los pasos anteriores de TypeScript, lint, suite e integración DB se conservan.
+
+| Escenario | Manifiesto global | Headers efectivos / política runtime |
+| --- | --- | --- |
+| Build `0`, runtime público HTTPS, dominio principal o www | Sin noindex global | Página/robots/recurso estático sin noindex; robots y metadata permiten indexar |
+| Build `0`, runtime staging o preview, bandera `0` | Sin noindex global | Proxy, robots y metadata mantienen las páginas noindex |
+| Build `0`, runtime local o sin origen | Sin noindex global | Robots bloqueado y header noindex de runtime |
+| Build `0`, runtime público con bandera `1` | Sin noindex global | Runtime bloquea robots y página |
+| Build `1`, runtime staging con bandera `1` | Noindex global | Página, robots y recurso estático noindex |
+| Build `1`, runtime público con bandera `0` | Noindex global | Sigue noindex por el artefacto; un build de staging debe reconstruirse con bandera `0` antes de producción |
+
+Validación local: dos builds optimizados reales sin origen durante la compilación, 9 combinaciones de runtime, 13 pruebas focales, TypeScript y lint correctos. Docker Desktop no tiene motor Linux disponible (`dockerDesktopLinuxEngine` ausente); se valida el contrato de variables y el artefacto standalone nativamente, no una imagen Docker ejecutada. La QA nativa y sus datos se conservan. La infraestructura Cloudflare/Caddy continúa pendiente de validación real (B-02).
