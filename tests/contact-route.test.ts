@@ -26,14 +26,14 @@ afterEach(() => vi.unstubAllEnvs());
 
 it.each([
   ["GENERAL", "contact@mappindo.com", "Consulta general"],
-  ["SUPPORT", "support@mappindo.com", "Soporte"],
-  ["PRIVACY_PQR", "support@mappindo.com", "Privacidad / PQR"],
+  ["SUPPORT", "contact@mappindo.com", "Soporte"],
+  ["PRIVACY_PQR", "contact@mappindo.com", "Privacidad / PQR"],
 ])("routes %s only to its configured address", async (reason, to, label) => {
   const response = await POST(request({ ...valid, reason }));
   expect(response.status).toBe(200);
   expect(mock.limit).toHaveBeenCalledWith(expect.any(Request), "contact-message", 3, 30);
   expect(mock.sendMail).toHaveBeenCalledOnce();
-  expect(mock.sendMail).toHaveBeenCalledWith(to, expect.objectContaining({ subject: `[Mappindo · Contacto] ${label}`, text: expect.stringContaining(valid.message) }));
+  expect(mock.sendMail).toHaveBeenCalledWith(to, expect.objectContaining({ subject: `[Mappindo · Contacto] ${label}`, text: expect.stringContaining(valid.message) }), { replyTo: valid.email });
   expect(mock.sendMail.mock.calls[0][1].text).toContain(valid.email);
   expect(mock.sendMail.mock.calls[0][1].text).toContain(valid.name);
 });
@@ -45,6 +45,8 @@ it("rejects a client recipient or subject and malformed fields", async () => {
     { ...valid, reason: "OTHER" },
     { ...valid, name: "A" },
     { ...valid, email: "invalid" },
+    { ...valid, email: "sender@example.test\r\nBcc: other@example.test" },
+    { ...valid, email: "sender@example.test,other@example.test" },
     { ...valid, message: "short" },
   ]) expect((await POST(request(body))).status).toBe(422);
   expect(mock.sendMail).not.toHaveBeenCalled();

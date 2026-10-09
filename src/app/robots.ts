@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteIndexingAllowed } from "@/lib/site-indexing";
+import { publicSiteUrl } from "@/lib/site-metadata";
 export const dynamic = "force-dynamic";
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -8,25 +9,12 @@ export default function robots(): MetadataRoute.Robots {
       ...(!siteIndexingAllowed()
         ? { disallow: "/" }
         : {
-            allow: "/",
-            disallow: [
-              "/admin",
-              "/api/",
-              "/provider",
-              "/account",
-              "/bookings",
-              "/saved",
-              "/profile",
-              "/login",
-              "/register",
-              "/forgot-password",
-              "/reset-password",
-              "/welcome",
-              "/email-verified",
-              "/become-provider",
-            ],
+            // Crawlers must be able to read noindex on private HTML routes.
+            // Authentication and authorization protect their data independently.
+            allow: ["/", "/api/maps/worker/"],
+            disallow: ["/api/"],
           }),
     },
-    ...(siteIndexingAllowed() ? { sitemap: new URL("/sitemap.xml", process.env.APP_ORIGIN).toString() } : {}),
+    ...(siteIndexingAllowed() ? { sitemap: publicSiteUrl("/sitemap.xml") } : {}),
   };
 }

@@ -127,7 +127,8 @@ body {
   margin: 0;
   background: white;
   color: var(--ink);
-  font-family: "Plus Jakarta Sans", sans-serif;
+  /* Keep the metric-adjusted Latin fallback last so it never shadows other scripts. */
+  font-family: var(--font-jakarta-latin-ext), var(--font-jakarta-cyrillic-ext), var(--font-jakarta-vietnamese), var(--font-jakarta-latin), sans-serif;
   font-size: 16px;
   line-height: 1.65;
 }
@@ -4567,4 +4568,11 @@ body > main > .not-found-page {
   .save-plan-prominent .save-primary {
     transition: none;
   }
+}
+
+/* Small text on the plan's tinted surfaces needs 4.5:1 contrast. */
+.plan-detail .meeting-label,
+.plan-summary :is(.identity-status.is-verified, .summary-host, .text-action) {
+  --action: #007a98;
+  --cyan-strong: var(--action);
 }

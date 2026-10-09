@@ -1,0 +1,55 @@
+name: mappindo-edge
+
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports: ["80:80/tcp", "443:443/tcp"]
+    environment:
+      CLOUDFLARE_TRUSTED_PROXIES: ${CLOUDFLARE_TRUSTED_PROXIES:?Fetch current official IPv4 and IPv6 ranges}
+      MAPPINDO_PRODUCTION_PROXY_SECRET: ${MAPPINDO_PRODUCTION_PROXY_SECRET:?Use only the production app proxy secret}
+      MAPPINDO_STAGING_PROXY_SECRET: ${MAPPINDO_STAGING_PROXY_SECRET:?Use the existing staging app proxy secret}
+      GOMEMLIMIT: 192MiB
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - data:/data
+      - config:/config
+      - type: bind
+        source: ${EDGE_CERT_DIR:?Set the private production Origin CA certificate directory}
+        target: /etc/caddy/certs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${EDGE_LOG_DIR:?Set the protected access log directory}
+        target: /var/log/caddy
+        bind:
+          create_host_path: false
+    networks: [production, staging]
+    mem_limit: 256m
+    cpus: 0.50
+    pids_limit: 100
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  production:
+    external: true
+    name: mappindo-production-edge
+  staging:
+    external: true
+    name: mappindo-staging-edge
+
+# Discover these actual names from the existing staging Caddy mounts.
+# external:true refuses to silently create empty certificate storage.
+volumes:
+  data:
+    external: true
+    name: ${CADDY_DATA_VOLUME:?Discover the existing Caddy data volume name}
+  config:
+    external: true
+    name: ${CADDY_CONFIG_VOLUME:?Discover the existing Caddy config volume name}

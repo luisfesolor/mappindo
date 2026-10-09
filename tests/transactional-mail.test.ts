@@ -65,6 +65,18 @@ const messages: TransactionalMail[] = [
 
 beforeEach(() => transport.sendMail.mockClear());
 
+it("uses the validated sender as Reply-To without changing the transactional From", async () => {
+  await sendMail("contact@mappindo.com", messages[6], { replyTo: "person@example.test" });
+  expect(transport.sendMail).toHaveBeenCalledWith(expect.objectContaining({
+    from: "Mappindo <qa@example.test>", to: "contact@mappindo.com", replyTo: "person@example.test",
+  }));
+});
+
+it.each(["person@example.test\r\nBcc: other@example.test", "person@example.test,other@example.test", "Name <person@example.test>", "not-an-address"])("rejects invalid Reply-To %s before SMTP", async replyTo => {
+  await expect(sendMail("contact@mappindo.com", messages[6], { replyTo })).rejects.toThrow();
+  expect(transport.sendMail).not.toHaveBeenCalled();
+});
+
 it("preserves the PQR acronym in the privacy email heading", () => {
   const message = contactMail(
     {

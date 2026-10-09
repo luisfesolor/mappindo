@@ -37,9 +37,10 @@ describe("Trust and support public content", () => {
       /<h1>Estamos para ayudarte<span class="accent-dot">\.<\/span><\/h1>/,
     );
     expect(siteContact.general).toBe("contact@mappindo.com");
-    expect(siteContact.support).toBe("support@mappindo.com");
+    expect(siteContact.support).toBe("contact@mappindo.com");
     expect(html).toContain(`mailto:${siteContact.general}`);
-    expect(html.match(/mailto:support@mappindo.com/g)).toHaveLength(1);
+    expect(html.match(/mailto:contact@mappindo.com/g)).toHaveLength(2);
+    expect(html).not.toContain("support@mappindo.com");
     expect(html).toContain("SOPORTE · PRIVACIDAD · PQR");
     expect(html).toContain("Si tienes una pregunta sobre Mappindo");
     expect(html).toContain("Escríbenos");

@@ -8,10 +8,7 @@ import { DecorativeMotion } from "@/components/decorative-motion";
 import { SiteHeader } from "@/components/site-header";
 import { PageAtmosphere } from "@/components/page-atmosphere";
 import { CreatePlanEntryProvider } from "@/components/create-plan-entry";
-import "@fontsource/plus-jakarta-sans/400.css";
-import "@fontsource/plus-jakarta-sans/600.css";
-import "@fontsource/plus-jakarta-sans/700.css";
-import "@fontsource/plus-jakarta-sans/800.css";
+import { jakartaFontVariables } from "@/lib/fonts";
 import "./globals.css";
 import "./ui-polish.css";
 export const dynamic = "force-dynamic";
@@ -25,7 +22,7 @@ export function generateMetadata() {
 }
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" className={jakartaFontVariables}>
       <body>
         <CreatePlanEntryProvider><DecorativeMotion>
         <InputModality />

@@ -16,7 +16,7 @@ it.each([undefined, "0", "1"])(
     expect(global.headers.some((header) => header.key === "X-Robots-Tag")).toBe(
       flag === "1",
     );
-    for (const source of ["/admin/:path*", "/api/admin/:path*"]) {
+    for (const source of ["/admin/:path*", "/api/admin/:path*", "/api/:path*", "/profile/:path*", "/saved/:path*", "/bookings/:path*", "/provider/:path*", "/login/:path*", "/register/:path*", "/reset-password/:path*", "/forgot-password/:path*", "/account/:path*", "/become-provider/:path*", "/welcome/:path*", "/email-verified/:path*"]) {
       expect(
         rules.find((rule) => rule.source === source)?.headers,
       ).toContainEqual({

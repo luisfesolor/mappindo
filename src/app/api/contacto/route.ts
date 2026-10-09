@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     await sendMail(
       to,
       contactMail(input, label),
+      { replyTo: input.email },
     );
     return Response.json({ sent: true });
   } catch (error) {

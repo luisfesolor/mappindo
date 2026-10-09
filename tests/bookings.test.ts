@@ -225,6 +225,28 @@ describe("bookable plan validation", () => {
       renderToStaticMarkup(createElement(RouteMap, { stops: [] })),
     ).toContain("punto de encuentro"));
   it.each([
+    { inline: true, prominent: false, initialSaved: false },
+    { inline: true, prominent: false, initialSaved: true },
+    { inline: false, prominent: true, initialSaved: false },
+    { inline: false, prominent: true, initialSaved: true },
+  ])("keeps the visible save action in its accessible name: %j", (state) => {
+    const html = renderToStaticMarkup(createElement(SavePlan, {
+      id: "plan", name: "Mi plan", authenticated: true, ...state,
+    }));
+    const button = html.match(/<button\b[^>]*>([\s\S]*?)<\/button>/)![0];
+    const visibleLabel = state.initialSaved ? "Quitar de guardados" : "Guardar este plan";
+    expect(button).toContain(`aria-label="${visibleLabel}: Mi plan"`);
+    expect(button).toContain(`aria-pressed="${state.initialSaved}"`);
+    expect(button).toContain(`${visibleLabel}</button>`);
+  });
+  it.each([false, true])("keeps a plan-specific accessible name on the icon-only save control (%s)", (initialSaved) => {
+    const html = renderToStaticMarkup(createElement(SavePlan, {
+      id: "plan", name: "Mi plan", authenticated: true, initialSaved,
+    }));
+    expect(html).toContain(`aria-label="${initialSaved ? "Quitar de guardados" : "Guardar plan"}: Mi plan"`);
+    expect(html).toContain('class="save-placeholder"');
+  });
+  it.each([
     "/experiences/bogota/mi-plan#reservar",
     "/bookings/reservation-1",
     "/provider/bookings",

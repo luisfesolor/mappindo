@@ -32,12 +32,16 @@ import { TourCard } from "./tour-card";
 import { RotatingCity } from "./rotating-city";
 import { PlanSearchInput } from "./plan-search-input";
 import { MappindoSelect } from "./mappindo-select";
-export async function Discovery({ params }: { params: DiscoveryParams }) {
+import { cityPath } from "@/modules/tours/home-url";
+export async function Discovery({ params, city }: {
+  params: DiscoveryParams;
+  city?: { slug: string; name: string; summary: string };
+}) {
   const [catalog, home, cities, sources, operating] = await Promise.all([
-    discover(params),
+    discover(params, city?.slug),
     readHomeContent(),
     availableCities(),
-    discoverySources(),
+    discoverySources(city?.slug),
     operatingCatalog(),
   ]);
   const {
@@ -52,7 +56,8 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
     total,
   } = catalog;
   const { copy } = home;
-  const featured = selectHomeFeatured(home.manual, sources.featured).map(
+  const basePath = city ? cityPath(city.slug) : "/";
+  const featured = (city ? sources.featured : selectHomeFeatured(home.manual, sources.featured)).map(
     (tour) => ({
       id: tour.id,
       name: tour.name,
@@ -65,10 +70,10 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
   function categoryHref(id: string) {
     const s = new URLSearchParams();
     if (q) s.set("q", q);
-    if (destination) s.set("destination", destination);
+    if (!city && destination) s.set("destination", destination);
     if (id) s.set("category", id);
-    if (sort !== "relevance") s.set("sort", sort);
-    return "/?" + s.toString() + "#planes";
+    if (sort !== "relevance" && (!city || sort !== "recent" || params.sort)) s.set("sort", sort);
+    return basePath + (s.size ? "?" + s.toString() : "") + "#planes";
   }
   function pageHref(next: number) {
     const url = new URL(categoryHref(category), "http://local");
@@ -89,12 +94,12 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
       <section className="discovery-intro">
         <p className="eyebrow">
           <MapPin size={15} />
-          {destination || <RotatingCity />} <span>· {copy.eyebrow}</span>
+          {city?.name || destination || <RotatingCity />} <span>· {copy.eyebrow}</span>
         </p>
         <div className="intro-line">
           <div>
             <h1>
-              {copy.headingAccent ? (
+              {city ? <AccentEnding text={`Experiencias y planes en ${city.name}`} /> : copy.headingAccent ? (
                 <>
                   {copy.heading}{" "}
                   <span>
@@ -105,14 +110,14 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
                 <AccentEnding text={copy.heading} />
               )}
             </h1>
-            <p>{copy.subtitle}</p>
+            <p>{city?.summary || copy.subtitle}</p>
           </div>
-          <a className="intro-note" href={copy.ctaHref}>
+          <a className="intro-note" href={city ? "#planes" : copy.ctaHref}>
             {copy.ctaLabel} <ArrowDown size={18} aria-hidden="true" />
           </a>
         </div>
       </section>
-      <form className="discovery-search" action="/#planes">
+      <form className="discovery-search" action={`${basePath}#planes`}>
         <label className="query-field">
           <Search size={22} />
           <span className="sr-only">Qué quieres descubrir</span>
@@ -125,11 +130,11 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
         <label className="city-field">
           <MapPin size={20} />
           <span className="sr-only">Ciudad</span>
-          <CitySearchInput
+          {city ? <div className="plan-search-input"><input value={city.name} readOnly aria-label="Ciudad" /></div> : <CitySearchInput
             key={destination}
             initialQuery={destination}
             cities={[...cities, ...cityOptions]}
-          />
+          />}
         </label>
         <input type="hidden" name="category" value={category} />
         <input type="hidden" name="sort" value={sort} />
@@ -172,15 +177,15 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
         >
           <div className="results-heading">
             <div>
-              <h2 id="plans-title">{copy.plansHeading}</h2>
+              <h2 id="plans-title">{city ? `Planes para conocer ${city.name}` : copy.plansHeading}</h2>
               <p>
                 {total} {total === 1 ? "plan" : "planes"} para descubrir ·{" "}
                 {copy.plansSubtitle}
               </p>
             </div>
-            <form className="sort-form" action="/#planes">
+            <form className="sort-form" action={`${basePath}#planes`}>
               <input type="hidden" name="q" value={q} />
-              <input type="hidden" name="destination" value={destination} />
+              {!city && <input type="hidden" name="destination" value={destination} />}
               <input type="hidden" name="category" value={category} />
               <MappindoSelect className="sort-select" label="Ordenar planes" name="sort" defaultValue={sort} options={[
                 ...(q ? [{ value: "relevance", label: "Más relevantes" }] : []),
@@ -209,7 +214,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
               </h3>
               <p>
                 {q || destination || category
-                  ? "Prueba otra ciudad, categoría o palabra."
+                  ? city ? "Prueba otra categoría o palabra." : "Prueba otra ciudad, categoría o palabra."
                   : "Cuando los anfitriones publiquen sus recorridos, los encontrarás aquí."}
               </p>
               {destination && (
@@ -227,7 +232,7 @@ export async function Discovery({ params }: { params: DiscoveryParams }) {
                   ))}
                 </div>
               )}
-              {q || destination || category ? <Link href="/">Ver todos los planes <Compass size={18} aria-hidden="true" /></Link>
+              {q || destination || category ? <Link href={basePath}>Ver todos los planes <Compass size={18} aria-hidden="true" /></Link>
                 : <CreatePlanCTA label="Comparte tu primer recorrido" variant="text" />}
             </div>
           )}
