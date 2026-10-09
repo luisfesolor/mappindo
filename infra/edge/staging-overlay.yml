@@ -1,0 +1,29 @@
+# Merge after the CURRENT /srv/mappindo-staging/compose.yaml, with the SAME project.
+# This does not replace its database, volumes, credentials, limits or image.
+services:
+  app:
+    build:
+      args:
+        MAPPINDO_NOINDEX: "1"
+    environment:
+      MAPPINDO_NOINDEX: "1"
+    networks:
+      default:
+      staging_edge:
+        aliases: [mappindo-staging-app]
+  migrate:
+    build:
+      args:
+        MAPPINDO_NOINDEX: "1"
+    environment:
+      MAPPINDO_NOINDEX: "1"
+  caddy:
+    # Preserve the old service for manual rollback; it must not auto-start with app.
+    # Existing running containers are not stopped by adding a profile.
+    profiles: [legacy-proxy]
+
+networks:
+  default:
+  staging_edge:
+    external: true
+    name: mappindo-staging-edge

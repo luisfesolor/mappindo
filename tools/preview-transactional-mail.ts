@@ -34,7 +34,7 @@ for (const message of messages) {
   await writeFile(resolve(output, `${message.type}.html`), html);
   await writeFile(resolve(output, `${message.type}-without-images.html`), html.replace(/<img[^>]*>/g, ""));
   await writeFile(resolve(output, `${message.type}.txt`), mailText(message, origin));
-  await sendMail("mail-preview@example.test", { ...message, subject: `[QA sintética] ${message.subject}` });
+  await sendMail("mail-preview@example.test", { ...message, subject: `[QA sintética · ${message.type}] ${message.subject}` });
 }
 await writeFile(resolve(output, "index.html"), `<!doctype html><html lang="es"><meta charset="utf-8"><title>Previews de correos Mappindo</title><body style="font:16px system-ui;max-width:900px;margin:40px auto;padding:20px"><h1>Correos transaccionales · QA local</h1><p>9 tipos reales, contenido sintético. Los tokens y referencias de esta galería son deliberadamente inválidos. Para probar enlaces funcionales, usa registro/recuperación en localhost y abre sus mensajes en Mailpit.</p><ul>${messages.map(message => `<li style="margin:16px 0">${message.type}: <a href="${message.type}.html">con imágenes</a> · <a href="${message.type}-without-images.html">sin imágenes</a> · <a href="${message.type}.txt">texto alternativo</a></li>`).join("")}</ul><p>La vista HTML y Mailpit no equivalen a una validación en Gmail, Outlook o iOS.</p></body></html>`);
 console.log(`Rendered and sent ${messages.length} synthetic message types to local Mailpit. Previews: work/post-staging/emails/index.html`);

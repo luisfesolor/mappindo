@@ -64,6 +64,15 @@ const config: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         ],
       },
+      // Cover redirects and non-HTML responses as well as each page's metadata.
+      ...[
+        "api", "account", "profile", "saved", "bookings", "provider",
+        "become-provider", "login", "register", "forgot-password",
+        "reset-password", "email-verified", "welcome",
+      ].map((prefix) => ({
+        source: `/${prefix}/:path*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+      })),
       {
         source: "/(.*)",
         headers: [

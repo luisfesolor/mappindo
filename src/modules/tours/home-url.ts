@@ -12,3 +12,8 @@ export function homePath(params: HomeParams) {
     query.set("page", String(pageNumber(params.page)));
   return query.size ? `/?${query}` : "/";
 }
+
+export function cityPath(slug: string, params: HomeParams = {}) {
+  const query = homePath({ ...params, destination: undefined }).slice(1);
+  return `/experiences/${encodeURIComponent(slug)}${query}`;
+}

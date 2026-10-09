@@ -4,6 +4,8 @@ Configura en `.env` (ignorado por Git): `S3_ENDPOINT`, `S3_REGION=auto`, `S3_ACC
 
 Usa dos buckets distintos y una credencial S3 con lectura/escritura de objetos limitada a esos buckets. El bucket privado no debe tener dominio público ni acceso r2.dev habilitado. El dominio HTTPS del bucket público se usa solo para fotografías ya validadas. Reinicia la aplicación tras cambiar estas variables.
 
+Para producción, usa parejas distintas por bucket: `S3_PUBLIC_ACCESS_KEY_ID` / `S3_PUBLIC_SECRET_ACCESS_KEY` y `S3_PRIVATE_ACCESS_KEY_ID` / `S3_PRIVATE_SECRET_ACCESS_KEY`. La configuración legacy anterior se conserva para QA/staging existentes; una pareja nueva incompleta se rechaza y nunca se mezcla con la anterior. Los backups necesitan un tercer bucket y credenciales fuera de la app. Consulta [preparación de producción y evidencia pendiente](production-trust-storage.md) antes de configurar un entorno nuevo.
+
 En el bucket privado, configura CORS para permitir la subida directa desde el origen de la aplicación:
 
 ```json

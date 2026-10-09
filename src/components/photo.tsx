@@ -32,6 +32,7 @@ export function Photo({
           {...(width && height ? { width, height } : { fill: true })}
           sizes={sizes}
           priority={priority}
+          fetchPriority={priority ? "high" : undefined}
           onError={() => setFailed(src)}
         />
       ) : (

@@ -1,0 +1,11 @@
+[Unit]
+Description=Monitor Mappindo every five minutes (%i)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+RandomizedDelaySec=20
+Unit=mappindo-operations-monitor@%i.service
+
+[Install]
+WantedBy=timers.target

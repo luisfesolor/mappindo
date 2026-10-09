@@ -250,6 +250,7 @@ export function RouteMap({
       <div
         className={publicMode ? `map ${styles.map}` : "map"}
         ref={container}
+        role="region"
         aria-label="Mapa del recorrido"
       ></div>
       <small role="status">

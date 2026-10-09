@@ -32,7 +32,7 @@ function verifyRules(rules) {
     flag === "1" ? noindex : undefined,
     "Global noindex must depend only on the build flag",
   );
-  for (const source of ["/admin/:path*", "/api/admin/:path*"]) {
+  for (const source of ["/admin/:path*", "/api/admin/:path*", "/api/:path*", "/profile/:path*", "/saved/:path*", "/bookings/:path*", "/provider/:path*", "/login/:path*", "/register/:path*", "/account/:path*", "/reset-password/:path*"]) {
     assert.equal(
       robotsHeader(rules.find((rule) => rule.source === source)),
       noindex,
@@ -248,6 +248,8 @@ for (const scenario of cases) {
         `${scenario.name}: effective public HTML header`,
       );
       const html = await page.text();
+      assert.ok(html.includes('<link rel="canonical" href="https://mappindo.com/contacto"'), `${scenario.name}: canonical always uses the public domain`);
+      assert.ok(html.includes('https://mappindo.com/brand/social-card.png'), `${scenario.name}: social fallback is an absolute public image`);
       const metadata = html.match(/<meta name="robots" content="([^"]+)"/);
       assert.ok(metadata, `${scenario.name}: public robots metadata present`);
       assert.equal(
@@ -255,6 +257,12 @@ for (const scenario of cases) {
         !scenario.runtimeIndex,
         `${scenario.name}: runtime page metadata`,
       );
+      for (const path of ["/profile", "/saved", "/provider", "/admin", "/account", "/api/health"]) {
+        const privatePage = await fetch(`${base}${path}`, { redirect: "manual", signal: AbortSignal.timeout(15000) });
+        assert.equal(privatePage.headers.get("x-robots-tag"), noindex, `${scenario.name}: private ${path} stays noindex including redirects`);
+        assert.ok(privatePage.status < 500, `${scenario.name}: ${path} does not fail`);
+        await privatePage.arrayBuffer();
+      }
     }
     results.push({
       scenario: scenario.name,

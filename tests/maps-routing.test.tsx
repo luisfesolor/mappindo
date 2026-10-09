@@ -245,3 +245,14 @@ it("timeline exposes active stop, meeting point and only real segment metrics", 
   renderToStaticMarkup(<RouteMap stops={stops} />);
   expect(fetcher).not.toHaveBeenCalled();
 });
+it.each([true, false])("exposes a named map region before its deferred initialization (public: %s)", (publicMode) => {
+  vi.stubEnv("NEXT_PUBLIC_MAP_STYLE_URL", "https://maps.example.test/style.json");
+  const stops = coordinates.map(([longitude, latitude], i) => ({
+    name: `Parada ${i + 1}`, address: "", description: "", durationMinutes: 20, longitude, latitude,
+  }));
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const html = renderToStaticMarkup(<RouteMap stops={stops} publicMode={publicMode} />);
+  expect(html).toMatch(/<div\b[^>]*role="region"[^>]*aria-label="Mapa del recorrido"/);
+  expect(fetcher).not.toHaveBeenCalled();
+});

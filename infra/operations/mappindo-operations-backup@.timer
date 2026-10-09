@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily encrypted Mappindo backup (%i)
+
+[Timer]
+OnCalendar=*-*-* 07:30:00 UTC
+RandomizedDelaySec=900
+Persistent=true
+Unit=mappindo-operations-backup@%i.service
+
+[Install]
+WantedBy=timers.target

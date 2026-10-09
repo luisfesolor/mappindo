@@ -10,6 +10,8 @@ import { providerPhoto, profileCover } from "@/modules/tours/presentation";
 import { TourCard } from "@/components/tour-card";
 import { cache } from "react";
 import { publicMetadata } from "@/lib/site-metadata";
+import { StructuredData } from "@/components/structured-data";
+import { metadataExcerpt, publicHostData } from "@/lib/structured-data";
 export const dynamic = "force-dynamic";
 const publicHost = cache((id: string) => db().providerProfile.findFirst({
     where: {
@@ -19,7 +21,7 @@ const publicHost = cache((id: string) => db().providerProfile.findFirst({
     },
     include: {
       user: { select: { ...avatarSelect, roles: { select: { role: true } } } },
-      verifications: true,
+      verifications: { select: { kind: true, status: true } },
       tours: {
         where: { status: "PUBLISHED", moderationBlockedAt: null },
         include: { images: { orderBy: { position: "asc" }, take: 1 } },
@@ -30,8 +32,10 @@ const publicHost = cache((id: string) => db().providerProfile.findFirst({
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const profile = await publicHost(id);
-  if (!profile) return { title: "Perfil no encontrado", robots: { index: false, follow: false } };
-  return publicMetadata(`${profile.displayName} · ${profile.city}`, `Descubre los planes de ${profile.displayName} en ${profile.city}. Consulta su perfil y las reseñas de viajeros.`, `/hosts/${encodeURIComponent(id)}`, providerPhoto(profile) || undefined);
+  if (!profile) notFound();
+  const type = publicProviderType(profile) === "PROFESSIONAL_GUIDE" ? "Guía profesional" : "Anfitrión local";
+  const description = metadataExcerpt(`${type} en ${profile.city}. ${profile.bio || "Conoce sus planes y elige el recorrido que más te interese."}`);
+  return publicMetadata(`${profile.displayName} · ${profile.city}`, description, `/hosts/${encodeURIComponent(id)}`, providerPhoto(profile) || undefined);
 }
 export default async function Host({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -43,6 +47,8 @@ export default async function Host({ params }: { params: Promise<{ id: string }>
     (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
   );
   return (
+    <>
+    <StructuredData data={publicHostData(p, p.user.avatarMode === "CUSTOM" && (p.user.photoKey || p.user.image) ? providerPhoto(p) : undefined)} />
     <ProfilePresentation
       p={p}
       cover={cover}
@@ -75,5 +81,6 @@ export default async function Host({ params }: { params: Promise<{ id: string }>
         </div>
       </section>
     </ProfilePresentation>
+    </>
   );
 }

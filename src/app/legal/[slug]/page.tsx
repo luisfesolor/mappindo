@@ -14,7 +14,7 @@ const routes: Record<string, LegalKey> = {
 };
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const key = routes[(await params).slug];
-  if (!key) return { robots: { index: false, follow: false } };
+  if (!key) notFound();
   const version = await publishedLegal(key);
   return { ...publicMetadata(legalDocuments[key].label, `Consulta ${legalDocuments[key].label.toLowerCase()} de Mappindo y las condiciones aplicables a la plataforma.`, legalDocuments[key].path), ...(!version ? { robots: { index: false, follow: false } } : {}) };
 }

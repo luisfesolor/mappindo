@@ -69,6 +69,10 @@ it("reads manual plans in slot order and filters publication and suspension at t
   ]);
   const home = await readHomeContent();
   expect(home.manual).toEqual([{ id: "second" }, { id: "first" }]);
+  expect(m.slots.mock.calls[0][0].where.tour).toEqual({
+    status: "PUBLISHED", moderationBlockedAt: null,
+    provider: { user: { suspendedAt: null } },
+  });
   expect(m.slots).toHaveBeenCalledWith(
     expect.objectContaining({
       where: { tour: eligibleFeatured },

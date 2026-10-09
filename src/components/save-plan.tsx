@@ -22,6 +22,7 @@ export function SavePlan({
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const router = useRouter();
+  const label = saved ? "Quitar de guardados" : "Guardar este plan";
   return (
     <div
       className={
@@ -32,7 +33,7 @@ export function SavePlan({
         className={
           inline ? "secondary" : prominent ? "save-primary" : "save-placeholder"
         }
-        aria-label={`${saved ? "Quitar de guardados" : "Guardar plan"}: ${name}`}
+        aria-label={`${prominent || inline || saved ? label : "Guardar plan"}: ${name}`}
         aria-pressed={saved}
         disabled={busy}
         onClick={async () => {
@@ -68,8 +69,7 @@ export function SavePlan({
         }}
       >
         <Heart size={20} fill={saved ? "currentColor" : "none"} />
-        {(prominent || inline) &&
-          (saved ? "Quitar de guardados" : "Guardar este plan")}
+        {(prominent || inline) && label}
       </button>
       {message && (
         <div className="save-feedback" role="status">

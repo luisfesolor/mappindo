@@ -8,13 +8,19 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { DomainError } from "@/lib/errors";
-function config() {
+function config(privateFile: boolean) {
   const {
     S3_ENDPOINT: endpoint,
     S3_REGION: region,
-    S3_ACCESS_KEY_ID: accessKeyId,
-    S3_SECRET_ACCESS_KEY: secretAccessKey,
   } = process.env;
+  const prefix = privateFile ? "S3_PRIVATE" : "S3_PUBLIC";
+  const scopedKey = process.env[`${prefix}_ACCESS_KEY_ID`];
+  const scopedSecret = process.env[`${prefix}_SECRET_ACCESS_KEY`];
+  // A partially migrated pair must fail closed, never mix scopes. Legacy
+  // credentials remain compatible with existing QA/staging until rotated.
+  const scoped = Boolean(scopedKey || scopedSecret);
+  const accessKeyId = scoped ? scopedKey : process.env.S3_ACCESS_KEY_ID;
+  const secretAccessKey = scoped ? scopedSecret : process.env.S3_SECRET_ACCESS_KEY;
   if (!endpoint || !region || !accessKeyId || !secretAccessKey)
     throw new DomainError(
       "El almacenamiento todavía no está configurado.",
@@ -46,7 +52,7 @@ function bucket(privateFile: boolean) {
 }
 export async function presignUpload(key: string, mime: string, size: number) {
   return getSignedUrl(
-    config(),
+    config(true),
     new PutObjectCommand({
       Bucket: bucket(true),
       Key: key,
@@ -60,7 +66,7 @@ export async function presignUpload(key: string, mime: string, size: number) {
   );
 }
 export async function readPending(key: string, mime: string, size: number) {
-  const client = config();
+  const client = config(true);
   const params = { Bucket: bucket(true), Key: key };
   const head = await client.send(new HeadObjectCommand(params));
   if (
@@ -90,7 +96,7 @@ export async function put(
   type: string,
   privateFile: boolean,
 ) {
-  await config().send(
+  await config(privateFile).send(
     new PutObjectCommand({
       Bucket: bucket(privateFile),
       Key: key,
@@ -103,13 +109,13 @@ export async function put(
   );
 }
 export async function remove(key: string, privateFile: boolean) {
-  await config().send(
+  await config(privateFile).send(
     new DeleteObjectCommand({ Bucket: bucket(privateFile), Key: key }),
   );
 }
 export async function privateDownload(key: string) {
   return getSignedUrl(
-    config(),
+    config(true),
     new GetObjectCommand({
       Bucket: bucket(true),
       Key: key,

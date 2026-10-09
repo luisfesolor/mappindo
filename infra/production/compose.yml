@@ -1,0 +1,121 @@
+name: mappindo-production
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Explicit allowlist: the application never receives database-owner, bootstrap or backup secrets.
+x-app-environment: &app-environment
+  NODE_ENV: production
+  APP_DOMAIN: mappindo.com
+  APP_ORIGIN: https://mappindo.com
+  BETTER_AUTH_URL: https://mappindo.com
+  MAPPINDO_NOINDEX: "0"
+  BOOKING_COMMISSION_BPS: "0"
+  DATABASE_URL: ${DATABASE_URL:?Set the non-superuser application database URL}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set production authentication secret}
+  MAPPINDO_PROXY_SECRET: ${MAPPINDO_PROXY_SECRET:?Set production proxy secret}
+  SMTP_HOST: ${SMTP_HOST:?Set transactional SMTP host}
+  SMTP_PORT: ${SMTP_PORT:?Set transactional SMTP port}
+  SMTP_SECURE: ${SMTP_SECURE:?Set transactional SMTP TLS mode}
+  SMTP_USER: ${SMTP_USER:?Set transactional SMTP user}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:?Set transactional SMTP password}
+  EMAIL_FROM: ${EMAIL_FROM:?Set the verified production sender}
+  LOG_LEVEL: info
+  NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL:?Set production map style}
+  MAPTILER_GEOCODING_KEY: ${MAPTILER_GEOCODING_KEY:?Set production geocoding key}
+  OPENROUTESERVICE_API_KEY: ${OPENROUTESERVICE_API_KEY:?Set production routing key}
+  S3_ENDPOINT: ${S3_ENDPOINT:?Set production R2 endpoint}
+  S3_REGION: auto
+  S3_PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:?Set production public bucket}
+  S3_PRIVATE_BUCKET: ${S3_PRIVATE_BUCKET:?Set production private bucket}
+  S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ORIGIN:?Set production public media origin}
+  S3_PUBLIC_ACCESS_KEY_ID: ${S3_PUBLIC_ACCESS_KEY_ID:?Set public bucket key}
+  S3_PUBLIC_SECRET_ACCESS_KEY: ${S3_PUBLIC_SECRET_ACCESS_KEY:?Set public bucket secret}
+  S3_PRIVATE_ACCESS_KEY_ID: ${S3_PRIVATE_ACCESS_KEY_ID:?Set private bucket key}
+  S3_PRIVATE_SECRET_ACCESS_KEY: ${S3_PRIVATE_SECRET_ACCESS_KEY:?Set private bucket secret}
+
+services:
+  db:
+    image: postgres:17.10-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mappindo_owner
+      POSTGRES_DB: mappindo_production
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a new production database password}
+      MAPPINDO_APP_DB_PASSWORD: ${MAPPINDO_APP_DB_PASSWORD:?Set a distinct application database password}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mappindo_owner -d mappindo_production"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 1g
+    cpus: 0.75
+    pids_limit: 200
+    logging: *logging
+
+  migrate:
+    image: ${MAPPINDO_MIGRATE_IMAGE:?Set the reviewed immutable migration image tag or digest}
+    build:
+      context: ../..
+      target: migrate
+      args:
+        NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL:?Set production public map style}
+        S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ORIGIN:?Set production public media origin}
+        MAPPINDO_NOINDEX: "0"
+    environment:
+      <<: *app-environment
+      DATABASE_URL: ${DATABASE_MIGRATION_URL:?Set the separate owner migration URL}
+    networks: [database]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 1g
+    cpus: 1.0
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  app:
+    image: ${MAPPINDO_APP_IMAGE:?Set the reviewed immutable application image tag or digest}
+    build:
+      context: ../..
+      target: runtime
+      args:
+        NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL:?Set production public map style}
+        S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ORIGIN:?Set production public media origin}
+        MAPPINDO_NOINDEX: "0"
+    environment:
+      <<: *app-environment
+      NODE_OPTIONS: --max-old-space-size=1024
+    networks:
+      database:
+      edge:
+        aliases: [mappindo-production-app]
+    expose: ["3000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    pids_limit: 200
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    logging: *logging
+
+networks:
+  database:
+    internal: true
+  edge:
+    external: true
+    name: mappindo-production-edge
+
+volumes:
+  db_data:

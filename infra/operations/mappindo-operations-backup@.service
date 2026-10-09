@@ -1,0 +1,24 @@
+[Unit]
+Description=Mappindo encrypted database backup (%i)
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/mappindo-operations/run.sh backup --environment %i --config /etc/mappindo/operations/%i.env
+User=root
+Group=root
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/mappindo-operations
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+TimeoutStartSec=3600
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+# Installation/activation is manual after review. Docker access is host-root-equivalent.

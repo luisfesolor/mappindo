@@ -13,7 +13,7 @@ export const publicTour = cache(async (city: string, slug: string) =>
     },
     include: {
       provider: {
-        include: { verifications: true, user: { select: avatarSelect } },
+        include: { verifications: { select: { kind: true, status: true } }, user: { select: avatarSelect } },
       },
       images: { orderBy: { position: "asc" } },
       stops: { orderBy: { position: "asc" } },

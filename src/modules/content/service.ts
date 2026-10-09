@@ -8,6 +8,7 @@ import { homeDefaults, homeMutationInput } from "./home";
 
 export const eligibleFeatured = {
   status: "PUBLISHED" as const,
+  moderationBlockedAt: null,
   provider: { user: { suspendedAt: null } },
 };
 export async function readHomeContent() {
@@ -45,6 +46,7 @@ export async function readAdminHome() {
             name: true,
             city: true,
             status: true,
+            moderationBlockedAt: true,
             coverPhotoUrl: true,
             images: { orderBy: { position: "asc" }, take: 1 },
             provider: { select: { displayName: true, user: { select: { suspendedAt: true } } } },
@@ -67,7 +69,7 @@ export async function readAdminHome() {
       city: tour.city,
       image: tourPhoto(tour),
       host: tour.provider.displayName,
-      eligible: tour.status === "PUBLISHED" && !tour.provider.user.suspendedAt,
+      eligible: tour.status === "PUBLISHED" && !tour.moderationBlockedAt && !tour.provider.user.suspendedAt,
     })),
   };
 }

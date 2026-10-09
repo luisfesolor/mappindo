@@ -37,6 +37,9 @@ import { ProviderAvatar } from "@/components/provider-avatar";
 import { tourPhoto, providerPhoto } from "@/modules/tours/presentation";
 import { publicMetadata } from "@/lib/site-metadata";
 import { StructuredData } from "@/components/structured-data";
+import { metadataExcerpt, touristTripData } from "@/lib/structured-data";
+import { categoryLabel } from "@/modules/tours/categories";
+import { publicCatalogCities } from "@/modules/tours/city-catalog";
 type Props = {
   params: Promise<{ city: string; slug: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -45,9 +48,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: Props) {
   const { city, slug } = await params;
   const t = await publicTour(city, slug);
-  if (!t) return { title: "Plan no encontrado", robots: { index: false, follow: false } };
-  const url = `${process.env.APP_ORIGIN}/experiences/${city}/${slug}`;
-  return publicMetadata(t.name, t.description.slice(0, 160), url, tourPhoto(t) || undefined);
+  if (!t) notFound();
+  const path = `/experiences/${encodeURIComponent(t.citySlug)}/${encodeURIComponent(t.slug)}`;
+  return publicMetadata(`${t.name} · ${t.city}`, metadataExcerpt(`${t.city} · ${approximateDuration(t.durationMinutes)}. ${t.description}`), path, tourPhoto(t) || undefined);
 }
 export default async function Detail({ params, searchParams }: Props) {
   const { city, slug } = await params;
@@ -55,12 +58,14 @@ export default async function Detail({ params, searchParams }: Props) {
   const requestedReviewPage = pageNumber(query.reviewPage);
   const t = await publicTour(city, slug);
   if (!t) notFound();
-  const [saved, departures, reviews, risk] = await Promise.all([
+  const [saved, departures, reviews, risk, cities] = await Promise.all([
     savedPlans(),
     availableDepartures(t.id, t.minGuests),
     publicPlanReviews(t.id, requestedReviewPage),
     publishedLegal("RISK_ACKNOWLEDGEMENT"),
+    publicCatalogCities(),
   ]);
+  const hasCityPage = cities.some(city => city.slug === t.citySlug);
   const reviewHref = (page: number) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
@@ -74,13 +79,15 @@ export default async function Detail({ params, searchParams }: Props) {
   };
   return (
     <section className="wrap plan-detail">
-      <StructuredData data={{ "@context": "https://schema.org", "@type": "TouristTrip", name: t.name, description: t.description, url: new URL(`/experiences/${encodeURIComponent(city)}/${encodeURIComponent(slug)}`, process.env.APP_ORIGIN || "http://localhost:3000").toString(), ...(tourPhoto(t) ? { image: tourPhoto(t) } : {}), touristType: "Viajeros", provider: { "@type": "Person", name: t.provider.displayName } }} />
+      <StructuredData data={touristTripData(t, tourPhoto(t) || undefined, hasCityPage)} />
       <Link className="plan-back" href="/experiences">
         <ArrowLeft size={17} />
         Explorar planes
       </Link>
       <p className="eyebrow">
-        {t.area || t.city} · {t.city} · {approximateDuration(t.durationMinutes)}
+        {categoryLabel(t.categoryId)} · {t.area && `${t.area} · `}
+        {hasCityPage ? <Link href={`/experiences/${encodeURIComponent(t.citySlug)}`}>{t.city}</Link> : t.city}
+        {" · "}{approximateDuration(t.durationMinutes)}
       </p>
       <h1><AccentEnding text={t.name} /></h1>
       <ReviewSummary {...reviews.reputation} />

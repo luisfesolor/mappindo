@@ -11,10 +11,10 @@ export type DiscoveryParams = {
   sort?: string;
   page?: string;
 };
-export async function discover(params: DiscoveryParams) {
+export async function discover(params: DiscoveryParams, citySlug?: string) {
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const destination =
-    typeof params.destination === "string"
+    !citySlug && typeof params.destination === "string"
       ? params.destination.trim().slice(0, 100)
       : "";
   const category = categoryIds.find((id) => id === params.category) ?? "";
@@ -31,6 +31,7 @@ export async function discover(params: DiscoveryParams) {
   const where = {
     status: "PUBLISHED" as const, moderationBlockedAt: null,
     provider: { user: { suspendedAt: null } },
+    ...(citySlug ? { citySlug } : {}),
     ...(category ? { categoryId: category } : {}),
   };
   const browseOnly =
@@ -148,10 +149,11 @@ export async function availableCities() {
   return rows.map((row) => row.city).filter((city) => city.trim());
 }
 
-export async function discoverySources() {
+export async function discoverySources(citySlug?: string) {
   const where = {
     status: "PUBLISHED" as const, moderationBlockedAt: null,
     provider: { user: { suspendedAt: null } },
+    ...(citySlug ? { citySlug } : {}),
   };
   const [featured, suggestions] = await Promise.all([
     db().tour.findMany({
