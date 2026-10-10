@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 30
     env:
       RELEASE_SHA: 9fa403cea8c9573ae418766de8e4ddaf946d7e9b
-      NEXT_PUBLIC_MAP_STYLE_URL: ${{ vars.MAPPINDO_PRODUCTION_MAP_STYLE_URL }}
+      NEXT_PUBLIC_MAP_STYLE_URL: ${{ secrets.MAPPINDO_PRODUCTION_MAP_STYLE_URL }}
       S3_PUBLIC_ORIGIN: https://media.mappindo.com
       MAPPINDO_NOINDEX: "0"
       DOCKER_BUILDKIT: "1"
@@ -33,7 +33,7 @@ jobs:
           from urllib.parse import urlsplit, parse_qs
           value = os.environ.get("NEXT_PUBLIC_MAP_STYLE_URL", "")
           if not value or any(c.isspace() for c in value):
-              raise SystemExit("Set repository Actions variable MAPPINDO_PRODUCTION_MAP_STYLE_URL to the existing production MapTiler style URL, then re-run this job.")
+              raise SystemExit("Set repository Actions secret MAPPINDO_PRODUCTION_MAP_STYLE_URL to the existing production MapTiler style URL, then re-run this job.")
           url = urlsplit(value)
           if (url.scheme != "https" or url.netloc != "api.maptiler.com"
               or not url.path.startswith("/maps/") or not url.path.endswith("/style.json")
