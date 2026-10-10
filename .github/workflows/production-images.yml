@@ -65,9 +65,39 @@ jobs:
               --tag "$image" .
           done
       - name: Verify production indexing in the built artifact
+        shell: bash
         run: |
-          docker run --rm --network none --cap-drop ALL \
+          set -euo pipefail
+          # This is a disposable database on the GitHub runner only.
+          # The test and PostgreSQL share loopback, with no external network or ports.
+          docker pull postgres:17.10-bookworm
+          qa_db="$(docker run -d --network none \
+            --tmpfs /var/lib/postgresql/data:rw \
+            -e POSTGRES_USER=mappindo \
+            -e POSTGRES_PASSWORD=ci-image-check-only \
+            -e POSTGRES_DB=mappindo_image_qa \
+            --health-cmd 'pg_isready -h 127.0.0.1 -U mappindo -d mappindo_image_qa' \
+            --health-interval 1s --health-timeout 5s --health-retries 30 \
+            postgres:17.10-bookworm)"
+          trap 'docker rm -f "$qa_db" >/dev/null' EXIT
+          ready=0
+          for attempt in {1..60}; do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' "$qa_db")" = healthy ]; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = 1
+          qa_url=postgresql://mappindo:ci-image-check-only@127.0.0.1:5432/mappindo_image_qa
+          docker run --rm --network "container:$qa_db" --cap-drop ALL \
             --security-opt no-new-privileges \
+            -e "DATABASE_URL=$qa_url" \
+            "mappindo-production-migrate:$RELEASE_SHA" \
+            sh -c 'pnpm db:migrate && pnpm db:seed'
+          docker run --rm --network "container:$qa_db" --cap-drop ALL \
+            --security-opt no-new-privileges \
+            -e "DATABASE_URL=$qa_url" \
             "mappindo-production-migrate:$RELEASE_SHA" \
             node tests/indexing-build.integration.mjs 0
       - name: Export both images with checksum and identities
@@ -91,5 +121,5 @@ jobs:
           name: mappindo-production-9fa403cea8c9573ae418766de8e4ddaf946d7e9b
           path: ${{ runner.temp }}/production-images/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
