@@ -133,14 +133,16 @@ export function AuthForm({
     >
       {mode === "register" && (
         <label>
-          Tu nombre
+          Nombre público
           <input
             name="name"
             required
             minLength={2}
             maxLength={80}
             autoComplete="name"
+            aria-describedby="registration-name-help"
           />
+          <small id="registration-name-help">Escribe tu nombre. Así te verán otras personas en Mappindo.</small>
         </label>
       )}
       {mode !== "reset" && (

@@ -1,4 +1,5 @@
-import { avatarIds } from "@/modules/auth/avatars";
+import { AccountSettings } from "@/components/account-settings";
+import { hasLocalPassword } from "@/modules/auth/account-settings";
 import { Action } from "@/components/action";
 import { CreatePlanCTA } from "@/components/create-plan-cta";
 import { hasUploadedProfilePhoto } from "@/modules/auth/profile-photo";
@@ -19,7 +20,6 @@ import { providerPage } from "@/modules/auth/page-access";
 import { db } from "@/lib/db";
 import { ProviderForm } from "@/components/provider-form";
 import { ProfilePresentation } from "@/components/profile-presentation";
-import { publicProviderType } from "@/modules/providers/public-type";
 import { providerPhoto, tourPhoto } from "@/modules/tours/presentation";
 import { Photo } from "@/components/photo";
 import { Upload } from "@/components/upload";
@@ -33,7 +33,7 @@ export default async function Provider({
   const editing = (await searchParams).edit === "1";
   const user = await providerPage();
   const p = user.provider;
-  const [tours, verifications] = await Promise.all([
+  const [tours, verifications, hasPassword] = await Promise.all([
     db().tour.findMany({
       where: { providerId: p.id },
       include: { images: { orderBy: { position: "asc" }, take: 1 } },
@@ -45,6 +45,7 @@ export default async function Provider({
         documents: { select: { id: true, description: true, createdAt: true } },
       },
     }),
+    editing ? hasLocalPassword(user.id) : false,
   ]);
   const identity = verifications.find((v) => v.kind === "IDENTITY");
   const verified = identity?.status === "APPROVED";
@@ -55,7 +56,7 @@ export default async function Provider({
     );
   const steps = [
     {
-      done: hasUploadedProfilePhoto(user) || (user.avatarMode === "PRESET" && avatarIds.some(id => id === user.avatarPresetId)),
+      done: hasUploadedProfilePhoto(user),
       label: "Agregar foto",
       href: "#profile-avatar",
     },
@@ -68,15 +69,6 @@ export default async function Provider({
           : "Verifica tu identidad",
       href: "#verification",
     },
-    ...(p.type === "PROFESSIONAL_GUIDE"
-      ? [
-          {
-            done: professional,
-            label: "Acreditación profesional",
-            href: "#verification",
-          },
-        ]
-      : []),
     {
       done: tours.some((t) => t.status === "PUBLISHED"),
       label: "Publica tu primer plan",
@@ -138,9 +130,6 @@ export default async function Provider({
           <h3>Aún no tienes planes publicados.</h3>
           <p>Puedes crear tu primer borrador cuando quieras.</p>
           {!verified && <p className="provider-empty-note">Para publicar, primero verificaremos tu identidad.</p>}
-          {p.type === "PROFESSIONAL_GUIDE" && !professional && (
-            <p className="provider-empty-note">También verificaremos tu acreditación profesional antes de publicar.</p>
-          )}
           <CreatePlanCTA />
         </div>
       )}
@@ -153,7 +142,8 @@ export default async function Provider({
       photo={providerPhoto({ ...p, user })}
       presetId={user.avatarPresetId}
       roles={user.roles}
-      publicType={publicProviderType({ ...p, verifications })}
+      publicType={p.type}
+      professionalVerified={professional}
       verified={verified}
       verificationHref="/provider?edit=1#verification"
       coverEditor={
@@ -241,6 +231,7 @@ export default async function Provider({
             )}
           </aside>
           <div className="profile-sections">
+            <AccountSettings name={user.name} hasPassword={hasPassword} provider />
             <section id="profile" className="profile-section">
               <div className="section-title">
                 <h2>Perfil público</h2>
@@ -263,8 +254,9 @@ export default async function Provider({
               <div className="section-title">
                 <h2>Tu verificación</h2>
                 <p>
-                  Envía los documentos que correspondan a tu tipo de perfil.
-                  Necesitas la aprobación antes de publicar.
+                  Para publicar, necesitas tu identidad aprobada. La acreditación
+                  profesional es un proceso independiente para obtener el distintivo
+                  de guía profesional verificado.
                 </p>
               </div>
               {verifications

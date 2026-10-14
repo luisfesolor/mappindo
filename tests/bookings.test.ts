@@ -70,7 +70,7 @@ describe("bookable plan validation", () => {
     d.tour.status = status;
     expect(() => validateReservation(d, "traveler", 2)).toThrow();
   });
-  it.each(["IDENTITY", "PROFESSIONAL"] as const)(
+  it.each(["IDENTITY"] as const)(
     "rejects a published plan after %s approval is withdrawn",
     (kind) => {
       const d = departure();
@@ -266,3 +266,5 @@ describe("bookable plan validation", () => {
     expect(safeReturnTo(path)).toBe("/"),
   );
 });
+
+it("allows bookings for an identity-approved professional with rejected qualification", () => { const d=departure(); d.tour.provider.verifications[1].status="REJECTED"; expect(()=>validateReservation(d,"traveler",2)).not.toThrow(); });

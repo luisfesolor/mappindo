@@ -13,10 +13,12 @@ export const uploadInput = z
       .int()
       .positive()
       .max(MAX_UPLOAD_BYTES, MAX_UPLOAD_MESSAGE),
-    description: z.string().trim().min(3).max(200),
+    description: z.string().trim().max(200),
   })
   .strict()
   .superRefine((v, ctx) => {
+    const minimum = v.kind === "IDENTITY" || v.kind === "PROFESSIONAL" ? 2 : 3;
+    if (v.description.length < minimum) ctx.addIssue({ code: "custom", message: `Describe el archivo con al menos ${minimum} caracteres.`, path: ["description"] });
     const extensions: Record<string, string[]> = {
       "image/jpeg": ["jpg", "jpeg"],
       "image/png": ["png"],

@@ -37,8 +37,13 @@ export async function sendMail(
     attachments: [
       {
         filename: "mappindo.png",
-        path: join(process.cwd(), "public/brand/logo-email.png"),
+        path: join(process.cwd(), "public/brand/logo-email-light.png"),
         cid: "mappindo-logo",
+      },
+      {
+        filename: "mappindo-dark.png",
+        path: join(process.cwd(), "public/brand/logo-email-dark.png"),
+        cid: "mappindo-logo-dark",
       },
     ],
   });

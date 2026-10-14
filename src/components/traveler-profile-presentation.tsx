@@ -17,6 +17,7 @@ import { publicImage } from "@/modules/storage/s3";
 export function TravelerProfilePresentation({
   user,
   editing = false,
+  accountEditor,
   children,
 }: {
   user: AvatarUser & {
@@ -27,6 +28,7 @@ export function TravelerProfilePresentation({
     coverKey: string | null;
   };
   editing?: boolean;
+  accountEditor?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -75,12 +77,12 @@ export function TravelerProfilePresentation({
             <StaffBadge roles={user.roles} />
           </div>
           <div className="profile-primary-action owner-profile-controls">
-            <Action
+            {accountEditor ?? <Action
               variant="secondary"
               href={editing ? "/profile" : "/profile?edit=1"}
             >
               {editing ? "Ver mi perfil" : "Editar perfil"}
-            </Action>
+            </Action>}
           </div>
         </div>
         {children}

@@ -26,6 +26,7 @@ vi.mock("@/modules/auth/auth", () => ({
 vi.mock("@/modules/auth/client", () => ({
   authClient: { signOut: vi.fn() },
 }));
+vi.mock("@/modules/auth/account-settings", () => ({ hasLocalPassword: async () => true }));
 vi.mock("@/lib/client-identity", () => ({
   trustedAuthHeaders: (headers: Headers) => headers,
 }));
@@ -133,12 +134,12 @@ it("traveler presentation keeps its identity, own activity navigation and a seco
   expect(html).toContain("host-cover-media");
   expect(html).toContain("host-profile-avatar");
   expect(html).toContain("host-profile-intro");
-  expect(html).toContain('href="/profile?edit=1"');
+  expect(html).toContain("Editar cuenta");
   expect(html).toContain('href="/saved"');
   expect(html).toContain('href="/bookings"');
   expect(html).toContain("Comparte tu ciudad con viajeros");
   expect(html).toContain("Crea planes con tus lugares favoritos y acompaña a otros a descubrirlos.");
-  expect(html.match(/<dialog/g)).toHaveLength(2);
+  expect(html.match(/<dialog/g)).toHaveLength(3);
   expect(html).toContain("Cambiar portada");
   expect(html).toContain("Cambiar foto");
   expect(html).toContain("traveler-own-media");
@@ -158,12 +159,14 @@ it("traveler presentation keeps its identity, own activity navigation and a seco
     expect(html).not.toContain(privateOrProviderContent);
 });
 
-it("traveler edit mode keeps the existing media dialogs and return to profile", async () => {
+it("traveler account editing is contained in a modal and keeps the media dialogs", async () => {
   const html = renderToStaticMarkup(
     await Profile({ searchParams: Promise.resolve({ edit: "1" }) }),
   );
-  expect(html).toContain('href="/profile"');
-  expect(html).toContain("Ver mi perfil");
+  expect(html).toContain("Editar cuenta");
+  expect(html).toContain("account-settings-dialog");
+  expect(html).not.toContain('class="profile-section account-settings"');
+  expect(html).not.toContain("Contraseña actual");
   expect(html).toContain("Cambiar portada");
   expect(html).toContain("Cambiar foto");
   expect(html).toContain("profile-media-dialog-cover");

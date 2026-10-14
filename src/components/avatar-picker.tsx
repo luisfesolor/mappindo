@@ -52,7 +52,7 @@ export function AvatarPicker({
           Subir mi foto
         </button>
       </div>
-      {tab === "preset" ? (
+      {tab === "preset" && (
         <>
           <p>Elige el avatar que quieres mostrar en tu perfil.</p>
           <div className="avatar-grid">
@@ -122,6 +122,9 @@ export function AvatarPicker({
                         ),
                       });
                       if (!r.ok) throw Error();
+                      setActiveMode(choice === "photo" ? "CUSTOM" : "PRESET");
+                      choiceBeforeUpload.current = choice;
+                      uploadPending.current = false;
                       setMessage("Avatar actualizado.");
                       router.refresh();
                       media?.saved();
@@ -135,12 +138,13 @@ export function AvatarPicker({
                     }
                   }}
                 >
-                  Guardar foto
+                  Confirmar avatar
                 </Action>
               )}
           </ProfileMediaActions>
         </>
-      ) : (
+      )}
+          <div style={{ display: tab === "photo" ? undefined : "none" }}>
         <Upload
           kind="AVATAR"
           currentUrl={photoUrl}
@@ -171,18 +175,20 @@ export function AvatarPicker({
                     body: JSON.stringify({ usePhoto: true }),
                   });
                   if (!r.ok) throw Error("No pudimos seleccionar tu foto.");
+                  setActiveMode("CUSTOM");
+                  uploadPending.current = false;
                   router.refresh();
                   media?.saved();
                 }
               : undefined
           }
-          onUploaded={() => media?.saved()}
+          onUploaded={() => { setActiveMode("CUSTOM"); uploadPending.current = false; media?.saved(); }}
           onBusy={(value) => {
             setBusy(value);
             media?.busy(value);
           }}
         />
-      )}
+      </div>
       <p role="status">{message}</p>
     </section>
   );

@@ -25,7 +25,7 @@ it("offers the saved own photo alongside presets without a useless save action",
   expect(preset).toContain(`src="${photoUrl}"`);
   expect(preset).toContain("Tu foto");
   expect(preset).toMatch(/aria-pressed="false" aria-label="Seleccionar Tu foto"/);
-  expect(preset).not.toContain("Guardar foto");
+  expect(preset).not.toContain("Confirmar avatar");
   const photoTab = renderToStaticMarkup(
     createElement(Upload, {
       kind: "AVATAR",
@@ -35,7 +35,7 @@ it("offers the saved own photo alongside presets without a useless save action",
   );
   expect(photoTab).toContain("Tu foto");
   expect(photoTab).toContain("Reemplazar foto");
-  expect(photoTab).not.toContain("Guardar foto");
+  expect(photoTab).not.toContain("Confirmar foto");
   const reselected = renderToStaticMarkup(
     createElement(Upload, {
       kind: "AVATAR",
@@ -44,7 +44,7 @@ it("offers the saved own photo alongside presets without a useless save action",
       onActivateExisting: async () => {},
     }),
   );
-  expect(reselected).toContain("Guardar foto");
+  expect(reselected).toContain("Confirmar foto");
   const ownPhoto = renderToStaticMarkup(
     createElement(AvatarPicker, {
       selected: "avatar_01",
@@ -56,7 +56,7 @@ it("offers the saved own photo alongside presets without a useless save action",
   expect(ownPhoto).toContain('aria-label="Seleccionar Tu foto"');
   expect(ownPhoto).toContain("Reemplazar foto");
   expect(ownPhoto).toContain("Eliminar foto");
-  expect(ownPhoto).not.toContain("Guardar foto");
+  expect(ownPhoto).not.toContain("Confirmar foto");
   expect(ownPhoto.indexOf("Tu foto")).toBeLessThan(
     ownPhoto.indexOf("Reemplazar foto"),
   );

@@ -2,6 +2,7 @@ import { auth } from "@/modules/auth/auth";
 import { passwordConfirmation } from "@/modules/auth/registration";
 import { failure, jsonInput, mutationOrigin } from "@/lib/http";
 import { trustedAuthHeaders } from "@/lib/client-identity";
+import { actor } from "@/modules/auth/authorization";
 import { signupVersions, validateSignupLegal } from "@/modules/legal/signup";
 import { readOperationalSettings, requireEnabled } from "@/modules/platform/operations";
 const safeRequest = (request: Request) => {
@@ -17,6 +18,13 @@ const safeRequest = (request: Request) => {
 export const GET = (request: Request) => auth().handler(safeRequest(request));
 export async function POST(request: Request) {
   const pathname = new URL(request.url).pathname.replace(/\/$/, "");
+  if (pathname === "/api/auth/change-password") {
+    try {
+      mutationOrigin(request);
+      await actor();
+      return await auth().handler(safeRequest(request));
+    } catch (error) { return failure(error); }
+  }
   if (pathname === "/api/auth/send-verification-email") {
     try {
       // This is a public mail-triggering action: require our origin even without

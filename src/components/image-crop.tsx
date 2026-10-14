@@ -1,7 +1,8 @@
 "use client";
 import { Action } from "./action";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cropRectangle, prepareImage } from "@/lib/image-processing";
+import { useDialogBackdrop } from "./dialog-backdrop";
 
 export function ImageCrop({
   file,
@@ -9,12 +10,16 @@ export function ImageCrop({
   onCancel,
   onConfirm,
   onReselect,
+  initialCrop = { zoom: 1, x: 0.5, y: 0.5 },
+  onCropChange,
 }: {
   file: File;
   kind: "AVATAR" | "COVER" | "PHOTO";
   onCancel: () => void;
   onConfirm: (file: File) => Promise<void>;
   onReselect: () => void;
+  initialCrop?: { zoom: number; x: number; y: number };
+  onCropChange?: (crop: { zoom: number; x: number; y: number }) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const image = useRef<HTMLImageElement | null>(null);
@@ -22,7 +27,8 @@ export function ImageCrop({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [crop, setCrop] = useState({ zoom: 1, x: 0.5, y: 0.5 });
+  const [crop, setCrop] = useState(initialCrop);
+  const backdrop = useDialogBackdrop(busy, onCancel);
   // Profile cover uses 3:1; plan cards use 1.92:1, close to their detail crop.
   const ratio = kind === "AVATAR" ? 1 : kind === "COVER" ? 3 : 1.92;
   useEffect(() => {
@@ -31,14 +37,18 @@ export function ImageCrop({
     element?.showModal();
     const url = URL.createObjectURL(file);
     const img = new Image();
+    let active = true;
     image.current = img;
     img.onload = () => setReady(true);
     img.onerror = () =>
       setError("No pudimos abrir la imagen. Elige otro archivo.");
-    img.src = url;
+    // Strict Mode may clean up its first effect before image loading starts.
+    queueMicrotask(() => { if (active) img.src = url; });
     return () => {
+      active = false;
       img.onload = null;
       img.onerror = null;
+      img.removeAttribute("src");
       URL.revokeObjectURL(url);
       element?.close();
       previous?.focus({ preventScroll: true });
@@ -90,6 +100,7 @@ export function ImageCrop({
   }
   return (
     <dialog
+      {...backdrop}
       ref={dialog}
       className="polish-dialog crop-dialog"
       aria-label="Ajustar imagen"
@@ -120,10 +131,13 @@ export function ImageCrop({
             max={max}
             step="0.01"
             value={crop[key]}
+            style={{ "--crop-progress": `${(crop[key] - min) / (max - min) * 100}%` } as CSSProperties}
             disabled={!ready || busy}
-            onChange={(e) =>
-              setCrop({ ...crop, [key]: Number(e.target.value) })
-            }
+            onChange={(e) => {
+              const next = { ...crop, [key]: Number(e.target.value) };
+              setCrop(next);
+              onCropChange?.(next);
+            }}
           />
         </label>
       ))}

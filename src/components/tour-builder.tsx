@@ -1,5 +1,7 @@
 "use client";
 import { Action } from "./action";
+import { PublishReadiness } from "./publish-readiness";
+import { missingProviderApproval } from "@/modules/tours/policy";
 import {
   useState,
   useRef,
@@ -325,19 +327,9 @@ export function TourBuilder({
     update({ stops: patchStop(data.stops, stopKeys, stopKeys[i], patch) });
   }
 
-  const identity = provider.verifications.some(
-      (v) => v.kind === "IDENTITY" && v.status === "APPROVED",
-    ),
-    professional =
-      provider.type !== "PROFESSIONAL_GUIDE" ||
-      provider.verifications.some(
-        (v) => v.kind === "PROFESSIONAL" && v.status === "APPROVED",
-      );
+  const approvalBlock = missingProviderApproval(provider);
   const missing = [
-    ...(!identity ? ["Tu identidad necesita estar aprobada."] : []),
-    ...(!professional
-      ? ["Tu acreditación profesional necesita estar aprobada."]
-      : []),
+    ...(approvalBlock ? [approvalBlock] : []),
     ...(!cover ? ["Agrega una foto de portada al plan."] : []),
   ];
   const disabled = busy || uploading || pendingPhoto;
@@ -1055,62 +1047,7 @@ export function TourBuilder({
                       </section>
                     ))}
                     {!(published && !dirty) && (
-                      <section className="publish-readiness">
-                        <h3>
-                          {!identity || !professional
-                            ? "Tu borrador está listo para guardar"
-                            : "Antes de publicar"}
-                        </h3>
-                        {(!identity || !professional) && (
-                          <>
-                            <p>
-                              Completa tu perfil para generar más confianza
-                              cuando publiques tu plan. Puedes crear y guardar
-                              ahora.
-                            </p>
-                            <Link
-                              className="button secondary"
-                              href="/provider#verification"
-                            >
-                              Completar perfil
-                            </Link>
-                          </>
-                        )}
-                        <p className="inline">
-                          {identity && <Check size={18} aria-hidden="true" />}
-                          Identidad{" "}
-                          {identity ? "aprobada" : "pendiente de aprobación"}.
-                        </p>
-                        {provider.type === "PROFESSIONAL_GUIDE" && (
-                          <p className="inline">
-                            {professional && <Check size={18} aria-hidden="true" />}
-                            Acreditación profesional{" "}
-                            {professional
-                              ? "aprobada"
-                              : "pendiente de aprobación"}
-                            .
-                          </p>
-                        )}
-                        {missing.length ? (
-                          <>
-                            <p>Para publicar este plan:</p>
-                            <ul>
-                              {missing.map((m) => (
-                                <li key={m}>{m}</li>
-                              ))}
-                            </ul>
-                            <p>
-                              Puedes guardar el borrador mientras completas
-                              estos pasos.
-                            </p>
-                          </>
-                        ) : (
-                          <p>
-                            Tu identidad y los requisitos de publicación están
-                            aprobados.
-                          </p>
-                        )}
-                      </section>
+                      <PublishReadiness provider={provider} hasCover={!!cover} />
                     )}
                   </div>
                 )}

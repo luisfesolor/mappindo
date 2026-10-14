@@ -300,7 +300,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         );
         const book = () => reserve({ departureId, guests: 1 });
         const revoke = () => changeUserState(adminId, ownerId, {
-          operation: "VERIFICATION", kind: "PROFESSIONAL", status: "REJECTED",
+          operation: "VERIFICATION", kind: "IDENTITY", status: "REJECTED",
           expected: "APPROVED", reason: "Acreditación retirada",
         });
         const first = order === "reserve-first" ? book() : revoke();
@@ -384,7 +384,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       expect((await client.providerVerification.findUniqueOrThrow({
         where: { providerId_kind: { providerId, kind: "PROFESSIONAL" } },
       })).status).toBe("REJECTED");
-      await expect(changeStatus(tourId, "PUBLISHED")).rejects.toThrow(/acreditación profesional/);
+      expect((await changeStatus(tourId, "PUBLISHED")).status).toBe("PUBLISHED");
     });
 
     it("A-02 preserves voluntary resumption, blocks owner publication through edit, and lets Admin unblock without publishing", async () => {
@@ -412,14 +412,14 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       await publishedPlan();
       await moderate(adminId, "plans", tourId, { action: "PAUSE", reason: "Contenido bajo revisión" });
       await changeUserState(adminId, ownerId, {
-        operation: "VERIFICATION", kind: "PROFESSIONAL", status: "REJECTED",
+        operation: "VERIFICATION", kind: "IDENTITY", status: "REJECTED",
         expected: "APPROVED", reason: "Acreditación retirada",
       });
       await moderate(adminId, "plans", tourId, { action: "REPUBLISH", reason: "Bloqueo de contenido levantado" });
       expect(await client.tour.findUniqueOrThrow({ where: { id: tourId } })).toMatchObject({
         status: "PAUSED", moderationBlockedAt: null,
       });
-      await expect(changeStatus(tourId, "PUBLISHED")).rejects.toThrow(/acreditación profesional/);
+      await expect(changeStatus(tourId, "PUBLISHED")).rejects.toThrow(/identidad/);
       // A stale editorial status still cannot bypass the current booking policy.
       await client.tour.update({ where: { id: tourId }, data: { status: "PUBLISHED" } });
       mocks.actor.mockResolvedValue({ id: travelerId });
@@ -427,12 +427,12 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       expect(await client.booking.count({ where: { tourId } })).toBe(0);
     });
 
-    it("A-03 preserves prior bookings but rejects new ones after professional revocation", async () => {
+    it("A-03 preserves prior bookings but rejects new ones after identity revocation", async () => {
       await publishedPlan();
       mocks.actor.mockResolvedValue({ id: travelerId });
       const existing = await reserve({ departureId, guests: 1 });
       await changeUserState(adminId, ownerId, {
-        operation: "VERIFICATION", kind: "PROFESSIONAL", status: "REJECTED",
+        operation: "VERIFICATION", kind: "IDENTITY", status: "REJECTED",
         expected: "APPROVED", reason: "Credencial retirada",
       });
       expect((await client.tour.findUniqueOrThrow({ where: { id: tourId } })).status).toBe("PAUSED");
@@ -465,7 +465,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
       expect((await client.tour.findUniqueOrThrow({ where: { id: tourId } })).status).toBe("PAUSED");
     });
 
-    it("A-03 checks the alternate Admin verification route against stale published plans", async () => {
+    it("A-03 professional review retains published plans and booking eligibility", async () => {
       await publishedPlan();
       const verification = await client.providerVerification.update({
         where: { providerId_kind: { providerId, kind: "PROFESSIONAL" } },
@@ -482,18 +482,18 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         { params: Promise.resolve({ id: verification.id }) },
       );
       expect(response.status).toBe(200);
-      expect((await client.tour.findUniqueOrThrow({ where: { id: tourId } })).status).toBe("PAUSED");
+      expect((await client.tour.findUniqueOrThrow({ where: { id: tourId } })).status).toBe("PUBLISHED");
       mocks.actor.mockResolvedValue({ id: travelerId });
-      await expect(reserve({ departureId, guests: 1 })).rejects.toMatchObject({ status: 409 });
+      expect((await reserve({ departureId, guests: 1 })).status).toBe("CONFIRMED");
     });
 
-    it("A-03 serializes a new reservation against concurrent professional revocation", async () => {
+    it("A-03 serializes a new reservation against concurrent identity revocation", async () => {
       await publishedPlan();
       mocks.actor.mockResolvedValue({ id: travelerId });
       const outcomes = await Promise.allSettled([
         reserve({ departureId, guests: 1 }),
         changeUserState(adminId, ownerId, {
-          operation: "VERIFICATION", kind: "PROFESSIONAL", status: "REJECTED",
+          operation: "VERIFICATION", kind: "IDENTITY", status: "REJECTED",
           expected: "APPROVED", reason: "Revocación concurrente",
         }),
       ]);

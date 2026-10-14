@@ -9,7 +9,7 @@ const origin = process.env.APP_ORIGIN || "";
 const database = new URL(process.env.DATABASE_URL || "");
 if (process.env.NODE_ENV !== "development" || origin !== "http://localhost:3000" ||
   !["127.0.0.1", "localhost"].includes(process.env.SMTP_HOST || "") || process.env.SMTP_PORT !== "1025" ||
-  !["127.0.0.1", "localhost"].includes(database.hostname) || database.pathname !== "/mappindo_poststaging_qa_20260929_01" ||
+  !["127.0.0.1", "localhost"].includes(database.hostname) || !["/mappindo_poststaging_qa_20260929_01", "/mappindo_hotfix_qa_20261014"].includes(database.pathname) ||
   process.env.SMTP_USER || process.env.SMTP_PASSWORD || process.env.SMTP_SECURE === "true")
   throw new Error("Use the dedicated local QA runner with unauthenticated Mailpit on localhost:1025.");
 
@@ -27,10 +27,11 @@ const messages = [
 if (new Set(messages.map(message => message.type)).size !== mailTypes.length) throw new Error("Preview coverage is incomplete.");
 const output = resolve("work/post-staging/emails");
 await mkdir(output, { recursive: true });
-const logo = (await readFile("public/brand/logo-email.png")).toString("base64");
+const logo = (await readFile("public/brand/logo-email-light.png")).toString("base64");
+const darkLogo = (await readFile("public/brand/logo-email-dark.png")).toString("base64");
 const artwork = (await readFile("public/brand/email-landscape.png")).toString("base64");
 for (const message of messages) {
-  const html = mailTemplate(message, origin).replaceAll("cid:mappindo-logo", `data:image/png;base64,${logo}`).replaceAll("cid:mappindo-email-landscape", `data:image/png;base64,${artwork}`);
+  const html = mailTemplate(message, origin).replaceAll("cid:mappindo-logo-dark", `data:image/png;base64,${darkLogo}`).replaceAll("cid:mappindo-logo", `data:image/png;base64,${logo}`).replaceAll("cid:mappindo-email-landscape", `data:image/png;base64,${artwork}`);
   await writeFile(resolve(output, `${message.type}.html`), html);
   await writeFile(resolve(output, `${message.type}-without-images.html`), html.replace(/<img[^>]*>/g, ""));
   await writeFile(resolve(output, `${message.type}.txt`), mailText(message, origin));

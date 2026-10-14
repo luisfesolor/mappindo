@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Flag } from "lucide-react";
 import { Action } from "./action";
+import { useDialogBackdrop } from "./dialog-backdrop";
 import { loginPath } from "@/modules/auth/return-to";
 import { reportInput, reportReasons } from "@/modules/reports/domain";
 
@@ -20,6 +21,7 @@ export function ReportPlan({ id, planPath, authenticated }: { id: string; planPa
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const backdrop = useDialogBackdrop(busy, () => dialog.current?.close());
 
   return (
     <div>
@@ -42,6 +44,7 @@ export function ReportPlan({ id, planPath, authenticated }: { id: string; planPa
       </Action>
       {sent && <p role="status">Recibimos tu reporte. Lo revisaremos.</p>}
       <dialog
+        {...backdrop}
         ref={dialog}
         className="polish-dialog"
         aria-labelledby={titleId}

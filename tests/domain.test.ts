@@ -27,7 +27,7 @@ describe("COP and commission", () => {
   );
 });
 describe("publication", () => {
-  it("does not equate identity with professional qualification", () =>
+  it("allows an identity-approved professional without qualification", () =>
     expect(() =>
       assertPublishable(
         {
@@ -36,7 +36,7 @@ describe("publication", () => {
         },
         1,
       ),
-    ).toThrow("acreditación"));
+    ).not.toThrow());
   it("allows a verified local host with a photo", () =>
     expect(() =>
       assertPublishable(

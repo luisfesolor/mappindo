@@ -5,6 +5,9 @@ vi.mock("@/components/create-plan-entry", () => ({
   useCreatePlanEntry: () => ({ open: vi.fn(), pending: false }),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/modules/auth/client", () => ({ authClient: {} }));
+vi.mock("@/modules/auth/account-settings", () => ({ hasLocalPassword: async () => true }));
 vi.mock("@/components/provider-form", () => ({
   ProviderForm: () => createElement("form", { "aria-label": "Editar datos" }),
 }));
@@ -96,7 +99,7 @@ it.each([true, false])(
       "Bogotá",
       "Caminemos por mi ciudad",
       "Español",
-      "Anfitrión local",
+      "Guía profesional",
       "Editar perfil",
       "Tus planes",
     ])
@@ -140,6 +143,28 @@ it.each([
   expect(empty).toContain("Aún no tienes planes publicados.");
   expect(empty).toContain("Puedes crear tu primer borrador cuando quieras.");
   expect(empty).toContain("Para publicar, primero verificaremos tu identidad.");
-  expect(empty.includes("acreditación profesional")).toBe(professional);
+  expect(empty).not.toContain("acreditación profesional");
+  expect(html).not.toContain("También verificaremos tu acreditación profesional antes de publicar");
+  expect(html.includes("Acreditación profesional pendiente")).toBe(professional);
   expect(empty).not.toContain(";");
+});
+
+it.each([
+  ["PRESET", null, false],
+  ["PRESET", "public/stored-photo.webp", false],
+  ["CUSTOM", null, false],
+  ["CUSTOM", "public/saved-photo.webp", true],
+])("own photo step uses persisted mode and key: %s %s", async (avatarMode, photoKey, complete) => {
+  mock.verificationRows = [{ kind: "IDENTITY", status: "APPROVED", documents: [] }];
+  mock.providerPage.mockResolvedValue({
+    id: "owner", name: "Ana", provider: { ...provider, type: "LOCAL_HOST" },
+    roles: [{ role: "PROVIDER" }], avatarPresetId: "avatar_01", avatarMode, photoKey,
+  });
+  const html = renderToStaticMarkup(await Provider({ searchParams: Promise.resolve({ edit: "1" }) }));
+  const item = html.match(/<li>[\s\S]*?<\/li>/g)?.find(row => row.includes("Agregar foto"));
+  expect(item).toBeTruthy();
+  expect(item).toContain(`aria-label="${complete ? "Completado" : "Pendiente"}"`);
+  expect(html.includes('href="#profile-avatar">Agregar foto')).toBe(!complete);
+  expect(html).not.toContain("Acreditación profesional");
+  expect(html).toContain("Cambiar contraseña");
 });

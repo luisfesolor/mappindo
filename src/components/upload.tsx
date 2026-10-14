@@ -48,7 +48,10 @@ export function Upload({
   const input = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const [source, setSource] = useState<File | null>(null);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [crop, setCrop] = useState({ zoom: 1, x: 0.5, y: 0.5 });
   const [file, setFile] = useState<File | null>(null);
+  const [receivedFile, setReceivedFile] = useState<{ name: string; size: number } | null>(null);
   const [preview, setPreview] = useState("");
   const [saved, setSaved] = useState(currentUrl ?? "");
   const [description, setDescription] = useState("");
@@ -77,6 +80,7 @@ export function Upload({
     setHasError(false);
     setPreview("");
     setFile(null);
+    setReceivedFile(null);
     setSource(null);
     if (selected.size > (privateFile ? MAX_UPLOAD_BYTES : MAX_SOURCE_IMAGE_BYTES) || !selected.size) {
       onSelectionPending?.(false);
@@ -93,9 +97,12 @@ export function Upload({
     onSelectionPending?.(true);
     if (!privateFile) {
       setSource(selected);
+      setCrop({ zoom: 1, x: 0.5, y: 0.5 });
+      setCropOpen(true);
       return;
     }
     setFile(selected);
+    setMessage("Documento seleccionado. Describe qué documento estás enviando y confirma el envío.");
     if (selected.type.startsWith("image/")) setPreview(URL.createObjectURL(selected));
   }
   function onPhotoDrag(event: DragEvent<HTMLElement>, phase: "enter" | "leave" | "over" | "drop") {
@@ -151,6 +158,8 @@ export function Upload({
       });
       const data = await result.json();
       if (!result.ok) throw Error(data.error);
+      await onUploaded?.(data.id, data.url ?? "");
+      if (privateFile) setReceivedFile({ name: file.name, size: file.size });
       setSaved(data.url ?? "");
       onSelectionPending?.(false);
       setFile(null);
@@ -165,7 +174,6 @@ export function Upload({
               ? "Portada de perfil actualizada."
               : "Foto de perfil actualizada.",
       );
-      await onUploaded?.(data.id, data.url ?? "");
       if (kind !== "PHOTO") router.refresh();
     } catch (error) {
       setHasError(true);
@@ -189,14 +197,15 @@ export function Upload({
       onDragOver={(event) => onPhotoDrag(event, "over")}
       onDrop={(event) => onPhotoDrag(event, "drop")}
     >
-      {source && !privateFile && (
+      {source && cropOpen && !privateFile && (
         <ImageCrop
           key={source.name + source.lastModified}
           file={source}
           kind={kind as "AVATAR" | "COVER" | "PHOTO"}
+          initialCrop={crop}
+          onCropChange={setCrop}
           onCancel={() => {
-            setSource(null);
-            onSelectionPending?.(false);
+            setCropOpen(false);
             input.current
               ?.closest("section")
               ?.querySelector<HTMLButtonElement>(".photo-dropzone")
@@ -211,6 +220,10 @@ export function Upload({
           }}
         />
       )}
+      {source && !cropOpen && !privateFile && <div className="profile-media-actions">
+        <Action type="button" variant="secondary" disabled={busy} onClick={() => setCropOpen(true)}>Continuar ajuste de imagen</Action>
+        <Action type="button" variant="text" disabled={busy} onClick={() => { setSource(null); onSelectionPending?.(false); }}>Descartar selección</Action>
+      </div>}
       {kind === "AVATAR" || kind === "COVER" ? (
         <div className="avatar-photo-content">
           {(preview || saved) && (
@@ -236,7 +249,7 @@ export function Upload({
                 priority
               />
               <span>
-                {file ? "Nueva foto" : kind === "COVER" ? "Tu portada" : "Tu foto"}
+                {file ? "Seleccionada · pendiente de confirmar" : kind === "COVER" ? "Tu portada" : "Tu foto"}
               </span>
             </button>
           )}
@@ -300,12 +313,22 @@ export function Upload({
           onClick={() => input.current?.click()}
         >
           <FileText size={28} />
-          <strong>{file ? "Cambiar documento" : "Subir documento"}</strong>
+          <strong>{file ? "Reemplazar documento" : "Subir documento"}</strong>
           <span>PDF, JPG, PNG o WebP · máximo 4 MB</span>
         </button>
       )}
       {privateFile && preview && (
         <Photo src={preview} alt="Vista previa del documento seleccionado" />
+      )}
+      {privateFile && (file || receivedFile) && (
+        <div className="upload-document-file" role="status">
+          <FileText size={24} aria-hidden="true" />
+          <div>
+            <strong>{file ? busy ? "Enviando documento" : "Documento seleccionado" : "Documento recibido · pendiente de revisión"}</strong>
+            <span>{(file || receivedFile)!.name}</span>
+            <small>{((file || receivedFile)!.size / 1024 / 1024).toFixed(1)} MB{file ? " · pendiente de envío" : " · recepción confirmada"}</small>
+          </div>
+        </div>
       )}
       <label className="upload-native-label">
         <span className="sr-only">{label}</span>
@@ -344,9 +367,10 @@ export function Upload({
             }
             onChange={(e) => setDescription(e.target.value)}
           />
+          <small>Describe el documento con al menos 2 caracteres para enviarlo.</small>
         </label>
       )}
-      {file && (
+      {file && !privateFile && (
         <p>
           {file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB
         </p>
@@ -452,7 +476,7 @@ export function Upload({
                   existingSelected &&
                   onActivateExisting
                 )) ||
-              (privateFile && description.trim().length < 3)
+              (privateFile && description.trim().length < 2)
             }
             onClick={async () => {
               if (file) return upload();
@@ -484,8 +508,8 @@ export function Upload({
                 ? "Enviar documento"
                 : deferSave
                   ? kind === "COVER"
-                    ? "Guardar portada"
-                    : "Guardar foto"
+                    ? "Confirmar portada"
+                    : kind === "AVATAR" ? "Confirmar foto" : "Guardar foto"
                   : saved
                     ? "Reemplazar foto"
                     : "Subir foto"}
