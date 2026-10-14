@@ -5,6 +5,8 @@ import { travelerSummary } from "@/modules/bookings/traveler-summary";
 import { TravelerProfilePresentation } from "@/components/traveler-profile-presentation";
 import { TravelerActivity } from "@/components/traveler-activity";
 import { ProviderOnboarding } from "@/components/provider-onboarding";
+import { AccountSettingsDialog } from "@/components/account-settings-dialog";
+import { hasLocalPassword } from "@/modules/auth/account-settings";
 
 export const metadata = {
   title: "Mi perfil",
@@ -18,12 +20,13 @@ export default async function Profile({
   const editing = (await searchParams).edit === "1";
   const user = await signedInPage("/profile");
   if (user.provider) redirect("/provider");
-  const [summary, settings] = await Promise.all([
+  const [summary, settings, hasPassword] = await Promise.all([
     travelerSummary(),
     readOperationalSettings(),
+    hasLocalPassword(user.id),
   ]);
   return (
-    <TravelerProfilePresentation user={user} editing={editing}>
+    <TravelerProfilePresentation user={user} editing={editing} accountEditor={<AccountSettingsDialog name={user.name} hasPassword={hasPassword} />}>
       <TravelerActivity summary={summary} />
       <ProviderOnboarding settings={settings} expandable />
     </TravelerProfilePresentation>

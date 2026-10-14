@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { ProviderForm } from "./provider-form";
 import { CREATE_PLAN_PATH, loginPath, safeReturnTo } from "@/modules/auth/return-to";
 import { onboardingPath } from "@/modules/auth/onboarding";
+import { useDialogBackdrop } from "./dialog-backdrop";
 
 type ProviderType = "LOCAL_HOST" | "PROFESSIONAL_GUIDE";
 type EntryResponse = { state: "guest" | "verify" | "provider" | "onboarding" | "blocked"; availableTypes?: ProviderType[] };
@@ -31,6 +32,7 @@ export function CreatePlanEntryProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const titleId = useId();
+  const backdrop = useDialogBackdrop(saving, () => dialog.current?.close());
   useEffect(() => setDialogElement(dialog.current), []);
   const open = useCallback(async (requested = CREATE_PLAN_PATH, source?: HTMLElement) => {
     if (pending || dialog.current?.open) return;
@@ -66,7 +68,7 @@ export function CreatePlanEntryProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={{ open, pending }}>
     {children}
     {error && <p className="create-plan-entry-error" role="alert">{error}</p>}
-    <dialog ref={dialog} className="polish-dialog provider-onboarding-dialog" aria-labelledby={titleId}
+    <dialog {...backdrop} ref={dialog} className="polish-dialog provider-onboarding-dialog" aria-labelledby={titleId}
       onCancel={(event) => { if (saving) event.preventDefault(); }}
       onClose={() => trigger.current?.focus()}>
       <div className="provider-onboarding-dialog-heading">
@@ -75,7 +77,7 @@ export function CreatePlanEntryProvider({ children }: { children: ReactNode }) {
           <h2 id={titleId} ref={heading} tabIndex={-1}>Crea tu perfil de guía o anfitrión.</h2>
           <p>Cuéntanos sobre ti y empieza a crear planes para compartir tu ciudad.</p>
         </div>
-        <button type="button" className="provider-onboarding-close" aria-label="Cerrar" disabled={saving} onClick={() => dialog.current?.close()}><X size={22} aria-hidden="true" /></button>
+        <button type="button" className="provider-onboarding-close dialog-close" aria-label="Cerrar" disabled={saving} onClick={() => dialog.current?.close()}><X size={22} aria-hidden="true" /></button>
       </div>
       <div className="provider-onboarding-content">
         <p className="provider-onboarding-help">Para publicar planes, verificaremos tu identidad.</p>

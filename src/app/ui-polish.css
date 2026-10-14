@@ -79,6 +79,30 @@ button > svg,
   width: var(--control-height);
   padding: 10px;
 }
+/* Dialog close controls keep a square hit area despite shared button sizing. */
+:is(.polish-dialog, .account-panel) button.dialog-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--cyan-strong);
+}
+:is(.polish-dialog, .account-panel) button.dialog-close:hover:not(:disabled) { background: rgb(17 158 181 / 8%); border-color: transparent; box-shadow: none; }
+/* The dialog surface is not an interactive control; its controls retain focus rings. */
+.polish-dialog:focus, .account-panel:focus { outline: none; }
+/* Pointer focus keeps the field border; keyboard focus keeps the shared ring. */
+:root[data-input-modality="pointer"] :is(.polish-dialog, .public-host) :is(input, textarea, select):focus,
+:root[data-input-modality="pointer"] :is(.polish-dialog, .public-host) .password-control:focus-within {
+  outline: none;
+}
 button.text-action,
 a.text-action {
   background: transparent;
@@ -296,7 +320,7 @@ body:has(dialog[open]) {
 .profile-summary.next-steps li {
   padding-block: 12px;
   line-height: 1.6;
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--narrative-divider);
 }
 .profile-summary.next-steps li > span {
   color: var(--action);
@@ -336,7 +360,7 @@ body:has(dialog[open]) {
   margin: 0;
 }
 /* Own-account activity and creator onboarding share the public content width. */
-.traveler-activity { margin-top: 32px; }
+.traveler-activity { margin-top: 32px; padding-top: 32px; border-top: var(--narrative-divider); }
 .traveler-activity > .button { justify-self: start; }
 .traveler-account-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 24px 0; }
 .traveler-account-link { display: flex; align-items: center; gap: 16px; padding: 22px; border: 1px solid var(--neutral-border); border-radius: var(--radius-panel); font-weight: 400; }
@@ -348,16 +372,35 @@ body:has(dialog[open]) {
 .traveler-next-booking h3 { margin: 0 0 12px; }
 .traveler-no-booking { color: var(--neutral-text); font-size: 14px; }
 .traveler-next-booking .eyebrow { margin-bottom: 12px; }
-.traveler-booking-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 20px 0 18px; border-block: 1px solid var(--neutral-border); }
+.traveler-booking-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 20px 0 18px; border-block: var(--narrative-divider); }
 .traveler-booking-facts > div { min-width: 0; padding: 14px 18px; }
-.traveler-booking-facts > .traveler-booking-date { grid-column: 1 / -1; border-bottom: 1px solid var(--neutral-border); }
-.traveler-booking-facts > div:nth-child(2) { border-right: 1px solid var(--neutral-border); }
+.traveler-booking-facts > .traveler-booking-date { grid-column: 1 / -1; border-bottom: var(--narrative-divider); }
+.traveler-booking-facts > div:nth-child(2) { border-right: var(--narrative-divider); }
 .traveler-booking-facts dt { display: flex; align-items: center; gap: 9px; color: var(--neutral-text); font-size: 13px; }
 .traveler-booking-facts dt svg { color: var(--cyan-strong); flex: none; }
 .traveler-booking-facts dd { margin: 5px 0 0 27px; overflow-wrap: anywhere; font-weight: 600; }
 .traveler-next-booking > .button.secondary { margin-top: 2px; }
-.provider-onboarding { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--neutral-border); }
+.provider-onboarding { margin-top: 40px; padding-top: 32px; border-top: var(--narrative-divider); }
 .provider-onboarding h2 { font-size: 26px; margin: 0 0 12px; }
+.provider-onboarding > .primary-action { justify-self: start; margin-top: 4px; }
+.account-settings { margin-top: 32px; padding-top: 32px; border-top: var(--narrative-divider); }
+.account-details-form, .account-password-form { width: 100%; min-width: 0; padding: 24px; }
+.account-details-form > label, .account-password-form > .password-field { width: min(100%, 540px); }
+.account-settings .button { justify-self: start; }
+.account-password-section { margin-top: 16px; padding-top: 24px; border-top: var(--narrative-divider); }
+.account-password-form h3, .account-details-form h3, .account-settings p:empty { margin: 0; }
+.profile-sections > .profile-section + .profile-section { padding-top: 32px; border-top: var(--narrative-divider); }
+.account-settings-dialog { width: min(620px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); padding: 24px; overflow-y: auto; }
+.account-dialog-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 20px; }
+.account-dialog-tabs .button { flex: 1 1 120px; }
+.account-dialog-tabs [aria-pressed="true"] { background: var(--cyan-soft); border-color: var(--cyan-border); }
+.account-settings-dialog .account-settings { margin: 0; padding: 0; border: 0; }
+.account-settings-dialog .account-password-section { margin: 0; padding: 0; border: 0; }
+.account-settings-dialog :is(.account-details-form, .account-password-form) { padding: 20px; }
+.upload-document-file { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--cyan-border); border-radius: var(--radius-panel); background: var(--cyan-soft); }
+.upload-document-file > svg { flex: none; color: var(--cyan-strong); }
+.upload-document-file > div { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.upload-document-file small { color: var(--neutral-text); }
 .provider-onboarding-toggle { display: inline-flex; align-items: center; justify-self: start; width: max-content; max-width: 100%; margin-top: 20px; padding: 12px 0; min-height: 48px; border: 0; background: transparent; color: var(--cyan-strong); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .provider-onboarding-toggle:hover { text-decoration: underline; text-underline-offset: 4px; }
 .provider-onboarding-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; width: min(100%, 780px); margin: 28px auto 0; }
@@ -401,7 +444,7 @@ body:has(dialog[open]) {
   .traveler-account-links { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .traveler-account-link { padding: 18px; }
   .traveler-booking-facts { grid-template-columns: minmax(0, 1fr); }
-  .traveler-booking-facts > div { border-right: 0 !important; border-bottom: 1px solid var(--neutral-border); }
+  .traveler-booking-facts > div { border-right: 0 !important; border-bottom: var(--narrative-divider); }
   .traveler-booking-facts > div:last-child { border-bottom: 0; }
 }
 .provider-details-form > button {
@@ -679,8 +722,9 @@ body:has(dialog[open]) {
 .saved-continuation {
   max-width: 680px;
   margin-top: var(--space-section);
-  padding-top: 0;
+  padding-top: 24px;
   border: 0;
+  border-top: var(--narrative-divider);
 }
 .saved-continuation h2 {
   margin: 0 0 12px;
@@ -741,7 +785,12 @@ body:has(dialog[open]) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 20px;
+  align-items: start;
 }
+.provider-details-form { container-type: inline-size; }
+.profile-identity-fields > label { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.profile-identity-fields > label > input { width: 100%; min-width: 0; max-width: 100%; margin: 0; }
+@container (max-width: 560px) { .profile-identity-fields { grid-template-columns: minmax(0, 1fr); } }
 .profile-identity-fields > h3 { grid-column: 1 / -1; }
 .profile-identity-fields > p,
 .profile-type-info {
@@ -1301,6 +1350,7 @@ body:has(dialog[open]) {
   outline-offset: 3px;
 }
 .uploader :is(.photo-dropzone, .avatar-photo-choice):disabled::after { content: none; }
+.uploader .avatar-photo-choice:disabled { opacity: 1; cursor: default; }
 .uploader .avatar-photo-content > .secondary:is(:hover, :focus-visible):not(:disabled) {
   background: var(--cyan-soft);
   border-color: var(--focus-brand);
@@ -1345,6 +1395,15 @@ body:has(dialog[open]) {
   margin-top: 24px;
   gap: 12px;
 }
+/* Media maintenance actions stay quiet; confirmation retains the cyan master. */
+:is(.crop-dialog, .profile-media-dialog, .uploader .profile-media-actions) .text-action,
+:is(.crop-dialog, .profile-media-dialog, .uploader .profile-media-actions) .text-action:hover { text-decoration: none; }
+.crop-dialog input[type="range"] { appearance: none; -webkit-appearance: none; height: 44px; padding: 0; margin: 6px 0 0; background: transparent; border: 0; cursor: pointer; }
+.crop-dialog input[type="range"]::-webkit-slider-runnable-track { height: 7px; border-radius: 999px; background: linear-gradient(to right, var(--cyan-strong) 0% var(--crop-progress), var(--neutral-border) var(--crop-progress) 100%); }
+.crop-dialog input[type="range"]::-moz-range-track { height: 7px; border-radius: 999px; background: var(--neutral-border); }
+.crop-dialog input[type="range"]::-moz-range-progress { height: 7px; border-radius: 999px; background: var(--cyan-strong); }
+.crop-dialog input[type="range"]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin-top: -6.5px; border-radius: 50%; border: 0; background: var(--cyan-strong); }
+.crop-dialog input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 0; background: var(--cyan-strong); }
 @media (max-width: 600px) {
   .crop-dialog .polish-dialog-actions {
     display: grid;
@@ -1458,4 +1517,9 @@ body:has(dialog[open]) {
 }
 .departures-page input[type="datetime-local"]::-webkit-date-and-time-value {
   text-align: left;
+}
+.publish-readiness-action {
+  margin-top: 16px;
+  display: flex;
+  align-items: flex-start;
 }

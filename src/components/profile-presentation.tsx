@@ -14,6 +14,7 @@ export function ProfilePresentation({
   presetId,
   roles,
   publicType,
+  professionalVerified = true,
   verified,
   verificationHref,
   reputation,
@@ -28,6 +29,7 @@ export function ProfilePresentation({
   presetId: string;
   roles: { role: string }[];
   publicType: "LOCAL_HOST" | "PROFESSIONAL_GUIDE";
+  professionalVerified?: boolean;
   verified: boolean;
   verificationHref?: string;
   reputation?: ReactNode;
@@ -87,7 +89,7 @@ export function ProfilePresentation({
               )}
               {publicType === "PROFESSIONAL_GUIDE" && (
                 <span className="professional-note">
-                  Acreditación profesional verificada
+                  {professionalVerified ? "Acreditación profesional verificada" : "Acreditación profesional pendiente"}
                 </span>
               )}
             </div>

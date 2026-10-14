@@ -42,9 +42,11 @@ function uploadTab() {
   const body = (tree.props.children as ReactElement[]).find(
     (child) => child?.type === "div",
   )! as ReactElement<{ children: ReactElement[] }>;
-  return body.props.children.find(
-    (child) => child?.type === Upload,
-  )!.props as {
+  const uploadContainer = body.props.children.find(
+    (child) => child?.type === "div" && (child.props as {style?: unknown}).style,
+  )! as ReactElement<{children: ReactElement}>;
+  expect(uploadContainer.props.children.type).toBe(Upload);
+  return uploadContainer.props.children.props as {
     onSelectionPending: (pending: boolean) => void;
   };
 }

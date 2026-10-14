@@ -4,8 +4,9 @@ type ProviderEligibility = {
   verifications: { kind: string; status: string }[];
 };
 export function requiresVerification(type: string, kind: string) {
-  return kind === "IDENTITY" ||
-    (kind === "PROFESSIONAL" && type === "PROFESSIONAL_GUIDE");
+  // Publication eligibility is independent of the provider's professional type.
+  void type;
+  return kind === "IDENTITY";
 }
 export function missingProviderApproval(provider: ProviderEligibility) {
   const approved = (kind: string) =>
@@ -14,8 +15,6 @@ export function missingProviderApproval(provider: ProviderEligibility) {
     );
   if (!approved("IDENTITY"))
     return "Necesitas tener tu identidad aprobada antes de publicar.";
-  if (requiresVerification(provider.type, "PROFESSIONAL") && !approved("PROFESSIONAL"))
-    return "Tu acreditación profesional debe estar aprobada.";
   return null;
 }
 export function assertPublishable(

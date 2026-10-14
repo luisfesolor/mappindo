@@ -86,7 +86,10 @@ export function ProviderForm({
             defaultValue={initial?.displayName}
             minLength={2}
             maxLength={80}
+            autoComplete="name"
+            aria-describedby={`${sectionId}-name-help`}
           />
+          <small id={`${sectionId}-name-help`}>Escribe tu nombre. Así te verán otras personas en Mappindo.</small>
         </label>
 
         <label>
@@ -138,7 +141,7 @@ export function ProviderForm({
           />
         )}
         {profileType === "PROFESSIONAL_GUIDE" && (
-          <p className="profile-type-help">También validaremos tu acreditación profesional.</p>
+          <p className="profile-type-help">Validaremos tu acreditación para otorgarte el distintivo de guía profesional verificado. No es necesaria para publicar planes.</p>
         )}
       </section>
       <section className="profile-form-group" aria-labelledby={`${sectionId}-about`}>
@@ -164,7 +167,7 @@ export function ProviderForm({
           ))}
         </div>
       </section>
-      <Action variant="primary" disabled={busy}>
+      <Action variant={initial ? "secondary" : "primary"} disabled={busy}>
         {busy
           ? "Guardando…"
           : initial

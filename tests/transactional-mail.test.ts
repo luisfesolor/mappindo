@@ -9,6 +9,7 @@ import {
   type TransactionalMail,
 } from "@/lib/mail-content";
 import { mailTemplate } from "@/lib/mail-template";
+import sharp from "sharp";
 
 vi.mock("server-only", () => ({}));
 const transport = vi.hoisted(() => ({
@@ -30,6 +31,17 @@ vi.mock("@/lib/env", () => ({
 import { sendMail } from "@/lib/mail";
 
 const origin = "https://mappindo.test";
+it("keeps both official logo variants opaque, equally sized and dark-mode selectable", async () => {
+  const light = await sharp("public/brand/logo-email-light.png").metadata();
+  const dark = await sharp("public/brand/logo-email-dark.png").metadata();
+  expect([light.width, light.height]).toEqual([dark.width, dark.height]);
+  expect(light.hasAlpha).toBe(false);
+  expect(dark.hasAlpha).toBe(false);
+  const html = mailTemplate(authenticationMail("password-reset", `${origin}/api/auth/reset-password/synthetic`), origin);
+  expect(html).toContain('cid:mappindo-logo-dark');
+  expect(html).toContain('.mail-logo-dark { display:block !important');
+  expect(html).toContain('[data-ogsc] .mail-logo-light { display:none !important');
+});
 const messages: TransactionalMail[] = [
   authenticationMail(
     "verification",
@@ -127,6 +139,7 @@ it.each(messages)(
     ).toBe(true);
     expect(output.attachments.map((attachment) => attachment.cid)).toEqual([
       "mappindo-logo",
+      "mappindo-logo-dark",
     ]);
     expect(output.html).toContain('name="color-scheme" content="light dark"');
     expect(output.html).toContain("prefers-color-scheme:dark");

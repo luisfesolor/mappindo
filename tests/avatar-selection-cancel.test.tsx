@@ -48,7 +48,9 @@ function photoTab() {
     tree = render();
   }
   const children = tree.props.children as ReactElement[];
-  return children.find((child) => child?.type === Upload)!.props as {
+  const uploadContainer = children.find((child) => child?.type === "div" && (child.props as {style?: unknown}).style) as ReactElement<{children: ReactElement}>;
+  expect(uploadContainer.props.children.type).toBe(Upload);
+  return uploadContainer.props.children.props as {
     onSelectionPending: (pending: boolean) => void;
   };
 }
@@ -57,7 +59,7 @@ beforeEach(() => {
   hooks.refs = [];
 });
 
-it("restores the previous preset when image selection or crop is canceled", () => {
+it("restores the previous preset when an image selection is explicitly discarded", () => {
   const initial = photoTab();
   expect(hooks.values[1]).toBe("avatar_01");
   initial.onSelectionPending(true);

@@ -9,6 +9,7 @@ vi.mock("@/modules/auth/authorization", () => ({ providerActor: mocks.providerAc
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 vi.mock("@/lib/rate-limit", () => ({ limitActor: vi.fn() }));
 import { changeStatus, ProviderTermsRequired, saveTour } from "@/modules/tours/service";
+import { PATCH } from "@/app/api/tours/[id]/route";
 
 describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")("provider legal publish gate", () => {
   let client: PrismaClient;
@@ -40,7 +41,11 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")("provider legal p
       recommendations: "", cancellationPolicy: "Cancelación sintética",
       stops: [{ name: "Plaza de prueba", description: "", durationMinutes: 20, address: "Centro", latitude: 4.6, longitude: -74.1 }],
     };
+    await client.providerVerification.update({ where: { providerId_kind: { providerId, kind: "IDENTITY" } }, data: { status: "PENDING" } });
     const plan = await saveTour(draft);
+    expect(plan.status).toBe("DRAFT");
+    await expect(changeStatus(plan.id, "PUBLISHED")).rejects.toThrow("identidad");
+    await client.providerVerification.update({ where: { providerId_kind: { providerId, kind: "IDENTITY" } }, data: { status: "APPROVED" } });
     tourId = plan.id;
     await saveTour({ ...draft, description: "Borrador editado" }, tourId);
     await client.platformSettings.update({ where: { id: "platform" }, data: { providerPublishingEnabled: false } });
@@ -79,4 +84,43 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")("provider legal p
     await changeStatus(tourId, "PUBLISHED", { versionId: newer.id, accepted: true });
     expect(await client.legalAcceptance.count({ where: { userId, context: "PROVIDER_PUBLISH" } })).toBe(2);
   });
+  it("publishes identity-approved providers independently of professional approval", async () => {
+    const currentTerms = await client.legalDocumentVersion.findFirstOrThrow({ where: { documentKey: "PROVIDER_TERMS", status: "PUBLISHED" } });
+    await client.providerVerification.upsert({ where: { providerId_kind: { providerId, kind: "PROFESSIONAL" } }, create: { providerId, kind: "PROFESSIONAL", status: "REJECTED" }, update: { status: "REJECTED" } });
+    await changeStatus(tourId, "PAUSED");
+    // The service reads live provider type and approvals, never a badge or admin role.
+    expect((await changeStatus(tourId, "PUBLISHED", { versionId: currentTerms.id, accepted: true })).status).toBe("PUBLISHED");
+    await changeStatus(tourId, "PAUSED");
+    await client.providerVerification.update({ where: { providerId_kind: { providerId, kind: "IDENTITY" } }, data: { status: "PENDING" } });
+    await expect(changeStatus(tourId, "PUBLISHED")).rejects.toThrow("identidad");
+    await client.providerVerification.update({ where: { providerId_kind: { providerId, kind: "IDENTITY" } }, data: { status: "APPROVED" } });
+    await client.providerProfile.update({ where: { id: providerId }, data: { type: "PROFESSIONAL_GUIDE" } });
+    await client.userRole.create({ data: { userId, role: "ADMIN" } });
+    expect((await changeStatus(tourId, "PUBLISHED")).status).toBe("PUBLISHED");
+    await changeStatus(tourId, "PAUSED");
+    await client.providerVerification.update({ where: { providerId_kind: { providerId, kind: "PROFESSIONAL" } }, data: { status: "APPROVED" } });
+    expect((await changeStatus(tourId, "PUBLISHED")).status).toBe("PUBLISHED");
+  });
+  it.each([
+    ["LOCAL_HOST", "APPROVED", null, true],
+    ["LOCAL_HOST", "PENDING", null, false],
+    ["PROFESSIONAL_GUIDE", "APPROVED", null, true],
+    ["PROFESSIONAL_GUIDE", "APPROVED", "PENDING", true],
+    ["PROFESSIONAL_GUIDE", "APPROVED", "REJECTED", true],
+    ["PROFESSIONAL_GUIDE", "APPROVED", "APPROVED", true],
+    ["PROFESSIONAL_GUIDE", "PENDING", "APPROVED", false],
+  ] as const)("real publication matrix %s identity=%s qualification=%s", async (type, identity, qualification, allowed) => {
+    await client.providerProfile.update({ where: { id: providerId }, data: { type } });
+    await client.providerVerification.update({ where: { providerId_kind: { providerId, kind: "IDENTITY" } }, data: { status: identity } });
+    await client.providerVerification.deleteMany({ where: { providerId, kind: "PROFESSIONAL" } });
+    if (qualification) await client.providerVerification.create({ data: { providerId, kind: "PROFESSIONAL", status: qualification } });
+    await saveTour({ name: "Plan editado", city: "Bogotá", area: "Centro", categoryId: "culture", description: "Plan sintético editado", durationMinutes: 90, priceCop: 50000, minGuests: 1, maxGuests: 4, languages: ["es"], includes: "Recorrido", excludes: "Transporte", recommendations: "", cancellationPolicy: "Prueba", stops: [{ name: "Plaza", description: "", durationMinutes: 20, address: "Centro", latitude: 4.6, longitude: -74.1 }] }, tourId);
+    const response = await PATCH(new Request(`http://localhost:3000/api/tours/${tourId}`, {
+      method: "PATCH", headers: { origin: "http://localhost:3000", "content-type": "application/json" },
+      body: JSON.stringify({ status: "PUBLISHED" }),
+    }), { params: Promise.resolve({ id: tourId }) });
+    if (allowed) { expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ status: "PUBLISHED" }); }
+    else { expect(response.status).toBe(400); expect(await response.json()).toMatchObject({ error: expect.stringContaining("identidad") }); expect((await client.tour.findUniqueOrThrow({ where: { id: tourId } })).status).toBe("DRAFT"); }
+  });
+
 });

@@ -17,7 +17,8 @@ function dialog(busy = false) {
   vi.mocked(useState)
     .mockReturnValueOnce([true, state.open])
     .mockReturnValueOnce([busy, vi.fn()])
-    .mockReturnValueOnce(["", vi.fn()]);
+    .mockReturnValueOnce(["", vi.fn()])
+    .mockReturnValueOnce([true, vi.fn()]);
   const tree = ProfileMediaDialog({ kind: "avatar", children: null });
   return (tree.props.children as ReactElement<{
     onClose: (event: unknown) => void;

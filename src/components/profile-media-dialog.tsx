@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Camera, X } from "lucide-react";
 import { Action } from "./action";
+import { useDialogBackdrop } from "./dialog-backdrop";
 const MediaDialogContext = createContext<{
   saved: () => void;
   busy: (value: boolean) => void;
@@ -53,6 +54,8 @@ export function ProfileMediaDialog({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [mounted, setMounted] = useState(false);
+  const backdrop = useDialogBackdrop(busy, () => dialog.current?.close());
   const lastTrigger = useRef<HTMLButtonElement | null>(null);
   const titleId = useId();
   const title = kind === "cover" ? "Cambiar portada" : "Cambiar foto";
@@ -61,6 +64,7 @@ export function ProfileMediaDialog({
     setFeedback("");
     dialog.current?.showModal();
     setOpen(true);
+    setMounted(true);
   }
   return (
     <>
@@ -88,6 +92,7 @@ export function ProfileMediaDialog({
         <span>{title}</span>
       </button>
       <dialog
+        {...backdrop}
         ref={dialog}
         className={`polish-dialog profile-media-dialog profile-media-dialog-${kind}`}
         aria-labelledby={titleId}
@@ -97,7 +102,7 @@ export function ProfileMediaDialog({
         }}
         onClose={(event) => {
           // React close events from the nested crop dialog reach this handler.
-          // Only closing this modal may unmount its picker and pending image.
+          // Keep the picker mounted to retain its unconfirmed selection.
           if (event.target !== event.currentTarget) return;
           setOpen(false);
           (lastTrigger.current ?? trigger.current)?.focus({
@@ -109,7 +114,7 @@ export function ProfileMediaDialog({
           <h2 id={titleId}>{title}</h2>
           <button
             type="button"
-            className="secondary icon-button"
+            className="secondary icon-button dialog-close"
             aria-label="Cerrar selector"
             disabled={busy}
             onClick={() => dialog.current?.close()}
@@ -129,7 +134,7 @@ export function ProfileMediaDialog({
             },
           }}
         >
-          {open && children}
+          {mounted && children}
         </MediaDialogContext.Provider>
       </dialog>
       <span className="profile-media-feedback" role="status">

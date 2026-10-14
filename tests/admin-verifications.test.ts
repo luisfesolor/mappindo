@@ -176,7 +176,7 @@ it.each(["self", "reviewed", "no-documents", "host-professional"])(
     expect(m.audit).not.toHaveBeenCalled();
   },
 );
-it("rejecting a professional credential pauses published plans and records the decision", async () => {
+it("rejecting a professional credential preserves publication and records the decision", async () => {
   const v = await m.verification();
   m.verification.mockResolvedValue({ ...v, kind: "PROFESSIONAL" });
   expect(
@@ -188,9 +188,6 @@ it("rejecting a professional credential pauses published plans and records the d
       })
     ).status,
   ).toBe(200);
-  expect(m.pause).toHaveBeenCalledExactlyOnceWith({
-    where: { providerId: "provider", status: "PUBLISHED" },
-    data: { status: "PAUSED" },
-  });
+  expect(m.pause).not.toHaveBeenCalled();
   expect(m.audit).toHaveBeenCalledTimes(1);
 });

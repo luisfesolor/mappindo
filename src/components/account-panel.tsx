@@ -90,7 +90,7 @@ export function AccountPanel({
           <h2 id="account-panel-title">Tu cuenta</h2>
           <button
             type="button"
-            className="secondary"
+            className="secondary dialog-close"
             aria-label="Cerrar menú de cuenta"
             onClick={close}
           >

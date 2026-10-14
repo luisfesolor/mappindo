@@ -33,6 +33,13 @@ describe("upload validation", () => {
         name: "documento.pdf",
       }).success,
     ).toBe(true));
+  it.each(["IDENTITY", "PROFESSIONAL"])("accepts CC for %s but rejects shorter document descriptions", (kind) => {
+    const document = { ...photo, kind, mimeType: "application/pdf", name: "documento.pdf" };
+    expect(uploadInput.parse({ ...document, description: " CC " }).description).toBe("CC");
+    for (const description of ["", " ", "C"])
+      expect(uploadInput.safeParse({ ...document, description }).success).toBe(false);
+    expect(uploadInput.safeParse({ ...photo, description: "CC" }).success).toBe(false);
+  });
   it("decodes and converts actual image bytes and rejects a spoofed MIME", async () => {
     const raw = await sharp({
       create: { width: 10, height: 10, channels: 3, background: "#007c79" },

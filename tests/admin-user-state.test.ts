@@ -80,7 +80,7 @@ it.each(["LOCAL_HOST", "PROFESSIONAL_GUIDE"] as const)(
       expect(m.verification).toHaveBeenCalledWith(
         expect.objectContaining({ update: {} }),
       );
-      expect(m.pause).toHaveBeenCalledTimes(1);
+      expect(m.pause).not.toHaveBeenCalled();
     } else {
       expect(m.verification).not.toHaveBeenCalled();
       expect(m.pause).not.toHaveBeenCalled();
@@ -118,10 +118,7 @@ it.each(["IDENTITY", "PROFESSIONAL"] as const)(
         data: { status: "PAUSED", version: { increment: 1 } },
       });
     } else {
-      expect(m.pause).toHaveBeenCalledWith({
-        where: { providerId: "profile", status: "PUBLISHED" },
-        data: { status: "PAUSED", version: { increment: 1 } },
-      });
+      expect(m.pause).not.toHaveBeenCalled();
     }
     expect(m.audit).toHaveBeenCalledWith({
       data: expect.objectContaining({

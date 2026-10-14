@@ -28,7 +28,7 @@ En aquel corte Docker no estaba instalado en el entorno. También se intentó ar
 
 La implementación inicial persiste mediante Prisma y usa adaptadores reales de SMTP y S3. El catálogo no inventa experiencias cuando está vacío. Sin DATABASE_URL la portada puede verse, pero la cuenta y los flujos persistentes requieren configuración. Sin S3/mapas/correo no se puede declarar terminado el flujo operativo.
 
-La política de publicación exige identidad aprobada y acreditación aprobada para profesionales, además de una foto. Documentos privados y decisiones administrativas no se envían como props del formulario público de proveedor.
+La política de publicación exige identidad aprobada para ambos tipos de proveedor, además de foto, contenido válido, términos vigentes y controles operativos. La acreditación profesional no condiciona la publicación: controla exclusivamente el distintivo profesional verificado. Documentos privados y decisiones administrativas no se envían como props del formulario público de proveedor.
 
 Quedan fuera de este incremento: fecha/personas y filtros completos, motor básico de disponibilidad, reservas operativas, cobros, reembolsos/conciliación, liquidaciones, reseñas, panel viajero, ingresos, gestión administrativa completa, edición general de cuenta y exportación/eliminación de datos. Su modelo o milestone está documentado; no se presentan como funcionalidades terminadas.
 

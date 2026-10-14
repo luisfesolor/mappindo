@@ -76,6 +76,9 @@ export function CoverPicker({
         ),
       });
       if (!r.ok) throw Error();
+      setActiveMode(choice === "photo" ? "CUSTOM" : "PRESET");
+      choiceBeforeUpload.current = choice;
+      uploadPending.current = false;
       setMessage("Portada actualizada.");
       router.refresh();
       media?.saved();
@@ -124,7 +127,7 @@ export function CoverPicker({
               Subir mi foto
             </button>
           </div>
-          {tab === "preset" ? (
+          {tab === "preset" && (
             <>
               <div className="cover-grid">
                 {customUrl && (
@@ -146,12 +149,13 @@ export function CoverPicker({
                   ? activeMode !== "CUSTOM"
                   : activeMode !== "PRESET" || choice !== selected) && (
                   <Action type="button" disabled={busy} onClick={saveSelection}>
-                    Guardar portada
+                      Confirmar portada
                   </Action>
                 )}
               </ProfileMediaActions>
             </>
-          ) : (
+          )}
+          <div style={{ display: tab === "photo" ? undefined : "none" }}>
             <Upload
               kind="COVER"
               currentUrl={customUrl}
@@ -182,18 +186,20 @@ export function CoverPicker({
                         body: JSON.stringify({ useCover: true }),
                       });
                       if (!r.ok) throw Error("No pudimos seleccionar tu portada.");
+                      setActiveMode("CUSTOM");
+                      uploadPending.current = false;
                       router.refresh();
                       media?.saved();
                     }
                   : undefined
               }
-              onUploaded={() => media?.saved()}
+              onUploaded={() => { setActiveMode("CUSTOM"); uploadPending.current = false; media?.saved(); }}
               onBusy={(value) => {
                 setBusy(value);
                 media?.busy(value);
               }}
             />
-          )}
+          </div>
           <p role="status">{message}</p>
           {!embedded && (
             <Action

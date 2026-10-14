@@ -6,29 +6,33 @@ export function PasswordField({
   label,
   login = false,
   invalid = false,
+  id = name,
+  feedbackId = "auth-feedback",
 }: {
   name: string;
   label: string;
   login?: boolean;
   invalid?: boolean;
+  id?: string;
+  feedbackId?: string;
 }) {
   const [visible, setVisible] = useState(false);
   const [value, setValue] = useState("");
   const input = useRef<HTMLInputElement>(null);
   return (
     <div className="password-field">
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={id}>{label}</label>
       <div className="password-control">
         <input
           ref={input}
           className="password-input"
-          id={name}
+          id={id}
           name={name}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           type={visible ? "text" : "password"}
           aria-invalid={invalid || undefined}
-          aria-describedby={invalid ? "auth-feedback" : undefined}
+          aria-describedby={invalid ? feedbackId : undefined}
           required
           minLength={login ? undefined : 8}
           maxLength={128}
@@ -39,7 +43,7 @@ export function PasswordField({
           className="password-toggle"
           aria-label={`${visible ? "Ocultar" : "Mostrar"} ${label.toLowerCase()}`}
           aria-pressed={visible}
-          aria-controls={name}
+          aria-controls={id}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => {
             setVisible((value) => !value);
