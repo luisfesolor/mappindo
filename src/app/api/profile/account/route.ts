@@ -19,10 +19,18 @@ export async function PATCH(request: Request) {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
       const current = await tx.user.findUnique({
         where: { id: user.id },
-        select: { suspendedAt: true, emailVerified: true },
+        include: { provider: true, roles: true },
       });
       if (!current || current.suspendedAt || !current.emailVerified)
         throw new DomainError("Esta cuenta no está disponible.", 403);
+      if (current.provider) {
+        if (!current.roles.some((role) => role.role === "PROVIDER"))
+          throw new DomainError("Tu acceso de creador requiere revisión administrativa.", 403);
+        await tx.providerProfile.update({
+          where: { userId: user.id },
+          data: { displayName: input.name },
+        });
+      }
       await tx.user.update({ where: { id: user.id }, data: input });
     });
     return Response.json({ saved: true });

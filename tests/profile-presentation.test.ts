@@ -106,6 +106,8 @@ it.each([true, false])(
       expect(html).toContain(text);
     expect(html.includes("Staff Mappindo")).toBe(admin);
     expect(html).not.toContain("Editar datos");
+    expect(html).toContain('href="/provider?edit=1#account"');
+    expect(html).toContain('id="tours"');
   },
 );
 it("editing remains gated by the authenticated provider and explicit edit mode", async () => {
@@ -121,6 +123,10 @@ it("editing remains gated by the authenticated provider and explicit edit mode",
   );
   expect(html).toContain("Editar datos");
   expect(html).toContain("Ver mi perfil");
+  expect(html).toContain('id="account"');
+  expect(html).toContain('value="Ana"');
+  expect(html).toContain('id="profile"');
+  expect(html).toContain('id="verification"');
   mock.providerPage.mockRejectedValue(new Error("Access denied"));
   await expect(
     Provider({ searchParams: Promise.resolve({ edit: "1" }) }),

@@ -4,6 +4,16 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/modules/auth/client", () => ({ authClient: {} }));
 import { AccountSettings } from "@/components/account-settings";
 import { AccountSettingsDialog } from "@/components/account-settings-dialog";
+import { ProviderForm } from "@/components/provider-form";
+
+it("keeps public name required for enrollment and omits it entirely from profile edits", () => {
+  const enrollment = renderToStaticMarkup(<ProviderForm />);
+  expect(enrollment).toMatch(/<input(?=[^>]*name="displayName")(?=[^>]*required)[^>]*>/);
+  const edit = renderToStaticMarkup(<ProviderForm initial={{ displayName: "Nombre vigente", city: "Bogotá", bio: "", type: "LOCAL_HOST", languages: ["es"] }} />);
+  expect(edit).not.toContain('name="displayName"');
+  expect(edit).toContain('name="city"');
+  expect(edit).toContain('name="languages"');
+});
 
 it("shows only the chosen maintenance form in compact account mode", () => {
   const name = renderToStaticMarkup(<AccountSettings name="Persona QA" hasPassword section="name" />);
@@ -22,7 +32,8 @@ it("retains both boxed forms and the distinct public-name explanation for provid
   const html = renderToStaticMarkup(<AccountSettings name="Persona QA" hasPassword provider />);
   expect(html).toContain("stack panel account-details-form");
   expect(html).toContain("stack panel account-password-form");
-  expect(html).toContain("El nombre que ven los viajeros se edita en «Perfil público»");
+  expect(html).toContain("Así aparecerá tu nombre en tu perfil y en tus planes de Mappindo.");
+  expect(html).toContain('id="account"');
   expect(html).not.toContain("primary-action");
 });
 it("keeps tourist account forms out of the page until its accessible modal opens", () => {

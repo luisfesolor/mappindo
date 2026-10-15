@@ -35,6 +35,7 @@ export function AccountSettings({
   const [revision, setRevision] = useState(0);
   return (
     <section
+      id={provider ? "account" : undefined}
       className="profile-section account-settings"
       aria-labelledby={`${id}-heading`}
     >
@@ -94,7 +95,7 @@ export function AccountSettings({
           </label>
           <small id={`${id}-name-help`}>
             {provider
-              ? "Escribe tu nombre. El nombre que ven los viajeros se edita en «Perfil público»."
+              ? "Así aparecerá tu nombre en tu perfil y en tus planes de Mappindo."
               : "Escribe tu nombre. Así te verán otras personas en Mappindo."}
           </small>
           <Action variant="secondary" disabled={nameBusy}>

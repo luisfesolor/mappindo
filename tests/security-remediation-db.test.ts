@@ -262,7 +262,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         const edit = () => saveProvider(new Request("http://localhost:3000/api/provider", {
           method: "POST",
           headers: { origin: "http://localhost:3000", "content-type": "application/json" },
-          body: JSON.stringify({ ...profile, displayName: editedName }),
+          body: JSON.stringify({ ...profile, displayName: editedName, city: "Medellín" }),
         }));
         const revoke = () => changeUserState(adminId, ownerId, {
           operation: "ROLE", role: "PROVIDER", enabled: false,
@@ -282,7 +282,9 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
           });
         expect(await client.userRole.count({ where: { userId: ownerId, role: "PROVIDER" } })).toBe(0);
         expect((await client.providerProfile.findUniqueOrThrow({ where: { id: providerId } })).displayName)
-          .toBe(order === "edit-first" ? editedName : profile.displayName);
+          .toBe(profile.displayName);
+        expect((await client.providerProfile.findUniqueOrThrow({ where: { id: providerId } })).city)
+          .toBe(order === "edit-first" ? "Medellín" : profile.city);
         mocks.db.mockImplementation(() => client);
         expect((await edit()).status).toBe(403);
       },

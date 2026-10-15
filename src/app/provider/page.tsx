@@ -172,7 +172,7 @@ export default async function Provider({
         <div className="owner-profile-controls">
           <Link
             className="button secondary"
-            href={editing ? "/provider" : "/provider?edit=1#profile"}
+            href={editing ? "/provider" : "/provider?edit=1#account"}
           >
             {editing ? "Ver mi perfil" : "Editar perfil"}
           </Link>
@@ -231,7 +231,7 @@ export default async function Provider({
             )}
           </aside>
           <div className="profile-sections">
-            <AccountSettings name={user.name} hasPassword={hasPassword} provider />
+            <AccountSettings name={p.displayName} hasPassword={hasPassword} provider />
             <section id="profile" className="profile-section">
               <div className="section-title">
                 <h2>Perfil público</h2>
