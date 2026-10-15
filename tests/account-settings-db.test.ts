@@ -11,6 +11,7 @@ import { auth } from "@/modules/auth/auth";
 import { POST as authRoute } from "@/app/api/auth/[...all]/route";
 import { PATCH as editAccount } from "@/app/api/profile/account/route";
 import { hasLocalPassword } from "@/modules/auth/account-settings";
+import { POST as editProvider } from "@/app/api/provider/route";
 
 const request = (
   path: string,
@@ -123,7 +124,7 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
                 where: { userId: owner.user.id },
               })
             ).displayName,
-          ).toBe("Nombre público del proveedor");
+          ).toBe("Nombre actualizado");
         expect(
           (
             await editAccount(
@@ -158,6 +159,57 @@ describe.skipIf(process.env.MAPPINDO_BOOKINGS_DB_TEST !== "1")(
         ).toBe(403);
       },
     );
+
+    it.each(["LOCAL_HOST", "PROFESSIONAL_GUIDE"] as const)("retains the %s public name across login and stale profile edits", async (type) => {
+      const owner = await fixture(type);
+      state.headers = new Headers({ cookie: owner.cookie });
+      expect((await editAccount(request("/api/profile/account", { name: "Nombre visible actualizado" }))).status).toBe(200);
+      const login = await auth().api.signInEmail({ body: { email: owner.user.email, password: owner.password }, asResponse: true });
+      state.headers = new Headers({ cookie: cookieOf(login) });
+      expect((await auth().api.getSession({ headers: state.headers }))?.user.name).toBe("Nombre visible actualizado");
+      for (const legacy of [false, true]) {
+        const response = await editProvider(request("/api/provider", {
+          ...(legacy ? { displayName: "Nombre obsoleto" } : {}),
+          city: "Medellín", bio: "Biografía editada", languages: ["es", "en"], type,
+        }, owner.cookie));
+        expect(response.status).toBe(200);
+        expect(await db().providerProfile.findUniqueOrThrow({ where: { userId: owner.user.id } })).toMatchObject({ displayName: "Nombre visible actualizado", city: "Medellín", bio: "Biografía editada", languages: ["es", "en"] });
+      }
+      await db().userRole.deleteMany({ where: { userId: owner.user.id, role: "PROVIDER" } });
+      expect((await editAccount(request("/api/profile/account", { name: "Cambio no autorizado" }))).status).toBe(403);
+      expect((await db().user.findUniqueOrThrow({ where: { id: owner.user.id } })).name).toBe("Nombre visible actualizado");
+      expect((await db().providerProfile.findUniqueOrThrow({ where: { userId: owner.user.id } })).displayName).toBe("Nombre visible actualizado");
+    });
+
+    it("rolls back both names when either database update fails", async () => {
+      const owner = await fixture("LOCAL_HOST");
+      state.headers = new Headers({ cookie: owner.cookie });
+      await db().$executeRawUnsafe(`ALTER TABLE "User" ADD CONSTRAINT "qa_account_name_failure" CHECK (name <> 'Atomic rejection QA')`);
+      try {
+        expect((await editAccount(request("/api/profile/account", { name: "Atomic rejection QA" }))).status).toBe(500);
+        expect((await db().user.findUniqueOrThrow({ where: { id: owner.user.id } })).name).toBe("Nombre de cuenta");
+        expect((await db().providerProfile.findUniqueOrThrow({ where: { userId: owner.user.id } })).displayName).toBe("Nombre público del proveedor");
+      } finally { await db().$executeRawUnsafe(`ALTER TABLE "User" DROP CONSTRAINT "qa_account_name_failure"`); }
+    });
+
+    it("does not create a provider for tourists and cannot target another provider", async () => {
+      const tourist = await fixture("TRAVELER");
+      const other = await fixture("PROFESSIONAL_GUIDE");
+      state.headers = new Headers({ cookie: tourist.cookie });
+      expect((await editAccount(request("/api/profile/account", { name: "Turista actualizado" }))).status).toBe(200);
+      expect(await db().providerProfile.findUnique({ where: { userId: tourist.user.id } })).toBeNull();
+      expect((await editAccount(request("/api/profile/account", { name: "Otro nombre", userId: other.user.id }))).status).toBe(422);
+      expect((await db().providerProfile.findUniqueOrThrow({ where: { userId: other.user.id } })).displayName).toBe("Nombre público del proveedor");
+    });
+
+    it("requires a public name for initial provider enrollment", async () => {
+      const owner = await fixture("TRAVELER");
+      state.headers = new Headers({ cookie: owner.cookie });
+      const data = { city: "Bogotá", bio: "", type: "LOCAL_HOST", languages: ["es"] };
+      expect((await editProvider(request("/api/provider", data, owner.cookie))).status).toBe(422);
+      expect(await db().providerProfile.findUnique({ where: { userId: owner.user.id } })).toBeNull();
+      expect((await editProvider(request("/api/provider", { ...data, displayName: "Nuevo anfitrión" }, owner.cookie))).status).toBe(200);
+    });
 
     it("requires current password, rotates sessions and preserves login with the new password", async () => {
       const owner = await fixture("TRAVELER");

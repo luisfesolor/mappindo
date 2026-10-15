@@ -1,6 +1,6 @@
 import { limitActor } from "@/lib/rate-limit";
 import { actor } from "@/modules/auth/authorization";
-import { providerInput } from "@/modules/providers/schema";
+import { providerInput, providerEditInput } from "@/modules/providers/schema";
 import { db } from "@/lib/db";
 import { failure, jsonInput, mutationOrigin } from "@/lib/http";
 import { DomainError } from "@/lib/errors";
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     mutationOrigin(request);
     const user = await actor();
     await limitActor(user.id, "profile", 10);
-    const data = providerInput.parse(await jsonInput(request));
+    const data = providerEditInput.parse(await jsonInput(request));
     const result = await db().$transaction(async (tx) => {
       // Serialize enrollment/editing with administrative role changes.
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
@@ -27,16 +27,18 @@ export async function POST(request: Request) {
           throw new DomainError("El cambio de tipo requiere revisión administrativa.");
         return tx.providerProfile.update({
           where: { userId: user.id },
-          data,
+          // Names are edited through Tu cuenta. Ignore legacy/stale payload names.
+          data: { city: data.city, bio: data.bio, type: data.type, languages: data.languages },
         });
       }
       const settings = await lockedOperationalSettings(tx);
+      const enrollment = providerInput.parse(data);
       requireEnabled(data.type === "LOCAL_HOST" ? settings.localHostOnboardingEnabled : settings.professionalGuideOnboardingEnabled,
         "Las nuevas altas de guías y anfitriones están temporalmente pausadas.");
       await tx.userRole.create({ data: { userId: user.id, role: "PROVIDER" } });
       return tx.providerProfile.create({
         data: {
-          ...data,
+          ...enrollment,
           userId: user.id,
           verifications: {
             create: [{ kind: "IDENTITY" }, { kind: "PROFESSIONAL" }],

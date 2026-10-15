@@ -9,3 +9,4 @@ export const providerInput = z
     languages: z.array(z.enum(languages)).min(1).max(6),
   })
   .strict();
+export const providerEditInput = providerInput.partial({ displayName: true });

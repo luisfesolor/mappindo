@@ -53,7 +53,7 @@ export function ProviderForm({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              displayName: f.get("displayName"),
+              ...(!initial ? { displayName: f.get("displayName") } : {}),
               city: f.get("city"),
               bio: f.get("bio"),
               type: f.get("type"),
@@ -78,19 +78,18 @@ export function ProviderForm({
       <section className="profile-form-group profile-identity-fields" aria-labelledby={`${sectionId}-identity`}>
         <h3 id={`${sectionId}-identity`}>Tu identidad local</h3>
         <p className="profile-form-helper">Así te conocerán los viajeros.</p>
-        <label>
+        {!initial && <label>
           Nombre público
           <input
             name="displayName"
             required
-            defaultValue={initial?.displayName}
             minLength={2}
             maxLength={80}
             autoComplete="name"
             aria-describedby={`${sectionId}-name-help`}
           />
           <small id={`${sectionId}-name-help`}>Escribe tu nombre. Así te verán otras personas en Mappindo.</small>
-        </label>
+        </label>}
 
         <label>
           Ciudad
