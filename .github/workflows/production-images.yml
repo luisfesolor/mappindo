@@ -2,7 +2,7 @@ name: Build reviewed production images
 
 on:
   push:
-    branches: [codex/production-images-4085c5e]
+    branches: [codex/production-images-464d899]
     paths: [.github/workflows/production-images.yml]
   workflow_dispatch:
 
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: production-images-4085c5e
+  group: production-images-464d899
   cancel-in-progress: false
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      RELEASE_SHA: 4085c5e60f508d1c107bb2e7a35cfae4588996e9
+      RELEASE_SHA: 464d8998dbcfa23d3dd1ab1cd5a6a49d7ca6a0b1
       NEXT_PUBLIC_MAP_STYLE_URL: ${{ secrets.MAPPINDO_PRODUCTION_MAP_STYLE_URL }}
       S3_PUBLIC_ORIGIN: https://media.mappindo.com
       MAPPINDO_NOINDEX: "0"
@@ -47,7 +47,7 @@ jobs:
       - name: Check out the approved application commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: 4085c5e60f508d1c107bb2e7a35cfae4588996e9
+          ref: 464d8998dbcfa23d3dd1ab1cd5a6a49d7ca6a0b1
           persist-credentials: false
       - name: Build migration and runtime images
         shell: bash
@@ -118,7 +118,7 @@ jobs:
       - name: Store private deployment artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: mappindo-production-4085c5e60f508d1c107bb2e7a35cfae4588996e9
+          name: mappindo-production-464d8998dbcfa23d3dd1ab1cd5a6a49d7ca6a0b1
           path: ${{ runner.temp }}/production-images/
           if-no-files-found: error
           retention-days: 3
